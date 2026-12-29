@@ -10,3 +10,11 @@ En cas de rotation, mettre à jour uniquement la clé publique du projet de test
 et redéployer. Ne jamais intégrer de clé serveur. La production conserve ses
 variables VITE séparées. Vérifier le domaine des requêtes Auth et les
 [redirections e-mail](../docs/technique/supabase-auth.md) avant recette.
+
+## Limite actuelle des migrations
+
+Aucune migration n’est appliquée automatiquement à `la-marge-preview`. Le
+[workflow de déploiement](../.github/workflows/supabase-production.yml) vise
+uniquement la production après fusion. Avant la première migration, prévoir
+un déploiement vers ce projet de test avec ses propres secrets. Sinon, les
+previews utiliseraient le nouveau code avec un ancien schéma.
