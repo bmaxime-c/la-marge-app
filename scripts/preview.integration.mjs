@@ -9,6 +9,6 @@ test('livre des pages autonomes et sépare le scénario fictif du produit', () =
   for (const nom of recette ? ['index', 'recette'] : ['index']) {
     const html = readFileSync('dist-preview/' + nom + '.html', 'utf8')
     expect(html).toMatch(/<script [^>]*type="module"[^>]*>[^<]+/)
-    expect(html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, '$1')).not.toMatch(/<script [^>]*src=|<link [^>]*rel="stylesheet"/i)
+    expect(html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script[^>]*>/gi, '$1')).not.toMatch(/<script [^>]*src=|<link [^>]*rel="stylesheet"/i)
   }
 }, 30000)

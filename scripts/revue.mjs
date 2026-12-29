@@ -1,5 +1,6 @@
 import { cheminUX, verifierUX } from './ux.mjs'
 import { execFileSync } from 'node:child_process'
+import { appendFileSync } from 'node:fs'
 
 const robot = 'chatgpt-codex-connector[bot]'
 
@@ -14,7 +15,14 @@ function resume(comment) {
   return [state]
 }
 
-export function bilan({ sha, check, reviews, comments, anomalies, alternativeTdd, ux }) {
+// Le premier point ouvert reste lisible dans la liste des contrôles de la PR.
+function resumer(blocages) {
+  if (!blocages.length) return { state: 'success', description: 'Toutes les conditions de fusion sont réunies' }
+  const texte = blocages.length === 1 ? blocages[0] : blocages.length + ' points à régler, dont ' + blocages[0]
+  return { state: 'pending', description: texte.length > 140 ? texte.slice(0, 139) + '…' : texte }
+}
+
+export function bilan({ sha, check, codeql, reviews, comments, anomalies, alternativeTdd, ux }) {
   const blocages = [...anomalies]
   if (ux) blocages.push(...verifierUX(sha, ux))
   const decisions = comments.filter(c => c.user.login === 'bmaxime-c').map(c => c.body.trim())
@@ -38,22 +46,22 @@ export function bilan({ sha, check, reviews, comments, anomalies, alternativeTdd
   }
   if (!['publiée', 'dispensée'].includes(codex)) blocages.push('Revue Codex ' + codex)
   if (check !== 'success') blocages.push('Vérifications GitHub manquantes ou non réussies')
+  if (codeql !== 'success') blocages.push('Analyse CodeQL absente ou non réussie')
   if (alternativeTdd && !decisions.includes('Preuve TDD validée ' + sha)) {
     blocages.push('Preuve TDD alternative à examiner')
   }
   if (!decisions.includes('Accord de fusion ' + sha)) blocages.push('Accord de Maxime absent')
-  return { sha, check, codex, blocages }
+  return { sha, check, codeql, codex, blocages, statut: resumer(blocages) }
 }
 
-// Lecture seule. Aucun commentaire, déclenchement de revue ou appel de fusion.
+// Lecture seule. Seul publier() écrit, et uniquement le statut « revue » du commit.
 function pages(endpoint, ...args) {
   const output = execFileSync('gh', ['api', '--paginate', endpoint, ...args], { encoding: 'utf8' })
   return output.trim().split('\n').filter(Boolean).map(line => JSON.parse(line))
 }
 
 const rapportsSnyk = {
-  'security/snyk (bmaxime-c)': 'pr-checks/',
-  'code/snyk (bmaxime-c)': 'project/f1e5df66-7c3e-4683-94f5-22ad54d94369/pr-check/'
+  'security/snyk (bmaxime-c)': 'pr-checks/'
 }
 
 // Le statut combiné de GitHub fournit le dernier état de chaque contexte du SHA.
@@ -71,9 +79,10 @@ export function clavierValide(runs) {
   return clavier.length === 1 && clavier[0].conclusion === "success"
 }
 
+const repo = 'repos/bmaxime-c/la-marge-app/'
+
 function examiner(numero) {
   if (!/^[1-9]\d*$/.test(numero ?? '')) throw new Error('Numéro de PR attendu')
-  const repo = 'repos/bmaxime-c/la-marge-app/'
   const pr = repo + 'pulls/' + numero
   const head = () => pages(pr, '--jq', '. | {sha:.head.sha, base:.base.ref, state:.state, body:.body}')[0]
   const { sha, base, state, body } = head()
@@ -83,8 +92,12 @@ function examiner(numero) {
   const reviews = pages(pr + '/reviews', '--jq', '.[] | {user:{login:.user.login},commit_id,state}')
   const comments = pages(repo + 'issues/' + numero + '/comments', '--jq',
     '.[] | select(.user.login=="bmaxime-c" or .user.login=="chatgpt-codex-connector[bot]") | {user:{login:.user.login},body}')
-  const runs = pages(repo + 'commits/' + sha + '/check-runs', '--jq',
-    '.check_runs[] | select(.app.slug=="github-actions") | {id,name,conclusion}')
+  const controles = pages(repo + 'commits/' + sha + '/check-runs', '--jq',
+    '.check_runs[] | {id,name,conclusion,app:.app.slug}')
+  // Le contrôle qui exécute ce script est encore en cours pendant l’évaluation.
+  const runs = controles.filter(r => r.app === 'github-actions' && r.name !== 'evaluer-revue')
+  const codeql = controles.filter(r => r.app === 'github-advanced-security' && r.name === 'CodeQL')
+    .sort((a, b) => b.id - a.id)[0]?.conclusion
   const anomalies = pages('graphql', '-F', 'number=' + numero, '-f', 'query=' +
     'query($number:Int!,$endCursor:String){repository(owner:"bmaxime-c",name:"la-marge-app")' +
     '{pullRequest(number:$number){reviewThreads(first:100,after:$endCursor)' +
@@ -102,12 +115,38 @@ function examiner(numero) {
   const ux = { guide: Buffer.from(fichier.content, 'base64').toString('utf8'), body, controles: runs }
   const last = head()
   if (sha !== last.sha || state !== last.state || base !== last.base || body !== last.body) throw new Error('PR modifiée, relancer')
-  return bilan({ sha, ux, alternativeTdd, check: checks.length === 1 ? checks[0].conclusion : null, reviews, comments, anomalies })
+  return bilan({ sha, codeql, ux, alternativeTdd, check: checks.length === 1 ? checks[0].conclusion : null, reviews, comments, anomalies })
+}
+
+// Appelé par le workflow de main. Une erreur d’évaluation bloque aussi la fusion.
+function publier() {
+  const ouvertes = pages(repo + 'pulls?state=open&base=main&per_page=100', '--jq', '.[] | {number,sha:.head.sha}')
+  for (const { number, sha } of ouvertes) {
+    let resultat = { sha, statut: { state: 'error', description: 'Évaluation impossible, consulter le journal' } }
+    try {
+      resultat = examiner(String(number))
+    } catch (erreur) {
+      console.error('PR ' + number + ' — ' + erreur.message)
+      process.exitCode = 1
+    }
+    const { state, description } = resultat.statut
+    execFileSync('gh', ['api', '-X', 'POST', repo + 'statuses/' + resultat.sha, '-f', 'context=revue',
+      '-f', 'state=' + state, '-f', 'description=' + description, '-f', 'target_url=' + process.env.LIEN_JOURNAL])
+    const lignes = ['## PR ' + number + ' · ' + resultat.sha, '', description, '',
+      ...(resultat.blocages ?? []).map(b => '- ' + b), '',
+      'Pour donner ton accord sur ce commit, publier ce commentaire seul sur la PR.', '',
+      '```text', 'Accord de fusion ' + resultat.sha, '```', '']
+    console.log(lignes.join('\n'))
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lignes.join('\n') + '\n')
+  }
 }
 
 if (import.meta.main) {
-  const resultat = examiner(process.argv[2])
-  console.log(JSON.stringify(resultat, null, 2))
-  console.log('Contrôle indicatif. Relire le bilan, les décisions et les preuves avant toute fusion.')
-  if (resultat.blocages.length) process.exitCode = 1
+  if (process.argv[2] === '--publier') publier()
+  else {
+    const resultat = examiner(process.argv[2])
+    console.log(JSON.stringify(resultat, null, 2))
+    console.log('Lecture seule. Relire le bilan, les décisions et les preuves avant toute fusion.')
+    if (resultat.blocages.length) process.exitCode = 1
+  }
 }

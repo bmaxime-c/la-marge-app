@@ -6,7 +6,7 @@ const max = body => ({ user: { login: 'bmaxime-c' }, body })
 const accord = max('Accord de fusion ' + sha)
 const quota = max('Dérogation Codex ' + sha + ' quota épuisé')
 const review = { user: { login: 'chatgpt-codex-connector[bot]' }, commit_id: sha, state: 'COMMENTED' }
-const ok = { sha, check: 'success', reviews: [review], comments: [accord], anomalies: [] }
+const ok = { sha, check: 'success', codeql: 'success', reviews: [review], comments: [accord], anomalies: [] }
 
 test('revue unique et accord distinct sur la version courante', () => {
   expect(bilan(ok).blocages).toEqual([])
@@ -87,4 +87,20 @@ test('une preuve TDD alternative doit être validée séparément pour le bon co
   }
   expect(bilan({ ...dossier, comments: [accord, preuve] }).blocages).toEqual([])
   expect(bilan({ ...dossier, comments: [preuve] }).blocages).toEqual(['Accord de Maxime absent'])
+})
+
+test('l’analyse CodeQL du commit est exigée et doit réussir', () => {
+  for (const codeql of [undefined, null, 'failure', 'neutral']) {
+    expect(bilan({ ...ok, codeql }).blocages).toContain('Analyse CodeQL absente ou non réussie')
+  }
+  expect(bilan(ok).blocages).toEqual([])
+})
+
+test('le statut publié reste bloquant tant qu’un point est ouvert', () => {
+  expect(bilan(ok).statut).toEqual({ state: 'success', description: 'Toutes les conditions de fusion sont réunies' })
+  expect(bilan({ ...ok, comments: [] }).statut).toEqual({ state: 'pending', description: 'Accord de Maxime absent' })
+  const { statut } = bilan({ ...ok, comments: [], anomalies: ['x'.repeat(200)] })
+  expect(statut.state).toBe('pending')
+  expect(statut.description).toMatch(/^2 points à régler/)
+  expect(statut.description.length).toBeLessThanOrEqual(140)
 })

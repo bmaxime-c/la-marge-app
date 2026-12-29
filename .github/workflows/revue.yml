@@ -1,0 +1,52 @@
+name: Contrôle de fusion
+# Tous ces événements utilisent le workflow et le script de main, jamais ceux de la PR.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+    branches: [main]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_run:
+    workflows:
+      - Vérifications
+      - Parcours au clavier
+      - Revue UX
+      - Prévisualisation
+      - Vérification des migrations Supabase
+      - Parcours e-mail Supabase
+      - Sécurité CodeQL
+    types: [completed]
+  # Résultats de Snyk.
+  status:
+  workflow_dispatch:
+permissions:
+  contents: read
+# Chaque exécution réévalue toutes les PR ouvertes. La plus récente suffit.
+concurrency:
+  group: revue
+  cancel-in-progress: true
+jobs:
+  evaluer-revue:
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      issues: read
+      pull-requests: read
+      statuses: write
+    steps:
+      # Ne jamais extraire la branche de la PR ici, ce job peut écrire un statut.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Évaluer les PR ouvertes et publier le statut
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIEN_JOURNAL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/revue.mjs --publier
