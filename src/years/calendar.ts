@@ -11,7 +11,8 @@ export function addDays(day: string, count: number) {
 export const weekday = (day: string) => (utc(day).getUTCDay() + 6) % 7
 const format = (options: Intl.DateTimeFormatOptions) => {
   const formatter = new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'UTC' })
-  return (day: string) => formatter.format(utc(day))
+  // Le français écrit « 1er novembre », ce que le format standard ne fait pas.
+  return (day: string) => formatter.format(utc(day)).replace(/\b1 /, '1er ')
 }
 export const longDate = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 export const mediumDate = format({ day: 'numeric', month: 'short', year: 'numeric' })

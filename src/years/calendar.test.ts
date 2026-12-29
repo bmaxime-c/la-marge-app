@@ -18,6 +18,15 @@ const year: Year = {
 const armistice = { date: '2026-11-11', name: 'Armistice de 1918' }
 const file = (y: unknown) => JSON.stringify({ version: 1, owner: 'A', years: [y] })
 
+test('écrire le premier du mois « 1er », sans toucher au 11 ni au 21', () => {
+  const { longDate, mediumDate, plainDate } = module()
+  expect(longDate('2026-11-01')).toBe('dimanche 1er novembre 2026')
+  expect(mediumDate('2026-11-01')).toBe('1er nov. 2026')
+  expect(plainDate('2027-05-01')).toBe('1er mai 2027')
+  expect(longDate('2026-11-11')).toBe('mercredi 11 novembre 2026')
+  expect(plainDate('2026-11-21')).toBe('21 novembre 2026')
+})
+
 test('travailler du lundi au samedi, sans mercredi à part ni dimanche', () => {
   const { status } = module()
   const week = ['2026-09-07', '2026-09-08', '2026-09-09', '2026-09-10', '2026-09-11', '2026-09-12', '2026-09-13']
