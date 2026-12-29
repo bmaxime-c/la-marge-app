@@ -1,6 +1,6 @@
 # Concevoir pour l’usage en classe
 
-Ce fichier versionné fait autorité pour l’UX de La Marge. Toute évolution passe par une PR. Lire les neuf règles avant de concevoir, puis vérifier leur application sur chaque état livré. Ces exemples décrivent des comportements attendus à mesure que les écrans deviennent disponibles.
+Ce fichier versionné fait autorité pour l’UX de La Marge. Toute évolution passe par une PR. Lire les dix règles avant de concevoir, puis vérifier leur application sur chaque état livré. Ces exemples décrivent des comportements attendus à mesure que les écrans deviennent disponibles.
 
 Après la prise en main, donner accès directement à la journée. L’enseignant peut passer une étape du démarrage guidé et revenir compléter la grille ou les progressions. Sur un poste partagé, distinguer la vue de travail de ce que voit la classe.
 
@@ -18,7 +18,9 @@ Un bouton déclenche une action, un lien ouvre une destination et un texte décr
 
 ## UX-03 — Annoncer le résultat de l’action
 
-Commencer par un verbe précis, par exemple « Reporter la séance ». Conserver le texte visible pour toute action importante, rare ou ambiguë. Une icône seule convient à un geste familier et répété, comme passer au jour suivant. Lui donner un nom accessible et une aide visible au focus comme au survol.
+Commencer par un verbe précis, par exemple « Reporter la séance ». Conserver le texte visible pour toute action importante, rare ou ambiguë. Une icône seule convient à un geste familier et répété, comme passer au jour suivant. Lui donner un nom accessible et une aide visible au focus comme au survol. Le crayon modifie l’élément de sa carte, les flèches changent de mois. Supprimer, archiver et retirer gardent leur mot à côté de l’icône.
+
+Quand un élément n’a qu’une action possible et réversible, l’exécuter dès le premier clic, sans sélection puis bouton. Dans le calendrier, un clic ferme ou ouvre un jour, un second le rétablit. Nommer l’élément par cet effet et annoncer le résultat.
 
 **Essai.** Avant activation, faire prédire le résultat. Vérifier le nom annoncé, puis parcourir les icônes sans souris. Une infobulle seule ne remplace pas un libellé nécessaire.
 
@@ -65,6 +67,12 @@ Identifier clairement le mode de projection et montrer à l’enseignant le cont
 
 **Essai.** Utiliser une note fictive reconnaissable. Observer la sortie projetée pendant l’ouverture, un changement de document, une erreur et la fermeture. Vérifier qu’aucune étape ne révèle la note.
 
+## UX-10 — Réutiliser les composants partagés
+
+Un même geste ou un même type d’information garde partout la même apparence et le même comportement. Avant de créer un élément d’interface, chercher dans [src/ui](../../src/ui), puis dans Mantine. Un élément sans lien avec un métier, comme une carte ou un conseil, va dans `src/ui` dès sa création. Un élément métier, comme le calendrier du mois, reste avec son domaine et passe dans un fichier partagé dès le deuxième écran qui l’emploie. Étendre un composant existant par une option plutôt que le copier. Régler l’apparence commune des composants Mantine dans [Theme.tsx](../../src/Theme.tsx), jamais écran par écran.
+
+**Essai.** Dans le diff, chercher tout balisage, style ou tracé d’icône qui refait un composant existant. Vérifier qu’une modification du composant partagé atteint tous ses écrans. Justifier dans la PR chaque nouveau composant et chaque exception.
+
 ## Décider avec des preuves
 
 Pour chaque nouveau parcours critique, organiser un essai enseignant sur données fictives à partir de la [journée témoin](../produit/parcours-utilisateurs.md). Consigner la tâche, le résultat attendu, l’observation, la difficulté et la décision. Pour un obstacle, préciser l’état, la reproduction, l’impact, la correction et le nouvel essai. Une perte silencieuse, une conséquence irréversible mal annoncée ou un doute non levé suspend la fusion.
@@ -92,5 +100,19 @@ focus. Les choix Mantine communs et la détection automatique sont dans
 locale au navigateur via Mantine. Elle ne contient aucune donnée de classe.
 Vérifier après changement la connexion, la sélection active, le bouton de
 déconnexion, les libellés, les alertes et les infobulles dans les deux modes.
+
+### Cartes, icônes et couleurs · LM-004
+
+Style adopté par Maxime le 29 décembre 2026 pour tous les écrans à venir. Assembler ces composants au lieu de refaire leur balisage.
+
+| Besoin | Composant | Règle |
+| --- | --- | --- |
+| Élément d’une liste, comme des vacances ou une classe | [Card](../../src/ui/Card.tsx) | Vignette, titre, détails, puis actions à droite. L’élément actif a un contour, un fond et une mention écrite. |
+| Repère illustré | [Tile](../../src/ui/Card.tsx) | Décoratif. Le texte voisin porte le sens. |
+| Conseil ou résultat près d’une action | [Note](../../src/ui/Note.tsx) | Une ou deux phrases. `role="status"` si le texte change. Une erreur reste une alerte. |
+| Geste familier | [IconButton](../../src/ui/Icon.tsx) | Nom complet, aide courte, cible de 44 px. |
+| Pictogramme | [Icon](../../src/ui/Icon.tsx) | Trait de 2 sur une grille de 24, couleur du texte. Ajouter tout nouveau tracé à cette liste. |
+
+Accompagner les actions principales et les étapes d’une icône et d’un texte. Employer le vert `--action` pour l’action et la sélection, l’ambre `--holiday` pour les vacances et le rouge `--error` pour une fermeture ou une erreur. Doubler chaque état du calendrier d’un symbole expliqué en légende. Arrondir les cartes et les conseils à 12 px, réserver un seul bouton plein par écran et garder un fond uni sous le texte.
 
 Sources de conception — [Boutons GOV.UK](https://design-system.service.gov.uk/components/button/), [messages d’erreur GOV.UK](https://design-system.service.gov.uk/components/error-message/), [WCAG 2.2](https://www.w3.org/WAI/WCAG22/quickref/) et [heuristiques de Nielsen](https://www.nngroup.com/articles/ten-usability-heuristics/).

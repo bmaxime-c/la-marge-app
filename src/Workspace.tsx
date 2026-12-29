@@ -1,41 +1,15 @@
 import { useMantineColorScheme } from '@mantine/core'
 import { useMediaQuery, useWindowEvent } from '@mantine/hooks'
+import { updateHelp } from './ui/help'
+import { Icon } from './ui/Icon'
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-
-const icons = {
-  day: 'M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15H11',
-  week: 'M3 4H21V20H3ZM3 9H21M9 9V20M15 9V20',
-  progress: 'M3 20H21M5 16V13M12 16V8M19 16V3',
-  guide: 'M3 4Q8 2 12 5Q17 2 21 4V20Q16 18 12 21Q8 18 3 20ZM12 5V21',
-  settings: 'M3 6H8M12 6H21M3 17H13M17 17H21M8 3H12V9H8ZM13 14H17V20H13Z',
-  subject: 'M4 3H19V21H4ZM8 3V21M11 8H16',
-  grid: 'M3 3H21V21H3ZM3 9H21M3 15H21M10 3V21',
-  account: 'M3 21V19Q3 13 12 13T21 19V21M8 7A4 4 0 1 0 16 7A4 4 0 1 0 8 7',
-  menu: 'M3 6H21M3 12H21M3 18H21',
-}
-
-function Icon({ name }: { name: keyof typeof icons }) {
-  return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
-    <path d={icons[name]} />
-  </svg>
-}
 
 const groups = [
   ['Cahier journal', [['day', 'Journée'], ['week', 'Semaine'], ['progress', 'Progressions'], ['guide', 'Guide et supports']]],
   ['Paramétrage', [['settings', 'Année et classes'], ['subject', 'Matières'], ['grid', 'Semaine type']]],
 ] as const
 
-type Help = { hover?: string; focus?: string; visible?: string }
-type HelpEvent = { hover: string | undefined } | { focus: string | undefined } | 'dismiss'
-
-export function updateHelp(state: Help, event: HelpEvent): Help {
-  if (event === 'dismiss') return {}
-  // Le dernier déclencheur prend la priorité. Quand il cesse, l’autre reste actif.
-  const next = { ...state, ...event }
-  const active = 'hover' in event ? event.hover : event.focus
-  return { ...next, visible: active ?? next.focus ?? next.hover }
-}
+export { updateHelp } from './ui/help'
 
 const settingsHash = '#annee-et-classes'
 function onHashChange(update: () => void) {

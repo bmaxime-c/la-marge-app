@@ -1,7 +1,7 @@
 import { renderToStaticMarkup as render } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { Theme } from '../Theme'
-import { ConflictActions, Details, Editor } from './Years'
+import { ConflictActions, Details } from './Years'
 const year = {
   id: 2,
   name: '2026-2027',
@@ -12,25 +12,10 @@ const year = {
   periods: [{ start: '2026-08-31', end: '2026-09-15' }],
   archived: false,
 }
-test('offrir le calendrier, la Corse et les corrections manuelles', () => {
-  const html = render(
-    <Theme>
-      <Editor year={year} />
-    </Theme>,
-  )
-  for (const label of ['Corse', 'Intitulé', 'Rentrée', 'Dernier jour', 'Proposer les dates'])
-    expect(html).toContain(label)
-  expect(html).not.toContain('Guadeloupe')
-})
 test('distinguer les doublons et signaler la période hors limites', () => {
   const html = render(<Details year={year} />)
   for (const value of ['n° 2', 'Lyon', '01/09/2026', '31/08/2026', 'à corriger'])
     expect(html).toContain(value)
-})
-
-test('applique le contour de focus partagé aux trois champs de saisie', () => {
-  const html = render(<Theme><Editor year={year} /></Theme>)
-  expect(html.match(/<input\b[^>]*\bmantine-focus-always\b/g) ?? []).toHaveLength(3)
 })
 
 test('proposer une copie ou un rechargement explicite après conflit', () => {

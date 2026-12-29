@@ -1,4 +1,6 @@
 type Period = { start: string; end: string }
+// Jours sans classe, bornes incluses.
+export type Holiday = Period & { name: string }
 export type Classroom = {
   id: number
   name: string
@@ -14,12 +16,18 @@ export type Year = Period & {
   classes: Classroom[]
   activeClass?: number
   periods: Period[]
+  // Calendrier commun à toutes les classes de l’année. Quatre jours par semaine par défaut.
+  holidays?: Holiday[]
+  wednesday?: boolean
+  exceptions?: { date: string; open: boolean }[]
+  // Vrai si ces dates différaient de celles du ministère à la création.
+  custom?: boolean
 }
 export function current(years: Year[], day: string) {
   const matches = years.filter((y) => !y.archived && y.start <= day && day <= y.end)
   return matches.length === 1 ? matches[0]?.id : undefined
 }
-type EventRow = {
+export type EventRow = {
   description: string
   population?: string | null
   start_date?: string | null
@@ -46,6 +54,9 @@ export function warnings(years: Year[], y: Year) {
   if (others.some((o) => o.start <= y.end && o.end >= y.start))
     messages.push('Les dates chevauchent une autre année.')
   if (outside(y).length) messages.push('Des périodes seront hors limites et resteront inchangées.')
+  const beyond = (p: Period) => p.start < y.start || p.end > y.end
+  if (y.holidays?.some(beyond) || y.exceptions?.some(({ date }) => beyond({ start: date, end: date })))
+    messages.push('Des dates du calendrier seront hors de l’année et sans effet.')
   return messages
 }
 export const removable = (y: Year) => !y.classes.length && !y.periods.length
@@ -98,14 +109,20 @@ function validClasses({ classes, activeClass }: Year) {
     (activeClass === undefined || classes.some((c) => c.id === activeClass && !c.archived))
   )
 }
-function validPeriod(p: Period) {
-  return (
-    [p.start, p.end].every(
-      (d) =>
-        typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && new Date(d).toISOString().startsWith(d),
-    ) && p.start <= p.end
-  )
+function validDay(d: unknown) {
+  if (typeof d !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(d)) return false
+  const date = new Date(d)
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(d)
 }
+const validPeriod = (p: Period) => validDay(p.start) && validDay(p.end) && p.start <= p.end
+const validExceptions = (list: Year['exceptions']) =>
+  list === undefined ||
+  (Array.isArray(list) &&
+    new Set(list.map((e) => e?.date)).size === list.length &&
+    list.every((e) => validDay(e?.date) && typeof e.open === 'boolean'))
+const validHolidays = (list: Year['holidays']) =>
+  list === undefined ||
+  (Array.isArray(list) && list.every((h) => h && typeof h.name === 'string' && h.name.trim() && validPeriod(h)))
 export function decode(raw: string, owner: string): Year[] {
   const data = JSON.parse(raw)
   const years: Year[] = Array.isArray(data.years)
@@ -131,7 +148,10 @@ export function decode(raw: string, owner: string): Year[] {
         Array.isArray(y.classes) &&
         validClasses(y) &&
         Array.isArray(y.periods) &&
-        y.periods.every(validPeriod),
+        y.periods.every(validPeriod) &&
+        validHolidays(y.holidays) &&
+        [y.wednesday, y.custom].every((v) => v === undefined || typeof v === 'boolean') &&
+        validExceptions(y.exceptions),
     )
   )
     throw Error('Brouillon incompatible')
