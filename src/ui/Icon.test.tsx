@@ -1,6 +1,6 @@
 import { renderToStaticMarkup as render } from 'react-dom/server'
 import { assert, expect, test } from 'vitest'
-import { Theme } from './Theme'
+import { Theme } from '../Theme'
 // Le rejeu TDD charge également cette suite sur main, avant la création du module.
 const modules = import.meta.glob<typeof import('./Icon')>('./Icon.tsx', { eager: true })
 

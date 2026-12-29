@@ -1,6 +1,7 @@
 import { VisuallyHidden } from '@mantine/core'
 import { useState, type ReactNode } from 'react'
-import { Icon, IconButton, type IconName } from '../Icon'
+import { Card } from '../ui/Card'
+import { Icon, IconButton, type IconName } from '../ui/Icon'
 import {
   daysOf, longDate, lookOf, mediumDate, monthName, monthsOf, plainDate, publicHoliday, resumption, status, weekday,
   type Look,
@@ -36,17 +37,17 @@ const seasons: [RegExp, IconName][] = [
 export function HolidayCard({ year, holiday: h, children }: { year: Year; holiday: Holiday; children?: ReactNode }) {
   const back = resumption(year, h)
   return (
-    <div className="card">
-      <span className="tile holiday">
-        <Icon name={seasons.find(([name]) => name.test(h.name))?.[1] ?? 'sun'} />
-      </span>
-      <div className="card-text">
-        <strong>{h.name}</strong>
-        <span>{h.start === h.end ? 'Le ' + plainDate(h.start) : 'Du ' + mediumDate(h.start) + ' au ' + mediumDate(h.end)}</span>
-        {back && <span>Reprise le {longDate(back)}</span>}
-      </div>
+    <Card
+      icon={seasons.find(([name]) => name.test(h.name))?.[1] ?? 'sun'}
+      tone="holiday"
+      title={h.name}
+      details={[
+        h.start === h.end ? 'Le ' + plainDate(h.start) : 'Du ' + mediumDate(h.start) + ' au ' + mediumDate(h.end),
+        back && 'Reprise le ' + longDate(back),
+      ]}
+    >
       {children}
-    </div>
+    </Card>
   )
 }
 
@@ -57,17 +58,17 @@ export function ChangedDays({ year, onRestore }: { year: Year; onRestore?: (day:
       <h4>Jours changés</h4>
       <ul className="cards">
         {year.exceptions.map((e) => (
-          <li key={e.date} className="card">
-            <span className="tile" data-look={e.open ? 'open' : 'closed'}>
-              <Icon name={e.open ? 'check' : 'close'} />
-            </span>
-            <div className="card-text">
-              <strong>{longDate(e.date)}</strong>
-              <span>{e.open ? 'ouvert' : 'fermé'}</span>
-            </div>
+          <li key={e.date}>
+            <Card
+              icon={e.open ? 'check' : 'close'}
+              tone={e.open ? undefined : 'closed'}
+              title={longDate(e.date)}
+              details={[e.open ? 'ouvert' : 'fermé']}
+            >
             {onRestore && (
               <IconButton icon="undo" label={'Rétablir le ' + longDate(e.date)} hint="Rétablir" onClick={() => onRestore(e.date)} />
             )}
+            </Card>
           </li>
         ))}
       </ul>

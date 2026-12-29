@@ -1,6 +1,8 @@
 import { Button, TextInput } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
-import { Icon, IconButton, type IconName } from '../Icon'
+import { Tile } from '../ui/Card'
+import { Icon, IconButton, type IconName } from '../ui/Icon'
+import { Note } from '../ui/Note'
 import {
   breakError, longDate, proposeHolidays, short, status, toBreak, toggleDay, toHoliday, type Break,
 } from './calendar'
@@ -36,13 +38,12 @@ export function Steps({ year, at, creating, busy, onGo }: {
   busy?: boolean
   onGo: (step: number) => void
 }) {
-  const count = year.holidays?.length ?? 0
   const classes = year.classes.filter((c) => !c.archived)
   const dated = year.academy && year.start && year.end
   const steps = [
     ['Année', dated ? year.academy + ', du ' + short(year.start) + ' au ' + short(year.end) : 'À remplir'],
     ['Jours d’école', creating && at < 2 ? 'Ensuite'
-      : (year.wednesday ? '4 jours et mercredi matin' : '4 jours') + ', vacances : ' + count],
+      : year.custom || year.exceptions?.length ? 'Dates personnalisées' : 'Aucune date personnalisée'],
     ['Classes', classes.length ? classes.map((c) => c.name).join(', ') : creating && at < 3 ? 'Pour finir' : 'Aucune classe'],
   ]
   return (
@@ -55,9 +56,7 @@ export function Steps({ year, at, creating, busy, onGo }: {
           aria-current={at === i + 1 ? (creating ? 'step' : 'true') : undefined}
           onClick={() => onGo(i + 1)}
         >
-          <span className="tile" aria-hidden="true">
-            <Icon name={creating && at > i + 1 ? 'check' : pictures[i]!} />
-          </span>
+          <Tile icon={creating && at > i + 1 ? 'check' : pictures[i]!} />
           <span>
             <strong>{name}</strong>
             <small>{detail}</small>
@@ -98,17 +97,14 @@ function HolidayForm({ year, value, onSave, onCancel, onRemove }: {
     >
       <TextInput
         ref={field}
-        classNames={{ input: 'mantine-focus-always' }}
         required
         label="Nom des vacances"
         value={draft.name}
         error={error}
-        errorProps={{ role: 'alert' }}
         onChange={(e) => change({ name: e.target.value })}
       />
       <div className="pair">
         <TextInput
-          classNames={{ input: 'mantine-focus-always' }}
           required
           type="date"
           label="Premier jour sans classe"
@@ -116,7 +112,6 @@ function HolidayForm({ year, value, onSave, onCancel, onRemove }: {
           onChange={(e) => change({ start: e.target.value })}
         />
         <TextInput
-          classNames={{ input: 'mantine-focus-always' }}
           required
           type="date"
           label="Reprise le"
@@ -175,6 +170,8 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
   const holidays = draft.holidays ?? []
   const exceptions = draft.exceptions ?? []
   const number = Number(draft.name.slice(0, 4))
+  // Vacances ou jours différents de ceux du ministère. Le repère s’enregistre avec l’année.
+  const custom = exceptions.length > 0 || JSON.stringify(holidays) !== JSON.stringify(official.holidays)
   const change = (next: Partial<Year>) => set((d) => ({ ...d, ...next }))
 
   async function suggest(academy: string, first: number) {
@@ -271,7 +268,7 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
   return (
     <div className="setup" ref={root}>
       <h3>Nouvelle année {draft.academy && draft.name}</h3>
-      <Steps year={draft} at={step} creating busy={busy} onGo={move} />
+      <Steps year={{ ...draft, custom }} at={step} creating busy={busy} onGo={move} />
       <fieldset className="classes" disabled={busy}>
         {wrong?.field === 'pending' && (
           <p role="alert" data-focus="pending" tabIndex={-1}>
@@ -314,16 +311,17 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
                 {wrong.text}
               </p>
             )}
-            <div role="status" className={draft.academy && !loading && official.start ? 'note good' : 'note'}>
-              <Icon name={loading ? 'refresh' : draft.academy && official.start ? 'check' : 'bulb'} />
-              <span>
+            <Note
+              role="status"
+              good={!!draft.academy && !loading && !!official.start}
+              icon={loading ? 'refresh' : draft.academy && official.start ? 'check' : 'bulb'}
+            >
               {loading
                 ? 'Recherche des dates officielles…'
                 : draft.academy
                   ? message
                   : 'Choisis ton académie. Les dates officielles se rempliront seules.'}
-              </span>
-            </div>
+            </Note>
             {draft.academy && !loading && (
               <>
                 {message && !official.start && (
@@ -335,14 +333,12 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
                 {(['start', 'end'] as const).map((field) => (
                   <TextInput
                     key={field}
-                    classNames={{ input: 'mantine-focus-always' }}
                     required
                     type="date"
                     data-focus={field}
                     label={field === 'start' ? 'Rentrée des élèves' : 'Dernier jour de classe'}
                     value={draft[field]}
                     error={wrong?.field === field && wrong.text}
-                    errorProps={{ role: 'alert' }}
                     onChange={(e) => {
                       change({ [field]: e.target.value })
                       point(undefined)
@@ -416,10 +412,7 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
                 </div>
               </section>
               <section aria-label="Calendrier du mois">
-                <p className="note">
-                  <Icon name="bulb" />
-                  <span>Clique sur un jour pour le fermer ou l’ouvrir. Un second clic le rétablit.</span>
-                </p>
+                <Note>Clique sur un jour pour le fermer ou l’ouvrir. Un second clic le rétablit.</Note>
                 <MonthCalendar
                   year={draft}
                   month={month}
@@ -468,16 +461,13 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
       {editing === undefined && !classDraft && (
         <fieldset className="classes setup-end" disabled={busy}>
           {step === 3 && (
-            <p className="note">
-              <Icon name="bulb" />
-              <span>Vérifie bien. Une fois créée, l’année et ses jours d’école ne se modifient plus. Tes classes, si.</span>
-            </p>
+            <Note>Vérifie bien. Une fois créée, l’année et ses jours d’école ne se modifient plus. Tes classes, si.</Note>
           )}
           <div className="actions">
           <Button
             leftSection={step === 3 ? <Icon name="check" /> : undefined}
             rightSection={step < 3 ? <Icon name="right" /> : undefined}
-            onClick={() => (step === 3 ? onCreate(draft) : move(step + 1))}
+            onClick={() => (step === 3 ? onCreate({ ...draft, custom }) : move(step + 1))}
           >
             {['Continuer vers les jours d’école', 'Continuer vers les classes', 'Créer l’année'][step - 1]}
           </Button>

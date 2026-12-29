@@ -1,29 +1,27 @@
 import { Button } from '@mantine/core'
-import { Icon, type IconName } from '../Icon'
+import { Card, Tile } from '../ui/Card'
+import { Icon, type IconName } from '../ui/Icon'
+import { Note } from '../ui/Note'
 import { longDate, short as fr } from './calendar'
 import { ClassAdvice, Classes, ClassEditor } from './Classes'
 import { SchoolDays } from './YearCalendar'
 import { blank, Steps, YearSetup } from './YearSetup'
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { current, outside, read, removable, removableClass, save, SaveConflict, warnings, type Classroom, type Year } from './model'
 
-const Outside = ({ year }: { year: Year }) =>
-  outside(year).map((p, i) => (
-    <p key={i}>
-      Période à corriger du {fr(p.start)} au {fr(p.end)}
-    </p>
-  ))
-export function Details({ year: y }: { year: Year }) {
+const toFix = (year: Year) => outside(year).map((p) => 'Période à corriger du ' + fr(p.start) + ' au ' + fr(p.end))
+
+export function Details({ year: y, children }: { year: Year; children?: ReactNode }) {
   return (
-    <div className="card-text">
-      <span>
-        <strong>{y.name}</strong> · n° {y.id}
-      </span>
-      <span>
-        {y.academy} · du {fr(y.start)} au {fr(y.end)}
-      </span>
-      <Outside year={y} />
-    </div>
+    <Card
+      icon="day"
+      role="group"
+      aria-label={y.name + ' n° ' + y.id}
+      title={y.name + ' · n° ' + y.id}
+      details={[y.academy + ' · du ' + fr(y.start) + ' au ' + fr(y.end), ...toFix(y)]}
+    >
+      {children}
+    </Card>
   )
 }
 function Facts({ year: y }: { year: Year }) {
@@ -38,16 +36,16 @@ function Facts({ year: y }: { year: Year }) {
         {facts.map(([icon, name, value]) => (
           <div key={name} className="card">
             <dt>
-              <span className="tile">
-                <Icon name={icon} />
-              </span>
+              <Tile icon={icon} />
               {name}
             </dt>
             <dd>{value}</dd>
           </div>
         ))}
       </dl>
-      <Outside year={y} />
+      {toFix(y).map((text) => (
+        <p key={text}>{text}</p>
+      ))}
     </>
   )
 }
@@ -271,11 +269,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                 {list
                   .filter((y) => y.id !== active || archives)
                   .map((y) => (
-                    <div key={y.id} className="card" role="group" aria-label={y.name + ' n° ' + y.id}>
-                      <span className="tile">
-                        <Icon name="day" />
-                      </span>
-                      <Details year={y} />
+                    <Details key={y.id} year={y}>
                       {archives ? (
                         <Button variant="outline" onClick={() => update({ ...y, archived: false })}>
                           Restaurer le n° {y.id}
@@ -291,16 +285,13 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                           Activer le n° {y.id}
                         </Button>
                       )}
-                    </div>
+                    </Details>
                   ))}
                 {!archives && !selected && !list.length && (
-                  <p className="note">
-                    <Icon name="bulb" />
-                    <span>
-                      Trois étapes : l’année, les jours d’école, puis tes classes. Les dates officielles se remplissent
-                      seules.
-                    </span>
-                  </p>
+                  <Note>
+                    Trois étapes : l’année, les jours d’école, puis tes classes. Les dates officielles se remplissent
+                    seules.
+                  </Note>
                 )}
                 <div className="actions">
                 {!archives && (

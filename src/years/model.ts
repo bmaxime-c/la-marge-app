@@ -20,6 +20,8 @@ export type Year = Period & {
   holidays?: Holiday[]
   wednesday?: boolean
   exceptions?: { date: string; open: boolean }[]
+  // Vrai si ces dates différaient de celles du ministère à la création.
+  custom?: boolean
 }
 export function current(years: Year[], day: string) {
   const matches = years.filter((y) => !y.archived && y.start <= day && day <= y.end)
@@ -148,7 +150,7 @@ export function decode(raw: string, owner: string): Year[] {
         Array.isArray(y.periods) &&
         y.periods.every(validPeriod) &&
         validHolidays(y.holidays) &&
-        (y.wednesday === undefined || typeof y.wednesday === 'boolean') &&
+        [y.wednesday, y.custom].every((v) => v === undefined || typeof v === 'boolean') &&
         validExceptions(y.exceptions),
     )
   )

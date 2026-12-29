@@ -115,10 +115,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(jour(page, '2026-11-03').getByRole('button')).toHaveAccessibleName(/^Rétablir le mardi 3 novembre 2026/)
       await page.keyboard.press('Space')
       await expect(page.getByText('mardi 3 novembre 2026 : rétabli, Jour de classe.')).toBeVisible()
+      await expect(etape(page, 'Jours')).toContainText('Aucune date personnalisée')
       await expect(jour(page, '2026-11-03')).toHaveAttribute('data-look', 'school')
       await page.keyboard.press('Space')
       await expect(jour(page, '2026-11-04')).toHaveAttribute('data-look', 'morning')
       await choisir(page, '2026-11-07')
+      await expect(etape(page, 'Jours')).toContainText('Dates personnalisées')
       await expect(jour(page, '2026-11-02')).toHaveAttribute('data-look', 'school')
       await expect(jour(page, '2026-11-03')).toHaveAttribute('data-look', 'closed')
       await expect(jour(page, '2026-11-07')).toHaveAttribute('data-look', 'open')
@@ -160,6 +162,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         ],
         activeClass: 2, wednesday: true, holidays: [toussaint, noel, pont],
         exceptions: [{ date: '2026-11-03', open: false }, { date: '2026-11-07', open: true }],
+        custom: true,
       }
       expect(await disque(page)).toEqual([attendue])
       // Changer de classe ne touche pas au calendrier.

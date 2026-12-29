@@ -153,3 +153,12 @@ test('agir sur chaque classe depuis sa carte, sans la choisir d’abord', () => 
   expect(html).toMatch(/Archiver<span[^>]*> CP A</)
   expect(html).toMatch(/Supprimer<span[^>]*> CP B</)
 })
+
+test('indiquer seulement si des dates ont été personnalisées', () => {
+  const plain = { ...year, exceptions: [], custom: false }
+  expect(page([plain])).toContain('Aucune date personnalisée')
+  expect(page([{ ...plain, custom: true }])).toContain('Dates personnalisées')
+  // Une année enregistrée avant ce repère garde ses jours changés comme indice.
+  expect(page([year])).toContain('Dates personnalisées')
+  expect(page([year])).not.toMatch(/vacances : \d|4 jours/)
+})

@@ -1,7 +1,7 @@
 import { useMantineColorScheme } from '@mantine/core'
 import { useMediaQuery, useWindowEvent } from '@mantine/hooks'
-import { updateHelp } from './help'
-import { Icon } from './Icon'
+import { updateHelp } from './ui/help'
+import { Icon } from './ui/Icon'
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 const groups = [
@@ -9,7 +9,7 @@ const groups = [
   ['Paramétrage', [['settings', 'Année et classes'], ['subject', 'Matières'], ['grid', 'Semaine type']]],
 ] as const
 
-export { updateHelp } from './help'
+export { updateHelp } from './ui/help'
 
 const settingsHash = '#annee-et-classes'
 function onHashChange(update: () => void) {

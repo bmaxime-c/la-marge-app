@@ -118,14 +118,14 @@ test('expliquer des vacances sans nom, inversées ou hors de l’année', () => 
 })
 
 test('relire le calendrier, accepter un ancien fichier et refuser un calendrier invalide', () => {
-  const full = { ...year, wednesday: true, exceptions: [{ date: '2026-11-03', open: false }] }
+  const full = { ...year, wednesday: true, custom: true, exceptions: [{ date: '2026-11-03', open: false }] }
   expect(decode(file(full), 'A')).toEqual([full])
   const { holidays: _, ...old } = year
   expect(decode(file(old), 'A')).toEqual([old])
   const broken = [
     { holidays: {} }, { holidays: [null] }, { holidays: [{ ...toussaint, name: '' }] },
     { holidays: [{ ...toussaint, end: '2026-02-30' }] },
-    { wednesday: 'oui' }, { exceptions: {} }, { exceptions: [null] },
+    { wednesday: 'oui' }, { custom: 'oui' }, { exceptions: {} }, { exceptions: [null] },
     { exceptions: [{ date: '2026-13-01', open: true }] }, { exceptions: [{ date: '2026-11-03' }] },
     { exceptions: [{ date: '2026-11-03', open: true }, { date: '2026-11-03', open: false }] },
   ]

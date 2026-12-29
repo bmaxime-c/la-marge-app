@@ -230,6 +230,7 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .card-text > span { color: var(--secondary); font-size: .925rem; }
 .card[data-active] .card-text > span { color: var(--action); }
 .card-text > * { justify-self: start; }
+.card-text svg { vertical-align: -.15em; }
 .card-actions { display: flex; align-items: center; margin-left: auto; }
 .card-form { border: 2px solid var(--action); border-radius: 12px; padding: 1rem; }
 .tile {
@@ -244,8 +245,7 @@ main :focus-visible, .choices label:has(:focus-visible) {
   font-weight: bold;
 }
 .card[data-active] .tile, .steps [aria-current] .tile { background: var(--action); color: var(--paper); }
-.tile.holiday { background: var(--holiday); color: var(--holiday-ink); }
-.badge { display: flex; align-items: center; gap: .3rem; }
+.tile[data-tone="holiday"] { background: var(--holiday); color: var(--holiday-ink); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .years .icon-button {
   position: relative;
@@ -320,6 +320,6 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .legend span { display: grid; color: var(--action); }
 .legend [data-look="holiday"] { color: var(--holiday-ink); }
 .legend [data-look="public"], .publics svg { color: var(--margin); }
-.legend [data-look="closed"], .tile[data-look="closed"] { color: var(--error); }
-.tile[data-look="closed"] { background: var(--canvas); }
+.legend [data-look="closed"], .tile[data-tone="closed"] { color: var(--error); }
+.tile[data-tone="closed"] { background: var(--canvas); }
 .publics svg { flex: none; }

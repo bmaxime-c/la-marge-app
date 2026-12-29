@@ -1,16 +1,15 @@
 import { Button, TextInput, VisuallyHidden } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
-import { Icon, IconButton } from '../Icon'
+import { Card } from '../ui/Card'
+import { Icon, IconButton } from '../ui/Icon'
+import { Note } from '../ui/Note'
 import { classError, newClass, putClass, removableClass, retireClass, type Classroom, type Year } from './model'
 
 export const ClassAdvice = () => (
-  <p className="note">
-    <Icon name="bulb" />
-    <span>
-      Pour un double niveau, crée deux classes, par exemple CE1 et CE2. Leurs créneaux peuvent différer : l’une fait des
-      maths pendant que l’autre est en arts plastiques.
-    </span>
-  </p>
+  <Note>
+    Pour un double niveau, crée deux classes, par exemple CE1 et CE2. Leurs créneaux peuvent différer : l’une fait des
+    maths pendant que l’autre est en arts plastiques.
+  </Note>
 )
 
 export function ClassEditor({
@@ -52,13 +51,11 @@ export function ClassEditor({
         )}
         <TextInput
           ref={field}
-          classNames={{ input: 'mantine-focus-always' }}
           required
           label="Nom de la classe"
           description="Par exemple CP A. N’indique aucun nom d’élève."
           value={name}
           error={error}
-          errorProps={{ role: 'alert' }}
           onChange={(e) => {
             set(e.target.value)
             report(undefined)
@@ -130,18 +127,19 @@ export function Classes({
         {list.length > 0 && (
           <ul className="cards">
             {list.map((c) => (
-              <li key={c.id} className="card" data-active={c === active || undefined}>
-                <span className="tile" aria-hidden="true">
-                  <Icon name="people" />
-                </span>
-                <div className="card-text">
-                  <strong>{c.name}</strong>
-                  {c === active && (
-                    <span className="badge">
-                      <Icon name="check" size={16} /> Classe active
-                    </span>
-                  )}
-                </div>
+              <li key={c.id}>
+                <Card
+                  icon="people"
+                  title={c.name}
+                  active={c === active}
+                  details={[
+                    c === active && (
+                      <>
+                        <Icon name="check" size={16} /> Classe active
+                      </>
+                    ),
+                  ]}
+                >
                 {c !== active && (
                   <Button variant="outline" onClick={() => (archives ? restore(c) : onChange({ ...year, activeClass: c.id }))}>
                     {archives ? 'Restaurer' : 'Choisir'}
@@ -161,6 +159,7 @@ export function Classes({
                     </Button>
                   </div>
                 )}
+                </Card>
               </li>
             ))}
           </ul>
