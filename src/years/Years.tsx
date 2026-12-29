@@ -1,6 +1,6 @@
 import { Button, TextInput } from '@mantine/core'
 import { Classes, ClassEditor } from './Classes'
-import { useEffect, useImperativeHandle, useState, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { forget, recall, remember, reopen } from './folder'
 import { current, dates, filename, outside, read, removable, save, SaveConflict, warnings, type Classroom, type Year } from './model'
 
@@ -218,6 +218,14 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
   const [conflict, setConflict] = useState(false)
   const [status, tell] = useState('')
   const [archives, toggle] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const refocus = useRef(false)
+  // Le bouton activé disparaît après une action sur le dossier. Ramener le focus au titre.
+  useEffect(() => {
+    if (pending || !refocus.current) return
+    refocus.current = false
+    heading.current?.focus()
+  }, [pending])
   useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || failed), pending }), [edit, classDraft, failed, pending])
   useEffect(() => {
     if (!owner || !(window as Picker).showDirectoryPicker) return
@@ -263,6 +271,7 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
   }
   async function resume() {
     if (!owner || !known || pending) return
+    refocus.current = true
     lock(true)
     tell('')
     const result = await reopen(known, owner)
@@ -271,6 +280,7 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
     lock(false)
   }
   async function forgetFolder() {
+    refocus.current = true
     lock(true)
     const problem = await memorize(undefined)
     if (!problem) setKeep(false)
@@ -279,6 +289,7 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
   }
   async function pick() {
     if (!owner) return
+    refocus.current = true
     lock(true)
     try {
       const handle = await (window as Picker).showDirectoryPicker!({ mode: 'readwrite' })
@@ -365,7 +376,9 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
   }
   return (
     <section className="years" aria-label="Années scolaires">
-      <h3>Années scolaires</h3>
+      <h3 ref={heading} tabIndex={-1}>
+        Années scolaires
+      </h3>
       {!folder ? (
         <>
           <p>

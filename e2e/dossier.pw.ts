@@ -120,6 +120,24 @@ test('oublier le dossier avant ou après ouverture sans modifier les fichiers', 
   expect(await contenu(page, 'Cahier')).toBe(avant)
 })
 
+test('rendre le focus au titre après chaque action sur le dossier', async ({ page }) => {
+  await preparer(page)
+  const titre = page.getByRole('heading', { name: 'Années scolaires' })
+  const activer = async (name: string) => {
+    await bouton(page, name).focus()
+    await page.keyboard.press('Enter')
+    await expect(titre).toBeFocused()
+  }
+  await memoire(page).check()
+  await activer('Choisir mon dossier')
+  await recharger(page)
+  await page.evaluate(() => sessionStorage.setItem('refus', '1'))
+  await activer('Rouvrir Cahier')
+  await page.evaluate(() => sessionStorage.removeItem('refus'))
+  await activer('Rouvrir Cahier')
+  await activer('Oublier ce dossier')
+})
+
 test('expliquer un refus puis réessayer', async ({ page }) => {
   await preparer(page)
   await memoriser(page)
