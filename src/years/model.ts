@@ -1,5 +1,5 @@
 import { nationalHolidays } from './calendar'
-import { validHours } from './hours'
+import { upgradeHours, validHours } from './hours'
 
 type Period = { start: string; end: string }
 // Jours sans classe, bornes incluses.
@@ -105,8 +105,15 @@ export function retireClass(y: Year, id: number): Year {
   }
 }
 // Le format initial acceptait des classes réduites à leur nom.
-const upgradeClass = (c: unknown, i: number) =>
-  typeof c === 'string' ? { id: i + 1, name: c, archived: false, grid: [] } : (c as Classroom)
+// Le mercredi travaillé se lisait sur l’année, et d’abord sur la classe.
+function upgradeClass(c: unknown, i: number, wednesday?: boolean): Classroom {
+  if (typeof c === 'string') return { id: i + 1, name: c, archived: false, grid: [] }
+  const stored = c as Classroom & { wednesday?: boolean }
+  if (stored?.hours === undefined) return stored
+  const { hours, ...rest } = stored
+  const next = upgradeHours(hours, wednesday ?? stored.wednesday)
+  return next === undefined ? rest : { ...stored, hours: next }
+}
 function validClasses({ classes, activeClass }: Year) {
   return (
     new Set(classes.map((c) => c?.id)).size === classes.length &&
@@ -156,8 +163,10 @@ const validHolidays = (list: Year['holidays']) =>
 export function decode(raw: string, owner: string): Year[] {
   const data = JSON.parse(raw)
   const years: LegacyYear[] = Array.isArray(data.years)
-    ? data.years.map((y: Year) =>
-        Array.isArray(y?.classes) ? { ...y, classes: y.classes.map(upgradeClass) } : y,
+    ? data.years.map((y: LegacyYear) =>
+        Array.isArray(y?.classes)
+          ? { ...y, classes: y.classes.map((c, i) => upgradeClass(c, i, y.wednesday)) }
+          : y,
       )
     : data.years
   if (

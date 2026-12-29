@@ -125,7 +125,7 @@ test('relire les horaires et les fichiers antérieurs, refuser un horaire invali
   const old = year([cp()])
   expect(decode(file([old]), 'fictif')).toEqual([old])
   for (const hours of [
-    null, [], 'lundi', {}, { days: [] }, { days: ['sunday'] }, { days: ['monday', 'monday'] }, { days: four, week: null },
+    null, [], 'lundi', { sunday: full }, { monday: { ...full, end: '08:00' } }, { monday: null }, { days: [] }, { days: ['sunday'] }, { days: ['monday', 'monday'] }, { days: four, week: null },
     { days: four, week: { ...full, recesses: undefined } }, { days: four, week: { ...full, start: '8h30' } },
     { days: four, week: { ...full, end: '24:30' } }, { days: four, week: { ...full, end: '08:00' } },
     { days: four, week: { ...full, recesses: [null] } }, { days: four, week: { ...full, lunch: null } },
@@ -134,6 +134,51 @@ test('relire les horaires et les fichiers antérieurs, refuser un horaire invali
     { days: four, week: full, custom: { monday: { ...full, end: '08:00' } } },
   ])
     expect(() => decode(file([{ ...old, classes: [{ ...cp(), hours }] }]), 'fictif'), JSON.stringify(hours)).toThrow()
+})
+
+test('convertir les horaires saisis jour par jour, sans rien perdre ni inventer', () => {
+  const read = (hours: unknown, calendar: object, extra: object = {}) =>
+    decode(file([{ ...year([]), ...calendar, classes: [{ ...cp(), ...extra, hours }] }]), 'fictif')[0]!.classes[0]!
+  const same = { monday: full, tuesday: full, thursday: full, friday: full }
+  const complete = { days: five, week: full, custom: { wednesday: morning } }
+  // Le mercredi matin se lisait sur l’année, et d’abord sur la classe.
+  expect(read({ ...same, wednesday: morning }, { wednesday: true }).hours).toEqual(complete)
+  expect(read({ ...same, wednesday: morning }, {}, { wednesday: true }).hours).toEqual(complete)
+  // Des horaires du mercredi non travaillé étaient gardés sans être comptés.
+  expect(read({ ...same, wednesday: morning }, { wednesday: false }).hours).toEqual({ ...complete, days: four })
+  // Les horaires les plus fréquents deviennent ceux de la semaine, les autres restent propres à leur jour.
+  expect(read({ ...same, monday: morning }, {}).hours).toEqual({ days: four, week: full, custom: { monday: morning } })
+  // Un jour resté à renseigner n’est pas coché : le total ne change pas.
+  expect(read({ monday: full, friday: morning }, {}).hours)
+    .toEqual({ days: ['monday', 'friday'], week: full, custom: { friday: morning } })
+  expect(read({ wednesday: morning }, {}).hours).toEqual({ days: four, custom: { wednesday: morning } })
+  expect(read({}, {})).toEqual(cp())
+})
+
+test('rouvrir tous les formats déjà écrits par l’application, y compris en aperçu', () => {
+  const plain = { id: 1, name: 'CP A', archived: false, grid: ['lecture'] }
+  const { activeClass: _, ...bare } = year([])
+  const exceptions = [{ date: '2026-11-13', open: false }, { date: '2026-11-14', open: true }]
+  const formats: [string, object][] = [
+    ['classes réduites à leur nom', { ...bare, classes: ['CP A'] }],
+    ['classes complètes', { ...bare, activeClass: 1, classes: [plain] }],
+    ['calendrier par classe', { ...bare, activeClass: 1, classes: [{ ...plain, wednesday: true, exceptions }] }],
+    ['calendrier par année', { ...bare, activeClass: 1, wednesday: true, exceptions, custom: true, classes: [plain] }],
+    ['horaires et mercredi par classe', {
+      ...bare, activeClass: 1, classes: [{ ...plain, wednesday: true, hours: { monday: full, wednesday: morning } }],
+    }],
+    ['horaires par jour, mercredi par année', {
+      ...bare, activeClass: 1, wednesday: true, classes: [{ ...plain, hours: { monday: full, wednesday: morning } }],
+    }],
+    ['format actuel', { ...bare, activeClass: 1, publicHolidays: [], classes: [{ ...plain, hours: week }] }],
+  ]
+  for (const [name, stored] of formats) {
+    let opened: Year[] = []
+    expect(() => { opened = decode(file([stored]), 'fictif') }, name).not.toThrow()
+    expect(opened[0]?.classes[0]?.name, name).toBe('CP A')
+    // Réenregistré, le cahier se relit à l’identique.
+    expect(decode(file(opened), 'fictif'), name).toEqual(opened)
+  }
 })
 
 test('supprimer une classe qui n’a que des horaires, archiver celle qui a une grille', () => {

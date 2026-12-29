@@ -150,6 +150,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+test('rouvrir un dossier dont les horaires étaient saisis jour par jour', async ({ page }) => {
+  const hours = { monday: complet, tuesday: complet, wednesday: matin, thursday: complet, friday: complet }
+  await ouvrir(page, annee(cpA({ hours }), { wednesday: true }))
+  await expect(page.getByText('25 h par semaine')).toBeVisible()
+  await regler(page)
+  await expect(case_(page, 'Mercredi')).toBeChecked()
+  await expect(page.getByText('Personnalisé', { exact: true })).toHaveCount(1)
+  // Ouvrir ne réécrit rien. Le premier enregistrement écrit le format actuel, sans conflit.
+  expect(await disque(page)).toEqual(annee(cpA({ hours }), { wednesday: true }))
+  await case_(page, 'Samedi').click()
+  await enregistre(page)
+  expect(await disque(page)).toEqual(annee(cpA({
+    hours: { days: [...cinq, 'saturday'], week: complet, custom: { wednesday: matin } },
+  })))
+})
+
 test('garder un jour personnalisé quand la semaine change, puis reprendre la semaine', async ({ page }) => {
   const custom = { wednesday: matin }
   const avant = annee(cpA({ hours: { days: cinq, week: complet, custom } }))

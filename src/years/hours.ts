@@ -19,6 +19,8 @@ const length = ({ start, end }: Slot) => minutes(end) - minutes(start)
 const pauses = ({ recesses, lunch }: DayHours) => (lunch ? [...recesses, lunch] : recesses)
 export const available = (day: DayHours) => pauses(day).reduce((left, pause) => left - length(pause), length(day))
 
+const describe = (day: DayHours) => [day, ...pauses(day)].map(range).join() + Boolean(day.lunch)
+
 const usual: Weekday[] = ['monday', 'tuesday', 'thursday', 'friday']
 const schedule = ({ hours }: Classroom): ClassSchedule => hours ?? { days: usual }
 export const workdays = (classroom: Classroom) => schedule(classroom).days
@@ -100,7 +102,24 @@ const validDay = (value: DayHours) =>
   value.recesses.every(validSlot) &&
   (value.lunch === undefined || validSlot(value.lunch)) &&
   !dayError('', value)
-const isObject = (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null && !Array.isArray(value)
+type DailyHours = Partial<Record<Weekday, DayHours>>
+const isDaily = (value: unknown): value is DailyHours =>
+  isObject(value) && Object.entries(value).every(([day, hours]) => weekdays.includes(day as Weekday) && validDay(hours))
+// Un ancien fichier portait des horaires complets par jour. Les plus fréquents deviennent ceux de la semaine.
+// Un jour sans horaires n’est pas coché, pour garder le même total. Un contenu invalide reste tel quel et sera refusé.
+export function upgradeHours(value: unknown, wednesday = false): ClassSchedule | undefined {
+  if (!isDaily(value)) return value as ClassSchedule | undefined
+  const filled = weekdays.filter((day) => value[day])
+  if (!filled.length) return
+  const days = filled.filter((day) => day !== 'wednesday' || wednesday)
+  if (!days.length) return { days: usual, custom: value }
+  const same = (a: Weekday, b: Weekday) => describe(value[a]!) === describe(value[b]!)
+  const count = (day: Weekday) => days.filter((other) => same(day, other)).length
+  const model = days.reduce((best, day) => (count(day) > count(best) ? day : best))
+  const custom = Object.fromEntries(filled.filter((day) => !same(day, model)).map((day) => [day, value[day]]))
+  return { days, week: value[model], ...(Object.keys(custom).length && { custom }) }
+}
 export function validHours(value: unknown) {
   if (value === undefined) return true
   if (!isObject(value)) return false
@@ -111,8 +130,6 @@ export function validHours(value: unknown) {
     new Set(days).size === days.length &&
     days.every((day) => weekdays.includes(day)) &&
     (week === undefined || validDay(week)) &&
-    (custom === undefined ||
-      (isObject(custom) &&
-        Object.entries(custom).every(([day, hours]) => weekdays.includes(day as Weekday) && validDay(hours))))
+    (custom === undefined || isDaily(custom))
   )
 }

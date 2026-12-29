@@ -37,6 +37,8 @@ Le format reste en version 1. Un fichier antérieur sans `activeClass` se rouvre
 
 Les noms sont comparés sans tenir compte des majuscules ni des espaces extérieurs. Le nom d’une classe archivée redevient libre. Un nom de classe reste dans le fichier local et ne part dans aucune requête.
 
+**Compatibilité.** Tout format déjà écrit par l’application doit se rouvrir, y compris celui d’un aperçu jamais fusionné. Une PR qui change le format convertit l’ancien à la lecture et ajoute son exemple au test « rouvrir tous les formats déjà écrits » de [hours.test.ts](../../src/years/hours.test.ts). Le refus est réservé à un fichier illisible, incohérent ou d’un autre compte.
+
 ### Calendrier scolaire (LM-004)
 
 Le calendrier appartient à l’année et il est commun à toutes ses classes. [YearSetup.tsx](../../src/years/YearSetup.tsx) garde l’année en mémoire pendant les trois étapes de création et l’écrit une seule fois à la fin. L’interface ne modifie plus ensuite ni l’année ni son calendrier. Seules les classes, l’archivage et la suppression d’une année vide restent possibles. Il définit les jours non travaillés, pas l’emploi du temps. L’année peut contenir `holidays`, une liste de vacances avec un nom et deux dates incluses, et `publicHolidays`, une liste de jours fériés avec une date et un nom. Sans cette liste, les fériés nationaux s’appliquent. `custom` est vrai si les vacances ou les fériés différaient des dates officielles à la création. Ces champs sont facultatifs et le format reste en version 1. Pour corriger un calendrier, supprimer l’année vide et la créer à nouveau. Une date invalide ou un jour férié en double fait refuser le fichier, qui reste intact.
@@ -56,6 +58,8 @@ Les fériés nationaux sont calculés, fêtes mobiles comprises. Les particulari
 ### Horaires habituels de la classe (LM-064)
 
 Chaque classe peut contenir `hours`. `days` liste les jours travaillés, de `monday` à `saturday`, `week` porte les horaires communs et `custom` ceux des jours personnalisés. Un horaire porte `start`, `end`, la liste `recesses` et une pause `lunch` facultative, en heures locales `HH:MM`. Sans `hours`, les jours cochés sont lundi, mardi, jeudi et vendredi. Le champ est facultatif et le format reste en version 1. Une heure invalide, un jour inconnu, une liste de jours vide ou des pauses incohérentes font refuser le fichier, qui reste intact.
+
+Une version précédente de l’aperçu enregistrait des horaires complets pour chaque jour. Ils sont convertis à la lecture. Les plus fréquents deviennent ceux de la semaine et les autres restent propres à leur jour. Un jour sans horaires n’est pas coché, ce qui garde le même total. Des horaires du mercredi non travaillé sont conservés sans être comptés.
 
 [hours.ts](../../src/years/hours.ts) contrôle la saisie et la lecture du fichier avec les mêmes règles. Un jour décoché garde ses horaires personnalisés dans `custom`, sans être compté. Deux pauses peuvent se suivre sans se chevaucher. `volume` croise le calendrier de l’année et les horaires de la classe pour compter jours et minutes entre deux dates, l’année entière par défaut. LM-067 l’emploiera pour une période. Rien de calculé n’est enregistré. [duration.ts](../../src/ui/duration.ts) écrit les durées pour toute l’application.
 
