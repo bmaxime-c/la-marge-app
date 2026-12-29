@@ -204,7 +204,7 @@ for (const discard of [false, true]) {
     expect(message).toContain('non enregistrées')
     if (!discard) {
       await page.getByRole('link', { name: 'Année et classes' }).click()
-      await expect(page.getByText('Essai local · classe active')).toBeVisible()
+      await expect(page.getByRole('listitem').filter({ hasText: 'Essai local' }).getByText('Classe active')).toBeVisible()
       await click('Réessayer l’enregistrement')
       await expect(page.getByText('Enregistré', { exact: true })).toBeVisible()
       await page.getByRole('link', { name: 'Mon compte' }).click()

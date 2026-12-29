@@ -1,11 +1,15 @@
-import { Button, TextInput } from '@mantine/core'
+import { Button, TextInput, VisuallyHidden } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
+import { Icon, IconButton } from '../Icon'
 import { classError, newClass, putClass, removableClass, retireClass, type Classroom, type Year } from './model'
 
 export const ClassAdvice = () => (
-  <p>
-    Pour un double niveau, crée deux classes, par exemple CE1 et CE2. Leurs créneaux peuvent différer : l’une fait des
-    maths pendant que l’autre est en arts plastiques.
+  <p className="note">
+    <Icon name="bulb" />
+    <span>
+      Pour un double niveau, crée deux classes, par exemple CE1 et CE2. Leurs créneaux peuvent différer : l’une fait des
+      maths pendant que l’autre est en arts plastiques.
+    </span>
   </p>
 )
 
@@ -60,12 +64,14 @@ export function ClassEditor({
             report(undefined)
           }}
         />
-        <Button type="submit">
-          {!stored ? 'Créer la classe' : stored.archived ? 'Restaurer sous ce nom' : 'Enregistrer le nom'}
-        </Button>
-        <Button type="button" variant="subtle" onClick={onCancel}>
-          Annuler
-        </Button>
+        <div className="actions">
+          <Button type="submit" leftSection={<Icon name="check" />}>
+            {!stored ? 'Créer la classe' : stored.archived ? 'Restaurer sous ce nom' : 'Enregistrer le nom'}
+          </Button>
+          <Button type="button" variant="subtle" onClick={onCancel}>
+            Annuler
+          </Button>
+        </div>
       </fieldset>
     </form>
   )
@@ -121,46 +127,64 @@ export function Classes({
           <p>{list.length ? 'Choisis la classe à utiliser.' : 'Aucune classe. Crée ta première classe, par exemple CP A.'}</p>
         )}
         {archives && !list.length && <p>Aucune classe archivée.</p>}
-        {!archives && active && (
-          <div role="group" aria-label={'Classe active ' + active.name}>
-            <p>
-              <strong>{active.name}</strong> · classe active
-            </p>
-            <Button variant="outline" onClick={() => onEdit(active)}>
-              Renommer {active.name}
-            </Button>
-            {removableClass(active) ? (
-              <Button variant="subtle" color="red" onClick={() => retire(active)}>
-                Supprimer {active.name}
-              </Button>
-            ) : (
-              <Button variant="subtle" onClick={() => retire(active)}>
-                Archiver {active.name}
-              </Button>
-            )}
-          </div>
+        {list.length > 0 && (
+          <ul className="cards">
+            {list.map((c) => (
+              <li key={c.id} className="card" data-active={c === active || undefined}>
+                <span className="tile" aria-hidden="true">
+                  <Icon name="people" />
+                </span>
+                <div className="card-text">
+                  <strong>{c.name}</strong>
+                  {c === active && (
+                    <span className="badge">
+                      <Icon name="check" size={16} /> Classe active
+                    </span>
+                  )}
+                </div>
+                {c !== active && (
+                  <Button variant="outline" onClick={() => (archives ? restore(c) : onChange({ ...year, activeClass: c.id }))}>
+                    {archives ? 'Restaurer' : 'Choisir'}
+                    <VisuallyHidden> {c.name}</VisuallyHidden>
+                  </Button>
+                )}
+                {!archives && (
+                  <div className="card-actions">
+                    <IconButton icon="pencil" hint="Renommer" label={'Renommer ' + c.name} onClick={() => onEdit(c)} />
+                    <Button
+                      variant="subtle"
+                      leftSection={<Icon name={removableClass(c) ? 'trash' : 'archive'} />}
+                      onClick={() => retire(c)}
+                    >
+                      {removableClass(c) ? 'Supprimer' : 'Archiver'}
+                      <VisuallyHidden> {c.name}</VisuallyHidden>
+                    </Button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
-        {list
-          .filter((c) => c !== active)
-          .map((c) => (
+        <div className="actions">
+          {!archives && (
             <Button
-              key={c.id}
-              variant="outline"
-              onClick={() => (archives ? restore(c) : onChange({ ...year, activeClass: c.id }))}
+              variant={creating ? 'outline' : 'filled'}
+              leftSection={<Icon name="plus" />}
+              onClick={() => onEdit(newClass(year))}
             >
-              {archives ? 'Restaurer' : 'Choisir'} {c.name}
+              Créer une classe
             </Button>
-          ))}
-        {!archives && (
-          <Button variant={creating ? 'outline' : 'filled'} onClick={() => onEdit(newClass(year))}>
-            Créer une classe
-          </Button>
-        )}
-        {(archives || year.classes.some((c) => c.archived)) && (
-          <Button variant="subtle" onClick={() => toggle(!archives)}>
-            {archives ? 'Retour aux classes' : 'Classes archivées'}
-          </Button>
-        )}
+          )}
+          {(archives || year.classes.some((c) => c.archived)) && (
+            <Button
+              variant="subtle"
+              leftSection={<Icon name={archives ? 'left' : 'archive'} />}
+              onClick={() => toggle(!archives)}
+            >
+              {archives ? 'Retour aux classes' : 'Classes archivées'}
+            </Button>
+          )}
+        </div>
       </fieldset>
     </section>
   )

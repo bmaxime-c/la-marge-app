@@ -56,11 +56,11 @@ test('régler vacances, mercredi et jours particuliers sur la seule étape Jours
   const html = setup(2, { classes: [], activeClass: undefined })
   for (const text of [
     'communs à toutes les classes', 'Il y a école le mercredi matin', 'Modifier Vacances de la Toussaint',
-    'reprise le lundi 2 novembre 2026', 'Ajouter des vacances', 'septembre 2026', 'Mois suivant',
+    'Reprise le lundi 2 novembre 2026', 'Ajouter des vacances', 'septembre 2026', 'Mois suivant',
     'Rétablir le mardi 3 novembre 2026', 'Rétablir le samedi 7 novembre 2026', 'Continuer vers les classes',
   ]) expect(html).toContain(text)
   expect(html).toMatch(/type="checkbox"[^>]*checked/)
-  expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*><span[^>]*>mardi 1 septembre 2026, Jour de classe</)
+  expect(html).toMatch(/<button[^>]*><span[^>]*>Fermer le mardi 1 septembre 2026, Jour de classe</)
   expect(html).not.toContain('Créer une classe')
 })
 
@@ -84,7 +84,7 @@ test('après création, consulter l’année et ses jours d’école sans pouvoi
     expect(html.split('Autres années').at(-1)).toContain('Activer le n° 2')
   }
   const days = page([year], 2)
-  for (const text of ['mercredi matin', 'reprise le lundi 2 novembre 2026', 'mardi 3 novembre 2026 · fermé', 'samedi 7 novembre 2026 · ouvert'])
+  for (const text of ['mercredi matin', 'Reprise le lundi 2 novembre 2026', 'mardi 3 novembre 2026', 'fermé', 'samedi 7 novembre 2026', 'ouvert'])
     expect(days).toContain(text)
 })
 
@@ -115,6 +115,41 @@ test('refuser une reprise avant le premier jour et garder un pont d’un seul jo
 
 test('écrire un pont d’un seul jour avec une seule date', () => {
   const html = page([{ ...year, holidays: [{ name: 'Pont', start: '2027-05-07', end: '2027-05-07' }] }], 2)
-  expect(html).toContain('le 07/05/2027, reprise le lundi 10 mai 2027')
-  expect(html).not.toContain('du 07/05/2027 au 07/05/2027')
+  expect(html).toMatch(/Le 7 mai 2027[\s\S]*Reprise le lundi 10 mai 2027/)
+  expect(html).not.toContain('au 7 mai')
+})
+
+test('fermer ou ouvrir un jour d’un seul geste, puis le rétablir', () => {
+  const calendar = calendars['./calendar.ts']
+  assert.isDefined(calendar)
+  const { toggleDay } = calendar
+  assert.isFunction(toggleDay)
+  const start = { ...year, wednesday: true, exceptions: [] }
+  const closed = toggleDay(start, '2026-11-03')
+  expect(closed.exceptions).toEqual([{ date: '2026-11-03', open: false }])
+  expect(toggleDay(closed, '2026-11-03').exceptions).toEqual([])
+  expect(toggleDay(start, '2026-11-04').exceptions).toEqual([{ date: '2026-11-04', open: false }])
+  expect(toggleDay(start, '2026-11-07').exceptions).toEqual([{ date: '2026-11-07', open: true }])
+  expect(toggleDay(start, '2026-11-11').exceptions).toEqual([{ date: '2026-11-11', open: true }])
+})
+
+test('distinguer école, matin, vacances, férié, repos et jour changé', () => {
+  const calendar = calendars['./calendar.ts']
+  assert.isDefined(calendar)
+  const { lookOf } = calendar
+  assert.isFunction(lookOf)
+  const days = ['2026-11-02', '2026-11-04', '2026-10-20', '2026-11-11', '2026-11-08', '2026-11-03', '2026-11-07', '1999-01-01']
+  expect(days.map((day) => lookOf(year, day))).toEqual([
+    'school', 'morning', 'holiday', 'public', 'rest', 'closed', 'open', 'outside',
+  ])
+})
+
+test('agir sur chaque classe depuis sa carte, sans la choisir d’abord', () => {
+  const html = page([{ ...year, classes: [{ id: 1, name: 'CP A', archived: false, grid: ['lecture'] }, { id: 2, name: 'CP B', archived: false, grid: [] }] }])
+  for (const text of ['Renommer CP A', 'Renommer CP B', 'Classe active'])
+    expect(html).toContain(text)
+  expect(html).toMatch(/Choisir<span[^>]*> CP B</)
+  // Une action importante garde un mot visible à côté de son icône.
+  expect(html).toMatch(/Archiver<span[^>]*> CP A</)
+  expect(html).toMatch(/Supprimer<span[^>]*> CP B</)
 })

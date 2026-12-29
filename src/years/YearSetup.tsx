@@ -1,12 +1,13 @@
 import { Button, TextInput } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
+import { Icon, IconButton, type IconName } from '../Icon'
 import {
-  breakError, longDate, proposeHolidays, setException, short, status, toBreak, toHoliday, type Break,
+  breakError, longDate, proposeHolidays, short, status, toBreak, toggleDay, toHoliday, type Break,
 } from './calendar'
 import { ClassAdvice, ClassEditor, Classes } from './Classes'
 import { ministry, schoolYear } from './ministry'
 import { dates, newClass, type Classroom, type Holiday, type Year } from './model'
-import { firstMonth, HolidayText, MonthCalendar } from './YearCalendar'
+import { ChangedDays, firstMonth, HolidayCard, MonthCalendar } from './YearCalendar'
 
 const academies = [
   'Aix-Marseille', 'Amiens', 'Besançon', 'Bordeaux', 'Clermont-Ferrand', 'Corse', 'Créteil', 'Dijon', 'Grenoble',
@@ -26,6 +27,7 @@ export function blank(years: Year[]): Year {
   }
 }
 
+const pictures: IconName[] = ['pin', 'day', 'people']
 // Les trois mêmes rubriques servent à créer l’année, puis à la consulter.
 export function Steps({ year, at, creating, busy, onGo }: {
   year: Year
@@ -53,17 +55,9 @@ export function Steps({ year, at, creating, busy, onGo }: {
           aria-current={at === i + 1 ? (creating ? 'step' : 'true') : undefined}
           onClick={() => onGo(i + 1)}
         >
-          {creating && (
-            <span aria-hidden="true">
-              {at > i + 1 ? (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                  <path d="M4 12L10 18L20 6" />
-                </svg>
-              ) : (
-                i + 1
-              )}
-            </span>
-          )}
+          <span className="tile" aria-hidden="true">
+            <Icon name={creating && at > i + 1 ? 'check' : pictures[i]!} />
+          </span>
           <span>
             <strong>{name}</strong>
             <small>{detail}</small>
@@ -92,7 +86,7 @@ function HolidayForm({ year, value, onSave, onCancel, onRemove }: {
   return (
     <form
       noValidate
-      className="classes"
+      className="classes card-form"
       aria-label={value.name || 'Nouvelles vacances'}
       onSubmit={(e) => {
         e.preventDefault()
@@ -112,33 +106,37 @@ function HolidayForm({ year, value, onSave, onCancel, onRemove }: {
         errorProps={{ role: 'alert' }}
         onChange={(e) => change({ name: e.target.value })}
       />
-      <TextInput
-        classNames={{ input: 'mantine-focus-always' }}
-        required
-        type="date"
-        label="Premier jour sans classe"
-        value={draft.start}
-        onChange={(e) => change({ start: e.target.value })}
-      />
-      <TextInput
-        classNames={{ input: 'mantine-focus-always' }}
-        required
-        type="date"
-        label="Reprise le"
-        value={draft.back}
-        onChange={(e) => change({ back: e.target.value })}
-      />
-      <Button type="submit" variant="outline">
-        Valider ces vacances
-      </Button>
-      <Button type="button" variant="subtle" onClick={onCancel}>
-        Annuler
-      </Button>
-      {onRemove && (
-        <Button type="button" variant="subtle" onClick={onRemove}>
-          Retirer ces vacances
+      <div className="pair">
+        <TextInput
+          classNames={{ input: 'mantine-focus-always' }}
+          required
+          type="date"
+          label="Premier jour sans classe"
+          value={draft.start}
+          onChange={(e) => change({ start: e.target.value })}
+        />
+        <TextInput
+          classNames={{ input: 'mantine-focus-always' }}
+          required
+          type="date"
+          label="Reprise le"
+          value={draft.back}
+          onChange={(e) => change({ back: e.target.value })}
+        />
+      </div>
+      <div className="actions">
+        <Button type="submit" leftSection={<Icon name="check" />}>
+          Valider ces vacances
         </Button>
-      )}
+        <Button type="button" variant="subtle" onClick={onCancel}>
+          Annuler
+        </Button>
+        {onRemove && (
+          <Button type="button" variant="subtle" leftSection={<Icon name="trash" />} onClick={onRemove}>
+            Retirer ces vacances
+          </Button>
+        )}
+      </div>
     </form>
   )
 }
@@ -160,7 +158,8 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
   const [wrong, point] = useState<{ field: string; text: string }>()
   const [official, keep] = useState<Proposal>({ start: '', end: '', holidays: [] })
   const [month, show] = useState(() => (year.start && year.end ? year.start.slice(0, 7) : ''))
-  const [day, pick] = useState('')
+  // Résultat du dernier jour changé, annoncé aux lecteurs d’écran.
+  const [told, tell] = useState('')
   // Vacances ouvertes en saisie. -1 pour un ajout.
   const [editing, edit] = useState<number>()
   const [classDraft, draftClass] = useState<Classroom>()
@@ -227,7 +226,7 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
     if (editing !== undefined || classDraft) return refuse('pending', 'Valide ou annule d’abord la saisie ouverte.')
     if (to === 2) show(month >= draft.start.slice(0, 7) && month <= draft.end.slice(0, 7) ? month : firstMonth(draft, draft.start))
     if (to === 3 && !draft.classes.length) draftClass(newClass(draft))
-    pick('')
+    tell('')
     report('')
     target.current = 'title'
     go(to)
@@ -254,12 +253,15 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
   function openHoliday(index: number) {
     const h = holidays[index]
     if (h && h.start >= draft.start && h.start <= draft.end) show(h.start.slice(0, 7))
-    pick('')
+    tell('')
     edit(index)
   }
-  const chosen = day ? status(draft, day) : undefined
-  const outside = day < draft.start || day > draft.end
-  const decided = exceptions.some((e) => e.date === day)
+  function toggle(day: string) {
+    const next = toggleDay(draft, day)
+    change({ exceptions: next.exceptions })
+    const changed = next.exceptions?.find((e) => e.date === day)
+    tell(longDate(day) + ' : ' + (changed ? (changed.open ? 'ouvert' : 'fermé') : 'rétabli, ' + status(next, day).reason) + '.')
+  }
   const title = (text: string) => (
     <h4 data-focus="title" tabIndex={-1}>
       {text}
@@ -279,6 +281,7 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
         {step === 1 && (
           <>
             {title('Quelle année, et où ?')}
+            <div className="pair">
             <label>
               Année scolaire
               <select value={number} onChange={(e) => suggest(draft.academy, Number(e.target.value))}>
@@ -305,25 +308,30 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
                 ))}
               </select>
             </label>
+            </div>
             {wrong?.field === 'academy' && (
               <p role="alert" id="academy-error">
                 {wrong.text}
               </p>
             )}
-            <div role="status">
+            <div role="status" className={draft.academy && !loading && official.start ? 'note good' : 'note'}>
+              <Icon name={loading ? 'refresh' : draft.academy && official.start ? 'check' : 'bulb'} />
+              <span>
               {loading
                 ? 'Recherche des dates officielles…'
                 : draft.academy
                   ? message
                   : 'Choisis ton académie. Les dates officielles se rempliront seules.'}
+              </span>
             </div>
             {draft.academy && !loading && (
               <>
                 {message && !official.start && (
-                  <Button variant="outline" onClick={() => suggest(draft.academy, number)}>
+                  <Button variant="outline" leftSection={<Icon name="refresh" />} onClick={() => suggest(draft.academy, number)}>
                     Chercher à nouveau les dates officielles
                   </Button>
                 )}
+                <div className="pair">
                 {(['start', 'end'] as const).map((field) => (
                   <TextInput
                     key={field}
@@ -341,6 +349,7 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
                     }}
                   />
                 ))}
+                </div>
               </>
             )}
           </>
@@ -351,7 +360,7 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
             <p>
               Ces jours sont communs à toutes les classes de l’année. L’emploi du temps se construit ailleurs.
             </p>
-            <label className="keep">
+            <label className="keep card">
               <input
                 type="checkbox"
                 checked={Boolean(draft.wednesday)}
@@ -363,27 +372,31 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
               <section aria-label="Vacances">
                 <h4>Vacances</h4>
                 {!holidays.length && editing === undefined && <p>Aucunes vacances pour l’instant.</p>}
-                <ul className="holidays">
+                <ul className="cards">
                   {holidays.map((h, i) => (
                     <li key={h.start + h.end + i}>
                       {editing === i ? (
                         form(i, toBreak(draft, h))
                       ) : (
-                        <>
-                          <HolidayText year={draft} holiday={h} />
+                        <HolidayCard year={draft} holiday={h}>
                           {editing === undefined && (
-                            <Button variant="subtle" data-focus={'holiday-' + i} onClick={() => openHoliday(i)}>
-                              Modifier {h.name}
-                            </Button>
+                            <IconButton
+                              icon="pencil"
+                              label={'Modifier ' + h.name}
+                              hint="Modifier"
+                              data-focus={'holiday-' + i}
+                              onClick={() => openHoliday(i)}
+                            />
                           )}
-                        </>
+                        </HolidayCard>
                       )}
                     </li>
                   ))}
                 </ul>
                 {editing === -1 && form(-1, { name: '', start: '', back: '' })}
+                <div className="actions">
                 {editing === undefined && (
-                  <Button variant="outline" data-focus="add" onClick={() => openHoliday(-1)}>
+                  <Button variant="outline" leftSection={<Icon name="plus" />} data-focus="add" onClick={() => openHoliday(-1)}>
                     Ajouter des vacances
                   </Button>
                 )}
@@ -391,6 +404,7 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
                   JSON.stringify(holidays) !== JSON.stringify(official.holidays) && (
                     <Button
                       variant="subtle"
+                      leftSection={<Icon name="refresh" />}
                       onClick={() => {
                         if (confirm('Remplacer toutes les vacances par celles du ministère ?'))
                           closeHoliday(official.holidays, 'add')
@@ -399,54 +413,30 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
                       Reprendre les vacances officielles
                     </Button>
                   )}
+                </div>
               </section>
               <section aria-label="Calendrier du mois">
+                <p className="note">
+                  <Icon name="bulb" />
+                  <span>Clique sur un jour pour le fermer ou l’ouvrir. Un second clic le rétablit.</span>
+                </p>
                 <MonthCalendar
                   year={draft}
                   month={month}
-                  picked={day}
-                  onPick={pick}
+                  onToggle={toggle}
                   onMonth={(m) => {
                     show(m)
-                    pick('')
+                    tell('')
                   }}
                 />
-                <div aria-live="polite">
-                  {chosen ? longDate(day) + ' · ' + chosen.reason : 'Clique sur un jour pour le fermer ou l’ouvrir.'}
-                </div>
-                {chosen && !outside && !decided && (
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      target.current = 'exception-' + day
-                      change(setException(draft, day, chosen.kind === 'off'))
-                    }}
-                  >
-                    {chosen.kind === 'off' ? 'Ouvrir' : 'Fermer'} le {longDate(day)}
-                  </Button>
-                )}
-                {exceptions.length > 0 && (
-                  <>
-                    <h4>Jours changés</h4>
-                    <ul>
-                      {exceptions.map((e) => (
-                        <li key={e.date}>
-                          {longDate(e.date) + ' · ' + (e.open ? 'ouvert' : 'fermé')}
-                          <Button
-                            variant="subtle"
-                            data-focus={'exception-' + e.date}
-                            onClick={() => {
-                              target.current = 'title'
-                              change(setException(draft, e.date))
-                            }}
-                          >
-                            Rétablir le {longDate(e.date)}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
+                <p role="status">{told}</p>
+                <ChangedDays
+                  year={draft}
+                  onRestore={(day) => {
+                    target.current = 'title'
+                    toggle(day)
+                  }}
+                />
               </section>
             </div>
           </>
@@ -478,15 +468,21 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
       {editing === undefined && !classDraft && (
         <fieldset className="classes setup-end" disabled={busy}>
           {step === 3 && (
-            <p>
-              Vérifie bien. Une fois créée, l’année et ses jours d’école ne se modifient plus. Tes classes, si.
+            <p className="note">
+              <Icon name="bulb" />
+              <span>Vérifie bien. Une fois créée, l’année et ses jours d’école ne se modifient plus. Tes classes, si.</span>
             </p>
           )}
-          <Button onClick={() => (step === 3 ? onCreate(draft) : move(step + 1))}>
+          <div className="actions">
+          <Button
+            leftSection={step === 3 ? <Icon name="check" /> : undefined}
+            rightSection={step < 3 ? <Icon name="right" /> : undefined}
+            onClick={() => (step === 3 ? onCreate(draft) : move(step + 1))}
+          >
             {['Continuer vers les jours d’école', 'Continuer vers les classes', 'Créer l’année'][step - 1]}
           </Button>
           {step > 1 && (
-            <Button variant="outline" onClick={() => move(step - 1)}>
+            <Button variant="outline" leftSection={<Icon name="left" />} onClick={() => move(step - 1)}>
               Étape précédente
             </Button>
           )}
@@ -498,6 +494,7 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
           >
             Annuler la création
           </Button>
+          </div>
         </fieldset>
       )}
     </div>

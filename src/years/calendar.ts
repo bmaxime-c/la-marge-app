@@ -14,6 +14,8 @@ const format = (options: Intl.DateTimeFormatOptions) => {
   return (day: string) => formatter.format(utc(day))
 }
 export const longDate = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+export const mediumDate = format({ day: 'numeric', month: 'short', year: 'numeric' })
+export const plainDate = format({ day: 'numeric', month: 'long', year: 'numeric' })
 export const monthName = format({ month: 'long', year: 'numeric' })
 export const short = (day: string) => day.split('-').reverse().join('/')
 
@@ -89,6 +91,25 @@ export function setException(year: Year, date: string, open?: boolean): Year {
       a.date.localeCompare(b.date),
     ),
   }
+}
+
+// Un geste change le jour, le même geste le rend au calendrier habituel.
+export const toggleDay = (year: Year, day: string) =>
+  setException(
+    year,
+    day,
+    year.exceptions?.some((e) => e.date === day) ? undefined : status(year, day).kind === 'off',
+  )
+export type Look = 'school' | 'morning' | 'holiday' | 'public' | 'closed' | 'open' | 'rest' | 'outside'
+// Apparence d’un jour dans le calendrier. Elle suit le même ordre de priorité que `status`.
+export function lookOf(year: Year, day: string): Look {
+  if (day < year.start || day > year.end) return 'outside'
+  const exception = year.exceptions?.find((e) => e.date === day)
+  if (exception) return exception.open ? 'open' : 'closed'
+  if (publicHoliday(day)) return 'public'
+  if (year.holidays?.some((h) => h.start <= day && day <= h.end)) return 'holiday'
+  const { kind } = status(year, day)
+  return kind === 'day' ? 'school' : kind === 'morning' ? 'morning' : 'rest'
 }
 
 // Le ministère donne le jour de reprise. Le dernier jour sans classe est la veille.

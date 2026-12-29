@@ -1,24 +1,54 @@
 import { Button } from '@mantine/core'
-import { short as fr } from './calendar'
+import { Icon, type IconName } from '../Icon'
+import { longDate, short as fr } from './calendar'
 import { ClassAdvice, Classes, ClassEditor } from './Classes'
 import { SchoolDays } from './YearCalendar'
 import { blank, Steps, YearSetup } from './YearSetup'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { current, outside, read, removable, removableClass, save, SaveConflict, warnings, type Classroom, type Year } from './model'
 
-export function Details({ year: y, titled = true }: { year: Year; titled?: boolean }) {
+const Outside = ({ year }: { year: Year }) =>
+  outside(year).map((p, i) => (
+    <p key={i}>
+      Période à corriger du {fr(p.start)} au {fr(p.end)}
+    </p>
+  ))
+export function Details({ year: y }: { year: Year }) {
   return (
-    <div>
-      {titled && <strong>{y.name}</strong>}
-      {titled && ' · '}n° {y.id}
-      <br />
-      {y.academy} · du {fr(y.start)} au {fr(y.end)}
-      {outside(y).map((p, i) => (
-        <p key={i}>
-          Période à corriger du {fr(p.start)} au {fr(p.end)}
-        </p>
-      ))}
+    <div className="card-text">
+      <span>
+        <strong>{y.name}</strong> · n° {y.id}
+      </span>
+      <span>
+        {y.academy} · du {fr(y.start)} au {fr(y.end)}
+      </span>
+      <Outside year={y} />
     </div>
+  )
+}
+function Facts({ year: y }: { year: Year }) {
+  const facts: [IconName, string, string][] = [
+    ['pin', 'Académie', y.academy],
+    ['day', 'Rentrée des élèves', longDate(y.start)],
+    ['flag', 'Dernier jour de classe', longDate(y.end)],
+  ]
+  return (
+    <>
+      <dl className="facts">
+        {facts.map(([icon, name, value]) => (
+          <div key={name} className="card">
+            <dt>
+              <span className="tile">
+                <Icon name={icon} />
+              </span>
+              {name}
+            </dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <Outside year={y} />
+    </>
   )
 }
 
@@ -170,7 +200,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
               />
               {tab === 1 && (
                 <>
-                  <Details year={selected} titled={false} />
+                  <Facts year={selected} />
                   <p>
                     L’année et ses jours d’école ne se modifient plus après leur création.{' '}
                     {removable(selected)
@@ -179,14 +209,15 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                         !selected.periods.length &&
                         'Supprime d’abord ses classes pour pouvoir supprimer l’année et la recréer.'}
                   </p>
-                  <fieldset className="classes" disabled={locked}>
+                  <fieldset disabled={locked}>
                     {removable(selected) ? (
-                      <Button color="red" variant="subtle" onClick={() => remove(selected)}>
+                      <Button variant="subtle" leftSection={<Icon name="trash" />} onClick={() => remove(selected)}>
                         Supprimer cette année vide
                       </Button>
                     ) : (
                       <Button
                         variant="subtle"
+                        leftSection={<Icon name="archive" />}
                         onClick={() =>
                           write({ years: years.map((y) => (y.id === active ? { ...y, archived: true } : y)) })
                         }
@@ -240,7 +271,10 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                 {list
                   .filter((y) => y.id !== active || archives)
                   .map((y) => (
-                    <div key={y.id} role="group" aria-label={y.name + ' n° ' + y.id}>
+                    <div key={y.id} className="card" role="group" aria-label={y.name + ' n° ' + y.id}>
+                      <span className="tile">
+                        <Icon name="day" />
+                      </span>
                       <Details year={y} />
                       {archives ? (
                         <Button variant="outline" onClick={() => update({ ...y, archived: false })}>
@@ -259,8 +293,19 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                       )}
                     </div>
                   ))}
+                {!archives && !selected && !list.length && (
+                  <p className="note">
+                    <Icon name="bulb" />
+                    <span>
+                      Trois étapes : l’année, les jours d’école, puis tes classes. Les dates officielles se remplissent
+                      seules.
+                    </span>
+                  </p>
+                )}
+                <div className="actions">
                 {!archives && (
                   <Button
+                    leftSection={<Icon name="plus" />}
                     variant={selected ? 'outline' : 'filled'}
                     onClick={() => {
                       tell('')
@@ -273,6 +318,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                 {(archives || years.some((y) => y.archived)) && (
                   <Button
                     variant="subtle"
+                    leftSection={<Icon name={archives ? 'left' : 'archive'} />}
                     onClick={() => {
                       toggle(!archives)
                       tell('')
@@ -282,6 +328,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                     {archives ? 'Retour aux années' : 'Archives'}
                   </Button>
                 )}
+                </div>
               </fieldset>
             </section>
           )}
