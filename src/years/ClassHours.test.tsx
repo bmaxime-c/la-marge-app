@@ -18,7 +18,7 @@ const year = (classroom: Classroom, wednesday?: boolean): Year => ({
 })
 // Texte lu par l’enseignant, sans balises ni espaces insécables.
 const text = (html: string) =>
-  html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/[\s\u00a0]+/g, ' ')
+  Array.from(html.matchAll(/>([^<]+)/g), (part) => part[1]).join(' ').replace(/[\s\u00a0]+/g, ' ')
 function render(classroom: Classroom, form?: { day: 'monday'; copy: boolean }, wednesday?: boolean) {
   const found = modules['./ClassHours.tsx']
   assert.isDefined(found)
