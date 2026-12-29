@@ -203,7 +203,7 @@ test('passer du paramétrage au compte sans perdre le dossier ni la saisie', asy
   await menu(page, 'Mon compte')
   await expect(titre('Mon compte')).toBeFocused()
   await expect(titre('Année et classes')).toBeHidden()
-  await expect(page.getByText('Années scolaires')).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Autres années', includeHidden: true })).toBeHidden()
   await page.goBack()
   await expect(titre('Année et classes')).toBeFocused()
   await expect(nom(page)).toHaveValue('CE1')

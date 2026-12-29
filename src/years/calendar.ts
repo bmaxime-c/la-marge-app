@@ -1,4 +1,4 @@
-import type { Classroom, EventRow, Holiday, Year } from './model'
+import type { EventRow, Holiday, Year } from './model'
 
 // Dates civiles AAAA-MM-JJ, calculées en UTC pour ignorer les changements d’heure.
 const utc = (day: string) => new Date(day + 'T00:00:00Z')
@@ -59,10 +59,10 @@ export function publicHoliday(day: string): string | undefined {
 }
 
 export type Status = { kind: 'day' | 'morning' | 'off'; reason: string }
-// Une exception de la classe prime sur les fériés, les vacances et la semaine habituelle.
-export function status(year: Year, classroom: Classroom | undefined, day: string): Status {
+// Une exception prime sur les fériés, les vacances et la semaine habituelle.
+export function status(year: Year, day: string): Status {
   if (day < year.start || day > year.end) return { kind: 'off', reason: 'Hors de l’année scolaire' }
-  const exception = classroom?.exceptions?.find((e) => e.date === day)
+  const exception = year.exceptions?.find((e) => e.date === day)
   if (exception)
     return exception.open
       ? { kind: 'day', reason: 'Ouverture exceptionnelle' }
@@ -70,21 +70,21 @@ export function status(year: Year, classroom: Classroom | undefined, day: string
   const closed = publicHoliday(day) ?? year.holidays?.find((h) => h.start <= day && day <= h.end)?.name
   if (closed) return { kind: 'off', reason: closed }
   if (weekday(day) === 2)
-    return classroom?.wednesday
+    return year.wednesday
       ? { kind: 'morning', reason: 'Mercredi matin' }
       : { kind: 'off', reason: 'Mercredi non travaillé' }
   return weekday(day) > 4 ? { kind: 'off', reason: 'Week-end' } : { kind: 'day', reason: 'Jour de classe' }
 }
-export function resumption(year: Year, classroom: Classroom | undefined, holiday: Holiday) {
+export function resumption(year: Year, holiday: Holiday) {
   for (let day = addDays(holiday.end, 1); day <= year.end; day = addDays(day, 1))
-    if (status(year, classroom, day).kind !== 'off') return day
+    if (status(year, day).kind !== 'off') return day
 }
 
 // Sans valeur `open`, la date retrouve le calendrier habituel.
-export function setException(classroom: Classroom, date: string, open?: boolean): Classroom {
-  const others = (classroom.exceptions ?? []).filter((e) => e.date !== date)
+export function setException(year: Year, date: string, open?: boolean): Year {
+  const others = (year.exceptions ?? []).filter((e) => e.date !== date)
   return {
-    ...classroom,
+    ...year,
     exceptions: (open === undefined ? others : [...others, { date, open }]).sort((a, b) =>
       a.date.localeCompare(b.date),
     ),
