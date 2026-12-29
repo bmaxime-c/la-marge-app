@@ -52,10 +52,10 @@ Le statut `revue` réunit les conditions que les autres contrôles ne couvrent p
 
 ### Compte de l’agent
 
-L’agent travaille avec un [compte machine GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#3-account-requirements) distinct, invité comme collaborateur sans droit d’administration. Il ouvre les PR et ne peut pas approuver les siennes. Maxime garde son compte personnel, seul administrateur, et approuve depuis GitHub.
+L’agent travaille avec `la-marge-agent`, un [compte machine GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#3-account-requirements) distinct, invité comme collaborateur sans droit d’administration. Il ouvre les PR et ne peut pas approuver les siennes. Maxime garde son compte personnel, seul administrateur, et approuve depuis GitHub.
 
 1. Créer le compte machine avec une adresse dédiée et la double authentification, puis l’inviter sur le dépôt.
-2. Relier Claude à ce compte et démarrer une nouvelle session. Une session liée au compte de Maxime garde ses droits et pourrait approuver à sa place.
+2. Relier Claude à ce compte et garder l’application Claude installée sur le compte de Maxime, propriétaire du dépôt. Vérifier dans chaque session que `gh api user --jq .login` renvoie `la-marge-agent`. Une session liée au compte de Maxime garde ses droits et pourrait approuver à sa place.
 3. Ouvrir une PR d’essai avec ce compte. Vérifier l’auteur, la revue Claude et la prévisualisation Vercel.
 4. Dans la règle de `main`, exiger une approbation et celle des propriétaires du code.
 
