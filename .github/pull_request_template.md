@@ -1,6 +1,6 @@
 ## Carte et périmètre approuvé
 
-Lien Trello ou demande documentaire, périmètre et exclusions.
+`Closes #numéro` de la carte ou demande documentaire, périmètre et exclusions.
 
 Commit de départ et dépendances éventuelles.
 

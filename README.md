@@ -4,7 +4,7 @@ La Marge est un projet de cahier journal pour les enseignants du primaire. L’o
 
 Par exemple, une séance de lecture commencée lundi peut se terminer mardi. Avant de confirmer, l’enseignant doit pouvoir voir quelles séances seront décalées. La journée de lundi conserve le détail du travail effectué.
 
-**État du projet** — Le dépôt contient le socle technique et une page de démarrage. Le suivi fonctionnel est prévu dans Trello. Les [tickets initiaux](https://github.com/bmaxime-c/la-marge/issues) de l’ancien dépôt privé restent disponibles pour la migration.
+**État du projet** — Le dépôt contient le socle technique et une page de démarrage. Le [suivi](docs/organisation/suivi.md) se fait dans les [tickets GitHub](https://github.com/bmaxime-c/la-marge-app/issues) du dépôt.
 
 ## Reprendre le projet dans Claude Code
 

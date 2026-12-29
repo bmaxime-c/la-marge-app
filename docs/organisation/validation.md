@@ -16,7 +16,7 @@ Indiquer la carte ou la demande documentaire, le commit de départ, le comportem
 
 Compléter le [bilan de la PR](../../.github/pull_request_template.md) sur le dernier commit. Pour chaque domaine, joindre une preuve expurgée ou un lien vers le résultat. Réserver « sans objet » aux domaines sans impact et expliquer pourquoi. Un essai applicable impossible à exécuter reste « non testé ». Si un contrôle obligatoire échoue ou manque, préciser le blocage et suspendre la fusion, même si la compilation réussit.
 
-Lier la PR à la carte si le connecteur est disponible. Consulter le bilan commun avant toute relance pour éviter les doublons. Rejouer les tests après correction et soumettre de nouveau à la relecture.
+Lier la PR à la carte avec `Closes #numéro`. Consulter le bilan commun avant toute relance pour éviter les doublons. Rejouer les tests après correction et soumettre de nouveau à la relecture.
 
 ### Contrôle UX
 
@@ -45,7 +45,7 @@ Le dépôt est public depuis le 29 décembre 2026. La règle « Protection de ma
 
 - Passer par une PR à jour avec `main`, toutes discussions résolues. Suppression et réécriture de `main` interdites.
 - Obtenir les contrôles `check`, `clavier`, `ux`, `preview`, `supabase-local` et `revue` au vert, et une analyse CodeQL sans alerte de sécurité haute ou critique ni erreur.
-- Obtenir l’approbation de Maxime, [propriétaire du code](../../.github/CODEOWNERS), sur le dernier commit. Un nouvel envoi l’annule. Cette exigence s’active avec le [compte de l’agent](#compte-de-lagent).
+- Obtenir l’approbation de Maxime, [propriétaire du code](../../.github/CODEOWNERS), sur le dernier commit. Un nouvel envoi l’annule. Le [compte de l’agent](#compte-de-lagent) rend cette approbation possible.
 - Fusionner avec **Squash and merge**, l’historique de `main` étant linéaire.
 
 Le statut `revue` réunit les conditions que les autres contrôles ne couvrent pas, dont la revue Claude, Snyk et les discussions. Il est publié sur chaque PR par le [contrôle de fusion](../../.github/workflows/revue.yml).
@@ -59,7 +59,7 @@ L’agent travaille avec `la-marge-agent`, un [compte machine GitHub](https://do
 3. Ouvrir une PR d’essai avec ce compte. Vérifier l’auteur, la revue Claude et la prévisualisation Vercel.
 4. Dans la règle de `main`, exiger une approbation et celle des propriétaires du code.
 
-Conséquence : une PR ouverte par Maxime ne peut plus être fusionnée, car [son auteur ne peut pas l’approuver](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews). Demander à l’agent de l’ouvrir. D’ici l’étape 4, la fusion effectuée par Maxime vaut accord.
+Conséquence : une PR ouverte par Maxime ne peut plus être fusionnée, car [son auteur ne peut pas l’approuver](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews). Demander à l’agent de l’ouvrir. Ces étapes sont réalisées depuis le 29 décembre 2026.
 
 ### Fonctionnement attendu
 

@@ -12,13 +12,14 @@ Ce registre reprend le cadrage avec le responsable et précise la section 12 du 
 | D04 | Prévoir l’ouverture à plusieurs enseignants | Isoler les espaces. Un abonnement reste une possibilité commerciale. Aucun paiement décidé. |
 | D05 | Repenser l’expérience à partir des usages | Étudier les scénarios de la maquette sans reproduire son apparence ou ses limites. |
 | D06 | Travail dans le cloud et validation par étapes | Aucun outil à installer sur le poste du responsable. Chaque fonctionnalité est affinée avant lancement, puis relue avant fusion. |
-| D07 | Trello pour le suivi fonctionnel et GitHub pour le code | Utiliser le connecteur Trello dans les sessions qui y ont accès. Pas de synchronisation intermédiaire ni de tableau Markdown. |
+| D07 | Trello pour le suivi fonctionnel et GitHub pour le code | Remplacée par D14. |
 | D08 | [LM-039](https://trello.com/c/n48QJsXb) · 26 décembre 2026 · Contrôles de chaque développement | Après validation du périmètre par Maxime, l’agent évalue les impacts sur l’UX, l’accessibilité, la sécurité, le RGPD et la pérennité des données. Il réalise les [contrôles applicables](../organisation/validation.md#avant-le-développement) et joint les preuves à la PR. Tout contrôle obligatoire manquant ou en échec bloque la fusion. Maxime décide en dernier ressort. |
 | D09 | [LM-044](https://trello.com/c/v5Q3xrdB) · 26 décembre 2026 · Budget nul et revue sur PR | [Choisir les contrôles](../technique/controles-pr.md) à chaque PR et changement de son code. Conserver les preuves du dernier commit et les essais humains. Valider chaque mise en œuvre séparément. |
 | D10 | 29 décembre 2026 · Dépôt public sous licence « Tous droits réservés » | Obtenir gratuitement la protection de `main`, CodeQL et la détection de secrets, en conservant le budget nul de D09. Le code est consultable mais non réutilisable, voir la [licence](../../LICENSE). L’ancien dépôt reste privé avec l’historique et les tickets initiaux. Vercel est conservé pour ses aperçus par PR. |
 | D11 | 29 décembre 2026 · CodeQL remplace Snyk Code | Éviter un doublon et couvrir aussi les workflows. Snyk Open Source reste requis pour les dépendances. Précise LM-042 et ajoute à D09 une analyse de `main` hors PR. |
 | D12 | 29 décembre 2026 · Claude Code remplace Codex | La [revue de chaque PR](../organisation/validation.md#fonctionnement-attendu) passe par un workflow GitHub qui utilise l’abonnement Claude existant. Les skills sont dans `.claude/skills`. Remplace les mentions de Codex dans D08 et les documents antérieurs. |
 | D13 | 29 décembre 2026 · Approbation native et compte séparé pour l’agent | L’agent ouvre les PR avec un [compte machine](../organisation/validation.md#compte-de-lagent) sans droit d’administration. Maxime les approuve dans GitHub. Remplace le commentaire « Accord de fusion ». |
+| D14 | 29 décembre 2026 · Suivi dans GitHub | Les cartes sont des [tickets publics du dépôt](../organisation/suivi.md), affichés dans un tableau par statut. Remplace Trello (D07). Les cartes existantes sont reprises après tri avec Maxime. |
 
 ## À trancher avant les travaux concernés
 

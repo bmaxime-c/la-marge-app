@@ -43,4 +43,4 @@ Pour tout faux positif présumé, reproduire le cas, citer la règle, fournir un
 
 L’accord de Maxime est une approbation GitHub. Un [compte distinct pour l’agent](../organisation/validation.md#compte-de-lagent) la rend possible, car l’[auteur d’une PR ne peut pas approuver la sienne](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews).
 
-Après accord de Maxime, réutiliser les cartes techniques existantes et prévoir une carte distincte par outil manquant, avec installation, configuration, essais et critères de validation. LM-057 précède LM-058. Aucune synchronisation avec Trello.
+Après accord de Maxime, réutiliser les cartes techniques existantes et prévoir une carte distincte par outil manquant, avec installation, configuration, essais et critères de validation. LM-057 précède LM-058.

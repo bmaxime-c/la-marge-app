@@ -1,0 +1,33 @@
+name: Carte
+description: Décrire un besoin, une correction ou une décision à prendre
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Ce ticket est public.** Utiliser uniquement des données fictives. Aucun nom d’élève, secret, contenu d’éditeur ni faille de sécurité non corrigée.
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Besoin
+      description: Ce que l’enseignant veut faire, avec un exemple en situation.
+    validations:
+      required: true
+  - type: textarea
+    id: perimetre
+    attributes:
+      label: Périmètre et exclusions
+      description: Peut rester vide jusqu’à l’affinage.
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères observables
+      description: Situation initiale, action, résultat attendu. Peut rester vide jusqu’à l’affinage.
+  - type: textarea
+    id: journee
+    attributes:
+      label: Impact sur la journée témoin
+      description: Étapes touchées ou raison de l’absence d’impact.
+  - type: textarea
+    id: liens
+    attributes:
+      label: Dépendances et liens
