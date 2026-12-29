@@ -84,6 +84,7 @@ main > .auth-panel, .account {
 .auth-actions .mantine-Button-root { padding-inline: .5rem; color: var(--action); }
 .auth-actions .mantine-Button-root:hover { background: var(--selection); }
 
+main:has(.workspace) > .auth-panel { margin-top: 3rem; }
 .workspace { display: flex; align-items: flex-start; }
 .account { margin-block: 3rem; width: min(39rem, 100% - 2rem); }
 .workspace nav { background: var(--paper); padding: var(--gap); }

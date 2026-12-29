@@ -12,8 +12,8 @@ const year = {
   archived: false, classes: [], periods: [],
 }
 const absent = () => new DOMException('Absent', 'NotFoundError')
-function folder({ content, gone = false, answer = 'granted' }: {
-  content?: string; gone?: boolean; answer?: string
+function folder({ content, gone = false, answer = 'granted', already = 'prompt' }: {
+  content?: string; gone?: boolean; answer?: string; already?: string
 }) {
   const requestPermission = vi.fn(async () => answer)
   const getFileHandle = vi.fn(async () => {
@@ -21,7 +21,7 @@ function folder({ content, gone = false, answer = 'granted' }: {
     return { getFile: async () => new Blob([content]) }
   })
   const handle = {
-    name: 'Cahier', requestPermission, getFileHandle,
+    name: 'Cahier', requestPermission, getFileHandle, queryPermission: async () => already,
     keys: async function* () {
       if (gone) throw absent()
       yield 'autre.txt'
@@ -59,4 +59,24 @@ test('refuser le cahier d’un autre compte ou un fichier illisible', async () =
     expect(result.years).toBeUndefined()
     expect(result.problem).toContain('autre compte')
   }
+})
+test('rouvrir sans rien demander un dossier déjà autorisé', async () => {
+  const { reopen } = module()
+  const { handle, requestPermission } = folder({ content: file('A'), already: 'granted' })
+  await expect(reopen(handle, 'A', false)).resolves.toEqual({ years: [year] })
+  expect(requestPermission).not.toHaveBeenCalled()
+})
+test('attendre un clic quand le navigateur l’exige pour autoriser le dossier', async () => {
+  const { reopen } = module()
+  const { handle, requestPermission } = folder({ content: file('A') })
+  const result = await reopen(handle, 'A', false)
+  expect(result.years).toBeUndefined()
+  expect(result.problem).toContain('Clique sur « Rouvrir')
+  expect(requestPermission).not.toHaveBeenCalled()
+})
+test('détecter un dossier devenu inaccessible', async () => {
+  const { reachable } = module()
+  assert.isDefined(reachable)
+  await expect(reachable(folder({}).handle)).resolves.toBe(true)
+  await expect(reachable(folder({ gone: true }).handle)).resolves.toBe(false)
 })

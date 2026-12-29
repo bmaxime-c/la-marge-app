@@ -33,5 +33,5 @@ const auth = {
   },
 }
 
-window.addEventListener('auth-test-sign-in', () => notify?.('SIGNED_IN', null))
+window.addEventListener('auth-test-sign-in', () => notify?.('SIGNED_IN', session as never))
 createRoot(document.getElementById('root')!).render(<App auth={auth as unknown as Auth} />)

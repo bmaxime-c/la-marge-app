@@ -1,12 +1,31 @@
 import { read, type Year } from './model'
 
-type Permission = { requestPermission?: (options: { mode: string }) => Promise<string> }
+type Permission = {
+  queryPermission?: (options: { mode: string }) => Promise<string>
+  requestPermission?: (options: { mode: string }) => Promise<string>
+}
 type Reopened = { years: Year[]; problem?: undefined } | { years?: undefined; problem: string }
 
-// À appeler depuis un clic, condition posée par le navigateur pour demander l’accès.
-export async function reopen(folder: FileSystemDirectoryHandle, owner: string): Promise<Reopened> {
+// Un dossier déplacé, une clé retirée ou un accès révoqué interdisent d’en lire la liste.
+export async function reachable(folder: FileSystemDirectoryHandle) {
   try {
-    const answer = await (folder as Permission).requestPermission?.({ mode: 'readwrite' })
+    await folder.keys().next()
+    return true
+  } catch {
+    return false
+  }
+}
+
+// Le navigateur n’accepte de demander l’accès qu’après une action récente de l’enseignant.
+export async function reopen(folder: FileSystemDirectoryHandle, owner: string, clicked = true): Promise<Reopened> {
+  try {
+    const access = folder as Permission
+    let answer = await access.queryPermission?.({ mode: 'readwrite' })
+    if (answer !== 'granted') {
+      if (!clicked && !navigator.userActivation?.isActive)
+        return { problem: 'Le navigateur demande ton accord. Clique sur « Rouvrir ' + folder.name + ' ».' }
+      answer = await access.requestPermission?.({ mode: 'readwrite' })
+    }
     if (answer !== 'granted')
       return { problem: 'Accès refusé par le navigateur. Réessaie et autorise l’accès au dossier.' }
     // Sans ce contrôle, un dossier absent ressemblerait à un cahier vide.

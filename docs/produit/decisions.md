@@ -20,7 +20,7 @@ Ce registre reprend le cadrage avec le responsable et précise la section 12 du 
 | D12 | 29 décembre 2026 · Claude Code remplace Codex | La [revue de chaque PR](../organisation/validation.md#fonctionnement-attendu) passe par un workflow GitHub qui utilise l’abonnement Claude existant. Les skills sont dans `.claude/skills`. Remplace les mentions de Codex dans D08 et les documents antérieurs. |
 | D13 | 29 décembre 2026 · Approbation native et compte séparé pour l’agent | L’agent ouvre les PR avec un [compte machine](../organisation/validation.md#compte-de-lagent) sans droit d’administration. Maxime les approuve dans GitHub. Remplace le commentaire « Accord de fusion ». |
 | D14 | 29 décembre 2026 · Suivi dans GitHub | Les cartes sont des [tickets publics du dépôt](../organisation/suivi.md), affichés dans un tableau par statut. Remplace Trello (D07). Les cartes existantes sont reprises après tri avec Maxime. |
-| D15 | [Ticket 68](https://github.com/bmaxime-c/la-marge-app/issues/68) · 29 décembre 2026 · Mémoire du dossier par compte et par navigateur | Conserver l’accès au dossier dans le navigateur, uniquement si l’enseignant coche la case, décochée par défaut. Respecte le stockage local et n’ajoute aucune trace sur le poste partagé sans ce choix. |
+| D15 | [Ticket 68](https://github.com/bmaxime-c/la-marge-app/issues/68) · 29 décembre 2026 · Dossier choisi à la connexion et mémorisé par compte | Demander le dossier juste après la connexion et bloquer l’application sans accès à lui, y compris s’il disparaît pendant le travail. Le changer dans Mon compte. Conserver l’accès dans le navigateur uniquement si l’enseignant coche la case, décochée par défaut. |
 
 ## À trancher avant les travaux concernés
 

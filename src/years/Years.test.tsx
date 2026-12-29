@@ -1,7 +1,7 @@
 import { renderToStaticMarkup as render } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { Theme } from '../Theme'
-import { ConflictActions, Details, Editor, Years } from './Years'
+import { ConflictActions, Details, Editor } from './Years'
 const year = {
   id: 2,
   name: '2026-2027',
@@ -12,7 +12,6 @@ const year = {
   periods: [{ start: '2026-08-31', end: '2026-09-15' }],
   archived: false,
 }
-test('expliquer la compatibilité', () => expect(render(<Years />)).toContain('Chrome ou Edge'))
 test('offrir le calendrier, la Corse et les corrections manuelles', () => {
   const html = render(
     <Theme>
