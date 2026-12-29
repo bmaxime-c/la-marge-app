@@ -1,6 +1,12 @@
+import { validHours } from './hours'
+
 type Period = { start: string; end: string }
 // Jours sans classe, bornes incluses.
 export type Holiday = Period & { name: string }
+export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday'
+// Heures locales HH:MM. Le début est inclus, la fin exclue.
+export type Slot = { start: string; end: string }
+export type DayHours = Slot & { recesses: Slot[]; lunch?: Slot }
 export type Classroom = {
   id: number
   name: string
@@ -10,6 +16,8 @@ export type Classroom = {
   // Quatre jours par défaut. Une exception ferme ou ouvre une date pour cette seule classe.
   wednesday?: boolean
   exceptions?: { date: string; open: boolean }[]
+  // Horaires annuels de la semaine habituelle. Un jour absent reste à renseigner.
+  hours?: Partial<Record<Weekday, DayHours>>
 }
 export type Year = Period & {
   id: number
@@ -75,7 +83,7 @@ export function putClass(y: Year, draft: Classroom): Year {
     ? { ...y, classes: y.classes.map((c) => (c.id === saved.id ? saved : c)) }
     : { ...y, classes: [...y.classes, saved], activeClass: saved.id }
 }
-export const removableClass = (c: Classroom) => !c.grid.length && !c.exceptions?.length
+export const removableClass = (c: Classroom) => !c.grid.length && !c.exceptions?.length && !c.hours
 // Supprime une classe vide. Une classe liée à des données est toujours archivée.
 export function retireClass(y: Year, id: number): Year {
   return {
@@ -101,7 +109,8 @@ function validClasses({ classes, activeClass }: Year) {
         typeof c.archived === 'boolean' &&
         Array.isArray(c.grid) &&
         (c.wednesday === undefined || typeof c.wednesday === 'boolean') &&
-        validExceptions(c.exceptions),
+        validExceptions(c.exceptions) &&
+        validHours(c.hours),
     ) &&
     (activeClass === undefined || classes.some((c) => c.id === activeClass && !c.archived))
   )

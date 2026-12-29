@@ -2,6 +2,7 @@ import { Button, TextInput } from '@mantine/core'
 import { holidayError, proposeHolidays, short as fr } from './calendar'
 import { ClassCalendar, Holidays } from './ClassCalendar'
 import { Classes, ClassEditor } from './Classes'
+import { ClassHours, type HoursForm } from './ClassHours'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { current, dates, outside, putClass, read, removable, save, SaveConflict, warnings, type Classroom, type Holiday, type Year } from './model'
 
@@ -301,13 +302,14 @@ export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
   const [active, select] = useState(() => current(initial, new Date().toLocaleDateString('sv-SE')))
   const [edit, show] = useState<Year>()
   const [classDraft, draftClass] = useState<Classroom>()
+  const [hoursForm, openHours] = useState<HoursForm>()
   const [pending, lock] = useState(false)
   const [failed, retry] = useState<Change>()
   const [conflict, setConflict] = useState(false)
   const [status, tell] = useState('')
   const [archives, toggle] = useState(false)
-  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || failed), pending, years }), [
-    edit, classDraft, failed, pending, years,
+  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || hoursForm || failed), pending, years }), [
+    edit, classDraft, hoursForm, failed, pending, years,
   ])
   const selected = years.find((y) => y.id === active)
   const classroom = selected?.classes.find((c) => c.id === selected.activeClass)
@@ -317,6 +319,7 @@ export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
     select(change.active)
     show(undefined)
     draftClass(undefined)
+    openHours(undefined)
     retry(undefined)
     setConflict(false)
     toggle(false)
@@ -409,7 +412,7 @@ export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
           onSave={update}
           onCancel={() => show(undefined)}
         />
-      ) : (
+      ) : hoursForm ? null : (
         <fieldset disabled={pending || !!failed} className="auth-form">
           <legend>
             {archives
@@ -502,7 +505,7 @@ export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
         <Classes
           key={selected.id}
           year={selected}
-          hidden={Boolean(classDraft)}
+          hidden={Boolean(classDraft || hoursForm)}
           busy={pending || !!failed}
           onEdit={(c) => {
             tell('')
@@ -511,12 +514,25 @@ export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
           onChange={updateClasses}
         />
       )}
-      {selected && classroom && !edit && !classDraft && !archives && (
+      {selected && classroom && !edit && !classDraft && !hoursForm && !archives && (
         <ClassCalendar
           key={selected.id + '-' + classroom.id}
           year={selected}
           classroom={classroom}
           busy={pending || !!failed}
+          onChange={(c) => updateClasses(putClass(selected, c))}
+        />
+      )}
+      {selected && classroom && !edit && !classDraft && !archives && (
+        <ClassHours
+          key={'hours-' + selected.id + '-' + classroom.id}
+          classroom={classroom}
+          open={hoursForm}
+          busy={pending || !!failed}
+          onOpen={(form) => {
+            tell('')
+            openHours(form)
+          }}
           onChange={(c) => updateClasses(putClass(selected, c))}
         />
       )}
