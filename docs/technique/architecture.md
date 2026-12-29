@@ -34,3 +34,9 @@ Chaque année contient ses `classes` et le numéro facultatif `activeClass` de l
 Le format reste en version 1. Un fichier antérieur sans `activeClass` se rouvre et demande un choix. Une ancienne classe réduite à son nom est convertie à la lecture, puis réécrite à la prochaine sauvegarde. Un numéro en double, un nom vide ou une classe active absente ou archivée font refuser le fichier, qui reste intact.
 
 Les noms sont comparés sans tenir compte des majuscules ni des espaces extérieurs. Le nom d’une classe archivée redevient libre. Un nom de classe reste dans le fichier local et ne part dans aucune requête.
+
+### Mémoire du dossier dans le navigateur (ticket 68)
+
+Si l’enseignant coche « Se souvenir de ce dossier sur cet ordinateur », IndexedDB conserve l’accès au dossier dans la base `la-marge`, avec l’identifiant technique du compte comme clé. `localStorage` n’accepte que du texte et ne peut pas porter cet accès. Le navigateur sépare déjà ces données par domaine. Aucun contenu du cahier n’y est copié et rien n’est envoyé au serveur. Le nom du dossier reste lisible par une personne ayant accès au profil du navigateur. La case est décochée par défaut pour le poste partagé.
+
+À la réouverture, un clic demande l’autorisation au navigateur, qui peut l’accorder sans question ou interroger l’enseignant. L’application vérifie que le dossier existe, puis contrôle le compte et le format avant tout affichage. Un dossier absent n’est jamais recréé. La déconnexion conserve la mémoire du compte, « Oublier ce dossier » la retire sans modifier les fichiers. La preuve de propriété et la recherche d’un dossier déplacé relèvent de LM-051.

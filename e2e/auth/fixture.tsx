@@ -4,7 +4,7 @@ import type { createAuth } from '../../src/auth/supabase'
 
 type Auth = NonNullable<ReturnType<typeof createAuth>>
 let notify: Parameters<Auth['onAuthStateChange']>[0] | undefined
-const session = { user: { id: 'enseignant-fictif' } }
+const session = { user: { id: new URLSearchParams(window.location.search).get('compte') ?? 'enseignant-fictif' } }
 let attempts = 0
 
 const auth = {

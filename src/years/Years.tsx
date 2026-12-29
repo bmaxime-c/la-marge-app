@@ -1,6 +1,7 @@
 import { Button, TextInput } from '@mantine/core'
 import { Classes, ClassEditor } from './Classes'
-import { useImperativeHandle, useState, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useState, type Ref } from 'react'
+import { forget, recall, remember, reopen } from './folder'
 import { current, dates, filename, outside, read, removable, save, SaveConflict, warnings, type Classroom, type Year } from './model'
 
 const academies = [
@@ -206,6 +207,8 @@ export type YearStatus = { unsaved: boolean; pending: boolean }
 
 export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> }) {
   const [folder, open] = useState<FileSystemDirectoryHandle>()
+  const [known, know] = useState<FileSystemDirectoryHandle>()
+  const [keep, setKeep] = useState(false)
   const [years, replace] = useState<Year[]>([])
   const [active, select] = useState<number>()
   const [edit, show] = useState<Year>()
@@ -216,22 +219,72 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
   const [status, tell] = useState('')
   const [archives, toggle] = useState(false)
   useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || failed), pending }), [edit, classDraft, failed, pending])
+  useEffect(() => {
+    if (!owner || !(window as Picker).showDirectoryPicker) return
+    let mounted = true
+    recall(owner).then(
+      (handle) => {
+        if (!mounted || !handle) return
+        know(handle)
+        setKeep(true)
+      },
+      () => {
+        // Sans stockage du navigateur, l’enseignant choisit son dossier comme avant.
+      },
+    )
+    return () => {
+      mounted = false
+    }
+  }, [owner])
   const selected = years.find((y) => y.id === active)
   const list = years.filter((y) => y.archived === archives)
   if (typeof window === 'undefined' || !(window as Picker).showDirectoryPicker)
     return (
       <p>Pour enregistrer les années dans un dossier local, utilise Chrome ou Edge sur ordinateur.</p>
     )
+  function start(handle: FileSystemDirectoryHandle, loaded: Year[]) {
+    open(handle)
+    replace(loaded)
+    select(current(loaded, new Date().toLocaleDateString('sv-SE')))
+  }
+  // Aligne la mémoire du navigateur sur le choix de l’enseignant. Renvoie un message en cas d’échec.
+  async function memorize(handle: FileSystemDirectoryHandle | undefined) {
+    if (!owner) return ''
+    try {
+      if (handle) await remember(owner, handle)
+      else await forget(owner)
+      know(handle)
+      return ''
+    } catch {
+      return handle
+        ? 'Dossier ouvert, mais non mémorisé par ce navigateur. Tu devras le choisir à nouveau la prochaine fois.'
+        : 'Ce navigateur n’a pas pu oublier le dossier. Réessaie.'
+    }
+  }
+  async function resume() {
+    if (!owner || !known || pending) return
+    lock(true)
+    tell('')
+    const result = await reopen(known, owner)
+    if (result.years) start(known, result.years)
+    else tell(result.problem)
+    lock(false)
+  }
+  async function forgetFolder() {
+    lock(true)
+    const problem = await memorize(undefined)
+    if (!problem) setKeep(false)
+    tell(problem || 'Dossier oublié sur cet ordinateur. Tes fichiers restent intacts.')
+    lock(false)
+  }
   async function pick() {
     if (!owner) return
     lock(true)
     try {
       const handle = await (window as Picker).showDirectoryPicker!({ mode: 'readwrite' })
       const loaded = await read(handle, owner)
-      open(handle)
-      replace(loaded)
-      select(current(loaded, new Date().toLocaleDateString('sv-SE')))
-      tell('')
+      start(handle, loaded)
+      tell(keep || known ? await memorize(keep ? handle : undefined) : '')
     } catch {
       tell(
         'Dossier non ouvert. Vérifie les droits, le compte et le fichier ou choisis un autre dossier.',
@@ -261,7 +314,8 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
         tell('Enregistrement de la copie en cours…')
         await save(target, owner, failed.years, null)
         display(target, failed)
-        tell('Copie enregistrée. Tu travailles dans le nouveau dossier.')
+        const problem = known ? await memorize(target) : ''
+        tell('Copie enregistrée. Tu travailles dans le nouveau dossier. ' + problem)
       } else {
         const loaded = await read(folder, owner)
         display(folder, { years: loaded, active: current(loaded, new Date().toLocaleDateString('sv-SE')) })
@@ -315,16 +369,40 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
       {!folder ? (
         <>
           <p>
-            Sur ton ordinateur personnel, choisis un dossier privé. Les années y seront enregistrées dans
+            Sur ton ordinateur personnel, choisis un dossier privé. Les années y seront enregistrées dans{' '}
             {filename} en clair.
           </p>
-          <Button disabled={pending} onClick={pick}>
-            Choisir mon dossier
-          </Button>
+          <fieldset className="classes" disabled={pending}>
+            <legend>{known ? 'Dossier mémorisé · ' + known.name : 'Dossier du cahier'}</legend>
+            {known && <Button onClick={resume}>Rouvrir {known.name}</Button>}
+            <label className="keep">
+              <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+              Se souvenir de ce dossier sur cet ordinateur
+            </label>
+            <p>Laisse la case décochée sur un ordinateur partagé.</p>
+            <Button variant={known ? 'outline' : 'filled'} onClick={pick}>
+              {known ? 'Choisir un autre dossier' : 'Choisir mon dossier'}
+            </Button>
+            {known && (
+              <Button variant="subtle" onClick={forgetFolder}>
+                Oublier ce dossier
+              </Button>
+            )}
+          </fieldset>
         </>
       ) : (
         <>
-          <p>Dossier · {folder.name}</p>
+          <p>
+            Dossier · {folder.name}
+            {known && ' · mémorisé sur cet ordinateur'}
+          </p>
+          {known && !edit && !classDraft && (
+            <fieldset className="classes" disabled={pending || !!failed}>
+              <Button variant="subtle" onClick={forgetFolder}>
+                Oublier ce dossier
+              </Button>
+            </fieldset>
+          )}
           {selected && (
             <p>
               Année active · <strong>{selected.name}</strong>
