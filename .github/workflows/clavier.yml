@@ -1,0 +1,25 @@
+name: Parcours au clavier
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  clavier:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm ci --prefix e2e
+      - run: node_modules/.bin/tsc -p e2e
+      - name: Tester le clavier et axe sur Chrome et Edge
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "Révision $HEAD_SHA" >> "$GITHUB_STEP_SUMMARY"
+          npm test --prefix e2e

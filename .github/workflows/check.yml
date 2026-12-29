@@ -1,0 +1,36 @@
+name: Vérifications
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Rejouer les tests modifiés
+        id: replay
+        run: node scripts/tdd.mjs "${{ github.event.pull_request.base.sha }}"
+      - name: Exécuter tous les tests et compiler
+        if: ${{ !cancelled() && steps.replay.outcome != 'skipped' }}
+        id: suite
+        run: npm run check
+      - name: Publier le bilan
+        if: always()
+        run: |
+          {
+            echo "## Vérifications du commit ${{ github.event.pull_request.head.sha }}"
+            echo "Rejeu TDD — ${{ steps.replay.outcome }}"
+            echo "Suite complète et compilation — ${{ steps.suite.outcome }}"
+            echo "[Journal et diagnostics](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          } >> "$GITHUB_STEP_SUMMARY"

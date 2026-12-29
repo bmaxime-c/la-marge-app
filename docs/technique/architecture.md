@@ -1,0 +1,28 @@
+# Architecture et données
+
+## Socle vérifiable
+
+Le dépôt contient une page React montée par `src/main.tsx`, le composant `src/App.tsx` et un test de rendu. Node.js 24 et npm sont utilisés dans le cloud. [package.json](../../package.json) décrit les commandes, [tsconfig.json](../../tsconfig.json) active le typage strict et [le workflow de vérification](../../.github/workflows/check.yml) exécute les contrôles sur les PR. [Le thème Mantine](../../src/Theme.tsx) centralise les réglages partagés. Voir les [principes UX](../design/principes-ux.md).
+
+Le serveur métier, les comptes, la persistance, les exports et le moteur de planification restent à construire. Aucun fournisseur de base de données, d’hébergement ou d’IA n’est choisi.
+
+## Direction proposée pour le moteur
+
+Isoler les calculs TypeScript des composants React. Donner au moteur une date, une heure, une grille, les progressions et les écarts explicites. Dériver les créneaux, affectations et alertes. Utiliser les mêmes calculs pour simuler et appliquer un report. Tester sans navigateur. Séparer lecture de la projection et enregistrement du réalisé.
+
+## Modèle conceptuel à discuter
+
+- Une période porte les jours de classe et leur grille. Une modification locale porte une date. Une matière dispose d’une progression ou d’une séance fixe.
+- Une ligne de modèle génère une séance par jour de modèle. Conserver le lien vers la source et les personnalisations. Une phase peut renvoyer à une partie du guide.
+- Un écart garde son origine et ses effets pour permettre le rétablissement. Les notes du créneau et les rappels pour la prochaine séance ont des durées de vie différentes.
+- Le stockage devra distinguer l’espace de chaque enseignant, les autorisations temporaires, les fichiers et l’historique réalisé.
+
+La section 5 de la [spécification](../produit/cahier-des-charges.md) décrit le prototype. Avant d’arrêter le schéma, valider l’identité des créneaux après déplacement, le traitement des dates et fuseaux, les conflits entre postes et la conservation des données. Consigner les choix dans le [registre](../produit/decisions.md).
+
+## Brouillon local des années scolaires (LM-062)
+
+Après connexion, le dossier privé choisi sur ordinateur contient `la-marge-annees.json` en clair. Le format 1 contient `version`, `owner` (identifiant du compte) et `years`. Chaque année a un numéro local, une académie, un intitulé, deux dates civiles incluses, un état d’archive et des listes de classes et périodes. Ces deux listes servent aux essais de protection en attendant LM-063 et LM-067. Ne pas y placer de données élèves réelles. Le contrôle de compte à la lecture ne protège pas le fichier contre un autre utilisateur du système.
+
+La fermeture réussie du flux valide la sauvegarde. Relire le contenu avant chaque écriture réduit les risques de remplacement d’une version différente. Utiliser un seul onglet à la fois. La copie du JSON reste lisible hors application. Pour la restaurer, ouvrir sa copie dans un dossier privé avec le même compte. La requête au ministère se limite au lieu, aux années scolaires et aux paramètres techniques.
+
+Après un refus de première écriture, un fichier de zéro octet se rouvre comme un dossier neuf. Un contenu non vide invalide reste refusé. Si la liste sur disque diffère de celle ouverte, l’application suspend la sauvegarde. L’enseignant peut enregistrer sa version dans un autre dossier privé vide et y poursuivre son travail, ou confirmer l’abandon des changements locaux pour relire le disque. La copie inclut l’ensemble des années du brouillon. Aucune fusion automatique des deux versions.

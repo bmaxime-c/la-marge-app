@@ -1,0 +1,64 @@
+name: Prévisualisation
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SHA: ${{ github.event.pull_request.head.sha }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run preview
+      - name: Identifier les fichiers de la révision
+        id: fichiers
+        run: |
+          dossier="$RUNNER_TEMP/preview"
+          mkdir "$dossier"
+          cp dist-preview/index.html "$dossier/La-Marge-PR-$PR-${SHA:0:8}.html"
+          if test -f dist-preview/recette.html; then
+            cp dist-preview/recette.html "$dossier/Recette-PR-$PR-${SHA:0:8}.html"
+            echo "recette=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Application
+        id: app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/preview/La-Marge-*.html
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+      - name: Recette
+        id: recette
+        if: steps.fichiers.outputs.recette == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/preview/Recette-*.html
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+      - name: Liens privés
+        env:
+          APP: ${{ steps.app.outputs.artifact-url }}
+          RECETTE: ${{ steps.recette.outputs.artifact-url }}
+        run: |
+          {
+            echo "## La Marge · PR $PR · $SHA"
+            echo "Télécharger puis ouvrir dans le navigateur. Données fictives uniquement."
+            echo "- [Application]($APP)"
+            if test -n "$RECETTE"; then echo "- [Recette]($RECETTE)"; fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,29 @@
+# Décisions et questions ouvertes
+
+Ce registre reprend le cadrage avec le responsable et précise la section 12 du [document initial](cahier-des-charges.md). Les identifiants restent stables pour pouvoir les citer dans une carte.
+
+## Décisions du responsable
+
+| Repère | Choix | Conséquence |
+| --- | --- | --- |
+| D01 | Préparation sur ordinateur personnel, utilisation en classe sur ordinateur partagé | Retrouver la même journée et ses supports depuis deux machines. Le téléphone peut aider à autoriser une session. |
+| D02 | Connexion Internet requise | Aucun mode déconnecté à développer. Rendre visible tout échec d’enregistrement. |
+| D03 | Accès rapide à l’école sans enregistrer ses identifiants | Prévoir une session temporaire. Permettre consultation, projection, ajout de notes et signalement d’un imprévu de la journée. Retrouver les changements à domicile. |
+| D04 | Prévoir l’ouverture à plusieurs enseignants | Isoler les espaces. Un abonnement reste une possibilité commerciale. Aucun paiement décidé. |
+| D05 | Repenser l’expérience à partir des usages | Étudier les scénarios de la maquette sans reproduire son apparence ou ses limites. |
+| D06 | Travail dans le cloud et validation par étapes | Aucun outil à installer sur le poste du responsable. Chaque fonctionnalité est affinée avant lancement, puis relue avant fusion. |
+| D07 | Trello pour le suivi fonctionnel et GitHub pour le code | Utiliser le connecteur Trello dans les sessions qui y ont accès. Pas de synchronisation intermédiaire ni de tableau Markdown. |
+| D08 | [LM-039](https://trello.com/c/n48QJsXb) · 26 décembre 2026 · Contrôles de chaque développement | Après validation du périmètre par Maxime, Codex évalue les impacts sur l’UX, l’accessibilité, la sécurité, le RGPD et la pérennité des données. Il réalise les [contrôles applicables](../organisation/validation.md#avant-le-développement) et joint les preuves à la PR. Tout contrôle obligatoire manquant ou en échec bloque la fusion. Maxime décide en dernier ressort. |
+| D09 | [LM-044](https://trello.com/c/v5Q3xrdB) · 26 décembre 2026 · Budget nul et revue sur PR | [Choisir les contrôles](../technique/controles-pr.md) à chaque PR et changement de son code. Conserver les preuves du dernier commit et les essais humains. Valider chaque mise en œuvre séparément. |
+
+## À trancher avant les travaux concernés
+
+- **Premier usage** — Le CP fournit les premiers exemples. Confirmer les niveaux, les jours travaillés, les exceptions et l’import des vacances. Définir la clôture d’une journée.
+- **Accès école** — Comparer code à usage unique et QR code confirmé sur téléphone. Décider de la durée, de la révocation, du report manuel et des autres droits d’édition. Le signalement d’un imprévu ne vaut pas autorisation de remanier toute la progression.
+- **Comptes et stockage** — Choisir serveur, base, fichiers, sauvegardes, gestion des conflits, hébergement et garanties de confidentialité. Préciser le partage avec un binôme, la direction ou un remplaçant.
+- **Diffusion** — La Marge est le nom de travail. Vérifier marque et domaine avant lancement. Décider de l’offre, de la tarification et de l’import de documents Word existants.
+- **Projection et IA** — Valider les logiciels cibles, le fournisseur éventuel, les coûts, les quotas et les données autorisées. Les assistants spécialisés par matière sont différés.
+
+## Consigner un arbitrage
+
+Ajouter un repère, la date réelle de validation, le contexte, le choix, ses conséquences et un lien vers la carte ou la PR si disponible. Si une décision change, indiquer laquelle est remplacée et pourquoi. Conserver les hypothèses parmi les questions ouvertes jusqu’à l’accord du responsable.

@@ -1,0 +1,43 @@
+name: Revue UX
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+permissions:
+  contents: read
+  checks: read
+concurrency:
+  group: ux-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  ux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Vérifier les verdicts de la description
+        run: node scripts/ux.mjs
+      - name: Lire les résultats existants du même commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "### Preuves UX de $SHA" >> "$GITHUB_STEP_SUMMARY"
+          for essai in {1..60}; do
+            jobs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug=="github-actions" and (.name=="check" or .name=="clavier"))]')
+            if jq -e 'map(.status) | all(. == "completed")' <<<"$jobs" >/dev/null &&
+               jq -e 'map(.name) | sort == ["check","clavier"]' <<<"$jobs" >/dev/null; then
+              jq -r '.[] | "- [\(.name)](\(.html_url)) — \(.conclusion)"' <<<"$jobs" | tee -a "$GITHUB_STEP_SUMMARY"
+              jq -e 'all(.conclusion == "success")' <<<"$jobs" >/dev/null
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Contrôle check ou clavier absent, ambigu ou inachevé pour $SHA" >&2
+          exit 1

@@ -1,0 +1,69 @@
+# Relire et valider
+
+## Avant le développement
+
+Après accord de Maxime sur le périmètre, examiner les cinq axes de [D08](../produit/decisions.md) avec les [contrôles par type de changement](../technique/controles-pr.md) et la [grille commune](../../AGENTS.md#points-à-vérifier-et-preuves-attendues). Pour chaque impact, prévoir un scénario, le résultat attendu et une preuve vérifiable. Inclure les effets indirects, par exemple un prénom qui apparaît dans un journal après une erreur. La qualité du code, les tests et la documentation complètent cette analyse pour toute PR.
+
+Tout ajout, retrait, changement de type ou traitement de données impose d’examiner leur pérennité. Vérifier qu’un export complet reste possible à tout moment et que sa copie locale est exploitable hors application après déchiffrement si nécessaire. Après une panne, toute ancienne sauvegarde valide doit rester restaurable malgré les évolutions du modèle. Tester chaque format concerné sur des données fictives et comparer les contenus, documents, liens et historiques avant et après restauration.
+
+## Avant la PR
+
+Comparer le diff au périmètre approuvé. Vérifier les critères un à un et lancer `npm run check`. Pour une modification documentaire, contrôler aussi les liens, l’exactitude des commandes et l’absence de secrets. Pour les écrans, vérifier le clavier, la largeur de 400 px et les thèmes. Utiliser des exemples fictifs.
+
+## Dans la PR
+
+Indiquer la carte ou la demande documentaire, le commit de départ, le comportement attendu, les étapes de reproduction et les résultats obtenus. Distinguer tests réussis, échecs et essais non exécutés. Joindre le lien du résumé de la [prévisualisation privée](#prévisualisation-privée) du dernier commit et préciser ses limites.
+
+Compléter le [bilan de la PR](../../.github/pull_request_template.md) sur le dernier commit. Pour chaque domaine, joindre une preuve expurgée ou un lien vers le résultat. Réserver « sans objet » aux domaines sans impact et expliquer pourquoi. Un essai applicable impossible à exécuter reste « non testé ». Si un contrôle obligatoire échoue ou manque, préciser le blocage et suspendre la fusion, même si la compilation réussit.
+
+Lier la PR à la carte si le connecteur est disponible. Consulter le bilan commun avant toute relance pour éviter les doublons. Rejouer les tests après correction et soumettre de nouveau à la relecture.
+
+### Contrôle UX
+
+À chaque ouverture, réouverture, modification de la description ou envoi sur la PR, le [contrôle UX](../../.github/workflows/ux.yml) lit le [référentiel](../design/principes-ux.md) et les verdicts de la description. Il attend les résultats du même SHA pour ESLint et Vitest dans `check`, puis Playwright et les analyses intégrées à ses parcours dans `clavier`. Il ne relance aucun de ces outils. Si un résultat tarde, vérifier les journaux puis relancer le contrôle UX une fois les deux résultats disponibles. Le contrôle avant fusion relit aussi la description et le référentiel du commit. Un verdict sans preuve pertinente, une observation humaine attendue mais absente ou un échec bloque la décision.
+
+## Après la décision humaine
+
+Attendre l’accord explicite du responsable avant fusion et validation. Vérifier la version intégrée et les liens de documentation. En fin d’étape fonctionnelle, faire essayer le parcours à un enseignant et consigner son retour avant de poursuivre.
+
+## Essai de la grille de revue
+
+Appliquer les [consignes communes](../../AGENTS.md#review-guidelines) aux deux changements fictifs suivants, même si le contrôle de compilation est vert. Ces extraits servent à une revue sur papier, sans données réelles ni activation du service.
+
+1. **Journalisation.** Dans le fichier fictif `journal.ts`, ligne 12, la PR remplace un événement technique par `console.info("présence", eleve.prenom)`. Simuler la saisie du prénom fictif « Test-A ». La revue doit signaler que le journal expose l’identité de l’élève. Proposer de conserver uniquement l’événement technique et de vérifier que le prénom est absent des arguments enregistrés.
+2. **Restauration.** Dans le fichier fictif `import.ts`, ligne 8, la PR introduit `if (archive.version !== 2) throw new Error("Format refusé")`. Une sauvegarde valide de version 1 auparavant acceptée est désormais refusée. La revue doit signaler la perte de compatibilité et proposer une conversion avant validation et remplacement des données. Rejouer la restauration des deux versions et comparer les séances, documents et liens. Une archive invalide doit laisser le cahier intact.
+
+Dans les deux cas, attendre un avis bloquant avec emplacement et preuve tirée du diff. Marquer les essais d’exécution non réalisés. Une fois les deux défauts corrigés sur le papier, vérifier que les preuves d’exécution manquantes restent visibles dans le bilan.
+
+## Contrôle avant fusion sur main
+
+Une seule [revue commune](../../AGENTS.md#review-guidelines) par PR et par commit de tête. Le contrôle ci-dessous ne déclenche aucune analyse. Le dépôt privé ne dispose pas des règles de branche sur le forfait observé (réponse GitHub 403 demandant une mise à niveau). Le bouton de fusion peut donc rester utilisable malgré un échec. Maxime garde la décision finale.
+
+### Fonctionnement attendu
+
+Codex lance une seule revue à l’ouverture de chaque PR, puis une seule revue de la nouvelle version à chaque mise à jour du code de cette PR, quel que soit l’auteur. Si un envoi contient plusieurs commits, la revue porte sur le dernier. Aucune revue automatique sur une branche sans PR ouverte.
+
+Utiliser uniquement l’[intégration native de Codex](https://developers.openai.com/codex/integrations/github), limitée au dépôt autorisé, sans données réelles ni secrets. Rester dans les quotas inclus et garder les dépenses supplémentaires désactivées.
+
+### Si la revue manque
+
+Vérifier le dernier commit de la PR, la file d’attente, les permissions et le quota. Si une revue est en attente, en cours ou déjà terminée pour cette version, ne pas la relancer. Sinon, après avoir corrigé la cause, demander au besoin une seule revue manuelle dans la limite du quota disponible.
+
+### Vérification en lecture seule
+
+Depuis une copie de confiance dans le cloud (Node 24 et GitHub CLI authentifié avec lecture du dépôt, des contrôles, PR et commentaires), exécuter `node scripts/revue.mjs 43` en remplaçant 43 par le numéro de PR. Ne jamais exécuter le script d’une branche non vérifiée avec des droits privilégiés.
+
+- La commande vérifie le dernier commit d’une PR ouverte vers main, le contrôle Actions `check`, les [statuts natifs obligatoires de Snyk](../technique/securite.md#intégration-native-snyk) pour les dépendances et le code, les autres tâches Actions visibles, les discussions non résolues et les revues formelles et le résumé structuré v1 du robot Codex. Un résumé seul doit être terminé, lié au SHA et sans anomalie ouverte. Son format peut évoluer, vérifier le résultat directement dans GitHub en cas de doute. Elle n’écrit rien sur GitHub. Une réaction ou un commentaire isolé ne prouve pas quelle révision a été analysée.
+- Lire les conclusions de la revue et les résultats de chaque domaine. « publiée » indique la présence d’une revue, pas son approbation. Vérifier manuellement les retours hors discussions, les contrôles absents, les preuves et toute révocation d’accord. Si un résultat manque, est périmé ou signale un défaut, suspendre la fusion, corriger puis contrôler le nouveau commit.
+- Pour chaque décision, Maxime publie un commentaire GitHub distinct contenant uniquement la formule indiquée, avec le SHA complet à la place de SHA. Uniquement si le quota est épuisé, `Dérogation Codex SHA quota épuisé` dispense de cette revue sans la déclarer réussie. Après relecture, `Accord de fusion SHA` consigne séparément son accord final. Vérifier l’auteur et le contexte, en particulier si un outil peut publier en son nom.
+- Toute erreur, sortie non nulle ou ambiguïté suspend la fusion. Une sortie zéro reste indicative. Vérifier à nouveau le SHA et les décisions dans GitHub juste avant de fusionner. Aucun outil ne fusionne automatiquement.
+
+Pour rejouer les simulations sans compte ni réseau, lancer `npm test -- scripts/revue.test.mjs`. Reprendre ces scénarios lors du bilan périodique LM-045.
+
+## Prévisualisation privée
+
+Dans la PR, ouvrir **Checks → Prévisualisation → preview**, puis le résumé de l’exécution. Vérifier le SHA, télécharger **Application** et ouvrir le fichier HTML dans Chrome ou Edge. Si la branche contient la page fictive, **Recette** donne un second fichier indépendant. Pour un nouvel envoi, reprendre les liens du dernier commit. Après expiration, relancer le workflow sur cette révision. Une ancienne PR doit d’abord intégrer la version du dépôt contenant le workflow.
+
+Le [workflow](../../.github/workflows/preview.yml) s’exécute à l’ouverture, à la réouverture et à chaque nouvel envoi sur la PR. GitHub conserve les fichiers sept jours et en réserve le téléchargement aux personnes ayant accès au dépôt. Une copie téléchargée peut subsister au-delà de cette période. Ouvrir uniquement une révision de confiance, employer des données fictives et ne jamais connecter une prévisualisation à un dossier de travail réel. Surveiller les quotas gratuits de calcul et de stockage.
+
+Pour reproduire, utiliser Node 24, `npm ci` et `npm run preview`. Les fichiers de `dist-preview` embarquent scripts et styles. Les ressources externes, les fichiers de `public`, l’authentification distante et les fonctions qui exigent un serveur HTTPS ne sont pas garantis en local. Vérifier ces besoins à chaque évolution. La compilation de production et ses mesures de performance restent distinctes. Les liens GitHub servent au téléchargement et ne publient aucun site public.
