@@ -11,6 +11,10 @@ La Marge génère le cahier journal des enseignants du primaire. Répondre en fr
 5. Avant de modifier les fichiers, [préparer les contrôles](docs/organisation/validation.md#avant-le-développement) pour chacun des cinq axes de qualité. Réévaluer les impacts si le périmètre évolue.
 6. Avant chaque développement, lire intégralement le [référentiel UX](docs/design/principes-ux.md) dans sa version courante. Identifier les règles applicables et les essais prévus ou justifier l’absence d’impact.
 
+## Construire avec des composants partagés
+
+Avant tout élément d’interface, chercher un composant dans `src/ui`, dans l’application puis dans Mantine. Le réutiliser ou l’étendre, ne pas le refaire. Ranger tout nouvel élément réutilisable selon la [règle UX-10](docs/design/principes-ux.md#ux-10--réutiliser-les-composants-partagés), avec son test. Si une copie existe déjà dans le périmètre, la regrouper dans la même PR. Hors périmètre, la signaler.
+
 ## Piloter une carte
 
 Dès qu’une demande concerne une carte, Claude Code assure son [suivi dans GitHub](docs/organisation/suivi.md), même sans commande de skill ni automatisation. Les cartes sont publiques, n’y écrire que des données fictives. Appliquer le [cycle SDLC](docs/sdlc.md). Une consultation, une question de statut ou une revue en lecture seule ne déclenche aucun déplacement.
@@ -52,7 +56,7 @@ Avant toute modification ou revue, suivre « Reprendre une tâche ». Comparer l
 
 | Domaine | Contrôle et preuve à rechercher |
 | --- | --- |
-| Qualité du code et tests | Comparer aux [règles métier](docs/produit/regles-metier.md) et à la [stratégie de tests](docs/technique/strategie-tests.md). Vérifier cas limites, erreurs et assertions. Pour un comportement modifié, chercher la preuve du test en échec pour la raison attendue puis réussi, et le résultat de la suite complète. Un résultat final vert seul ne démontre pas l’ordre d’écriture. |
+| Qualité du code et tests | Comparer aux [règles métier](docs/produit/regles-metier.md) et à la [stratégie de tests](docs/technique/strategie-tests.md). Vérifier cas limites, erreurs et assertions. Pour un comportement modifié, chercher la preuve du test en échec pour la raison attendue puis réussi, et le résultat de la suite complète. Un résultat final vert seul ne démontre pas l’ordre d’écriture. Pour la maintenabilité, comparer chaque nouvel élément d’interface à `src/ui`, au thème et aux écrans existants. Signaler tout composant, style ou icône refait au lieu d’être partagé, avec le composant à réutiliser. Une copie sans justification est une anomalie bloquante. |
 | UX | Relire intégralement les [principes UX](docs/design/principes-ux.md). Comparer chaque verdict au diff et aux preuves du dernier commit. Examiner les résultats de check et clavier, le rendu et les observations des enseignants. Suspendre la fusion en cas de doute. Décrire le parcours testé, ce que l’enseignant voit avant de confirmer et comment il reprend après une erreur. Vérifier la distinction entre sauvegarde en attente, réussie et échouée. |
 | Accessibilité | Appliquer les [critères WCAG 2.2 AA](docs/design/accessibilite.md). Demander les résultats par état modifié, le parcours clavier, le retour du focus, les contrastes et les annonces du lecteur d’écran. Identifier les essais manuels restant à faire, même si les tests automatiques passent. |
 | Sécurité | Suivre les [contrôles de sécurité](docs/technique/securite.md). Vérifier les droits par un essai croisé entre deux enseignants fictifs, la révocation sur poste partagé et les accès directs. Examiner aussi les secrets, fichiers et dépendances touchés. |

@@ -1,6 +1,6 @@
 # Règles à préserver pendant le développement
 
-Lire les sections 2 et 4 du [cahier des charges](cahier-des-charges.md) pour les définitions et les cas détaillés. Dans la première version, un créneau porte une seule matière et peut contenir plusieurs activités ordonnées sans durée ([D17](decisions.md)). Les blocs à plusieurs matières du cahier des charges sont reportés.
+Lire les sections 2 et 4 du [cahier des charges](cahier-des-charges.md) pour les définitions et les cas détaillés. Dans la première version, un créneau porte une seule matière et peut contenir plusieurs activités ordonnées sans durée ([D18](decisions.md)). Les blocs à plusieurs matières du cahier des charges sont reportés.
 
 ## Comparer aux horaires nationaux
 

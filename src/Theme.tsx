@@ -16,7 +16,8 @@ const theme = createTheme({
       styles: { root: { minHeight: 44, minWidth: 44 } },
     },
     TextInput: {
-      defaultProps: { size: 'md' },
+      defaultProps: { size: 'md', errorProps: { role: 'alert' } },
+      classNames: { input: 'mantine-focus-always' },
       styles: {
         input: {
           minHeight: 44,
