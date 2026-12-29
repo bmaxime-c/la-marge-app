@@ -1,7 +1,9 @@
 import { Button, TextInput } from '@mantine/core'
+import { holidayError, proposeHolidays, short as fr } from './calendar'
+import { ClassCalendar, Holidays } from './ClassCalendar'
 import { Classes, ClassEditor } from './Classes'
-import { useImperativeHandle, useState, type Ref } from 'react'
-import { current, dates, outside, read, removable, save, SaveConflict, warnings, type Classroom, type Year } from './model'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { current, dates, outside, putClass, read, removable, save, SaveConflict, warnings, type Classroom, type Holiday, type Year } from './model'
 
 const academies = [
   'Aix-Marseille',
@@ -30,7 +32,6 @@ const academies = [
   'Toulouse',
   'Versailles',
 ]
-const fr = (day: string) => day.split('-').reverse().join('/')
 const title = (year: number) => year + '-' + (year + 1)
 function blank(years: Year[]): Year {
   const year = new Date().getFullYear()
@@ -77,8 +78,33 @@ export function Editor({
   const [number, choose] = useState(Number(year.start.slice(0, 4)) || new Date().getFullYear())
   const [loading, wait] = useState(false)
   const [message, report] = useState('')
+  const [wrong, point] = useState<{ index: number; text: string }>()
+  const holidays = draft.holidays ?? []
+  const form = useRef<HTMLFormElement>(null)
+  // Position des vacances à atteindre après un ajout, un retrait ou une erreur. -1 vise le bouton d’ajout.
+  const target = useRef<number>(undefined)
+  useEffect(() => {
+    if (target.current === undefined) return
+    const row = form.current?.querySelector<HTMLElement>('[data-holiday="' + target.current + '"]')
+    target.current = undefined
+    row?.focus()
+  }, [draft.holidays, wrong])
+  function setHolidays(list: Holiday[], focus?: number) {
+    target.current = focus
+    point(undefined)
+    set({ ...draft, holidays: list })
+  }
+  const change = (index: number, value: Partial<Holiday>) =>
+    setHolidays(holidays.map((h, i) => (i === index ? { ...h, ...value } : h)))
+  // Les dates et les vacances dépendent de l’académie et de l’année.
+  function restart(next: Partial<Year>) {
+    point(undefined)
+    set({ ...draft, ...next, start: '', end: '', holidays: [] })
+    report(holidays.length ? 'Dates et vacances vidées. Propose-les à nouveau ou saisis-les.' : '')
+  }
   async function suggest() {
     if (!academies.includes(draft.academy)) return report('Choisis une académie.')
+    if (holidays.length && !confirm('Remplacer les dates et les vacances déjà saisies par celles du ministère ?')) return
     wait(true)
     try {
       const query = new URLSearchParams({
@@ -99,26 +125,42 @@ export function Editor({
         { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) },
       )
       if (!response.ok) throw Error()
-      const result = dates((await response.json()).results, number)
-      set({ ...draft, ...result })
+      const rows = (await response.json()).results
+      const result = dates(rows, number)
+      const found = proposeHolidays(rows, number)
+      point(undefined)
+      set({ ...draft, ...result, holidays: found.length ? found : holidays })
       report(
-        result.start && result.end
-          ? 'Dates proposées. Vérifie-les avant de valider.'
-          : 'Calendrier incomplet. Saisis les dates manquantes.',
+        result.start && result.end && found.length
+          ? 'Dates et vacances proposées. Vérifie-les avant de valider.'
+          : 'Calendrier incomplet. Saisis les dates ou les vacances manquantes.',
       )
     } catch {
-      report('Calendrier indisponible. Saisis les dates manuellement.')
+      report('Calendrier indisponible. Saisis les dates et les vacances manuellement.')
     } finally {
       wait(false)
     }
   }
   return (
     <form
+      ref={form}
       onSubmit={(e) => {
         e.preventDefault()
         if (!draft.name.trim() || draft.start > draft.end)
           return report('Vérifie l’intitulé et l’ordre des dates.')
-        onSave?.({ ...draft, name: draft.name.trim() })
+        const errors = holidays.map((h) => holidayError(draft, h))
+        const index = errors.findIndex(Boolean)
+        if (index >= 0) {
+          target.current = index
+          return point({ index, text: errors[index]! })
+        }
+        onSave?.({
+          ...draft,
+          name: draft.name.trim(),
+          holidays: holidays
+            .map((h) => ({ ...h, name: h.name.trim() }))
+            .sort((a, b) => a.start.localeCompare(b.start)),
+        })
       }}
     >
       <fieldset className="auth-form" disabled={busy || loading}>
@@ -129,8 +171,7 @@ export function Editor({
             required
             value={draft.academy}
             onChange={(e) => {
-              set({ ...draft, academy: e.target.value, start: '', end: '' })
-              report('')
+              restart({ academy: e.target.value })
             }}
           >
             <option value="">Choisir une académie</option>
@@ -146,13 +187,7 @@ export function Editor({
             onChange={(e) => {
               const n = Number(e.target.value)
               choose(n)
-              set({
-                ...draft,
-                name: draft.name === title(number) ? title(n) : draft.name,
-                start: '',
-                end: '',
-              })
-              report('')
+              restart({ name: draft.name === title(number) ? title(n) : draft.name })
             }}
           >
             {Array.from({ length: 31 }, (_, i) => new Date().getFullYear() - 15 + i).map((n) => (
@@ -163,7 +198,7 @@ export function Editor({
           </select>
         </label>
         <Button type="button" variant="outline" onClick={suggest}>
-          Proposer les dates du ministère
+          Proposer les dates et vacances du ministère
         </Button>
         <div role="status">{loading ? 'Recherche du calendrier…' : message}</div>
         <TextInput
@@ -189,6 +224,56 @@ export function Editor({
           value={draft.end}
           onChange={(e) => set({ ...draft, end: e.target.value })}
         />
+        <fieldset className="classes">
+          <legend>Vacances scolaires</legend>
+          <p>Les jours fériés nationaux sont déjà exclus. Une fermeture locale se règle dans le calendrier de la classe.</p>
+          {holidays.map((h, i) => (
+            <div key={i} role="group" aria-label={h.name || 'Vacances ' + (i + 1)}>
+              <TextInput
+                classNames={{ input: 'mantine-focus-always' }}
+                required
+                label="Nom des vacances"
+                data-holiday={i}
+                value={h.name}
+                error={wrong?.index === i && wrong.text}
+                errorProps={{ role: 'alert' }}
+                onChange={(e) => change(i, { name: e.target.value })}
+              />
+              <TextInput
+                classNames={{ input: 'mantine-focus-always' }}
+                required
+                type="date"
+                label="Premier jour sans classe"
+                value={h.start}
+                onChange={(e) => change(i, { start: e.target.value })}
+              />
+              <TextInput
+                classNames={{ input: 'mantine-focus-always' }}
+                required
+                type="date"
+                label="Dernier jour sans classe"
+                description="La veille de la reprise."
+                value={h.end}
+                onChange={(e) => change(i, { end: e.target.value })}
+              />
+              <Button
+                type="button"
+                variant="subtle"
+                onClick={() => setHolidays(holidays.filter((_, n) => n !== i), -1)}
+              >
+                Retirer {h.name || 'ces vacances'}
+              </Button>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            data-holiday={-1}
+            onClick={() => setHolidays([...holidays, { name: '', start: '', end: '' }], holidays.length)}
+          >
+            Ajouter des vacances
+          </Button>
+        </fieldset>
         <Button type="submit">{year.start ? 'Enregistrer les modifications' : 'Créer l’année'}</Button>
         <Button type="button" variant="subtle" onClick={onCancel}>
           Annuler
@@ -225,6 +310,7 @@ export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
     edit, classDraft, failed, pending, years,
   ])
   const selected = years.find((y) => y.id === active)
+  const classroom = selected?.classes.find((c) => c.id === selected.activeClass)
   const list = years.filter((y) => y.archived === archives)
   function display(change: Change) {
     replace(change.years)
@@ -293,7 +379,8 @@ export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
     void write({ years: years.map((o) => (o.id === y.id ? y : o)), active: y.id })
   }
   function remove(y: Year) {
-    if (!confirm('Supprimer définitivement « ' + y.name + ' » n° ' + y.id + ' ?')) return
+    const lost = y.holidays?.length ? ' et ses vacances' : ''
+    if (!confirm('Supprimer définitivement « ' + y.name + ' » n° ' + y.id + lost + ' ?')) return
     void write({ years: years.filter((o) => o.id !== y.id) })
   }
   return (
@@ -304,7 +391,7 @@ export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
           Année active · <strong>{selected.name}</strong>
           <br />
           Classe active ·{' '}
-          <strong>{selected.classes.find((c) => c.id === selected.activeClass)?.name ?? 'aucune'}</strong>
+          <strong>{classroom?.name ?? 'aucune'}</strong>
         </p>
       )}
       {selected && classDraft ? (
@@ -336,6 +423,7 @@ export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
           {!archives && selected && (
             <>
               <Details year={selected} />
+              <Holidays year={selected} />
               <Button
                 variant="outline"
                 onClick={() => {
@@ -421,6 +509,15 @@ export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
             draftClass(c)
           }}
           onChange={updateClasses}
+        />
+      )}
+      {selected && classroom && !edit && !classDraft && !archives && (
+        <ClassCalendar
+          key={selected.id + '-' + classroom.id}
+          year={selected}
+          classroom={classroom}
+          busy={pending || !!failed}
+          onChange={(c) => updateClasses(putClass(selected, c))}
         />
       )}
       <p role="status">{status}</p>

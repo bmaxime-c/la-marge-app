@@ -1,10 +1,15 @@
 type Period = { start: string; end: string }
+// Jours sans classe, bornes incluses.
+export type Holiday = Period & { name: string }
 export type Classroom = {
   id: number
   name: string
   archived: boolean
   // Contenu lié à la classe. L’éditeur de grille n’existe pas encore.
   grid: unknown[]
+  // Quatre jours par défaut. Une exception ferme ou ouvre une date pour cette seule classe.
+  wednesday?: boolean
+  exceptions?: { date: string; open: boolean }[]
 }
 export type Year = Period & {
   id: number
@@ -14,12 +19,13 @@ export type Year = Period & {
   classes: Classroom[]
   activeClass?: number
   periods: Period[]
+  holidays?: Holiday[]
 }
 export function current(years: Year[], day: string) {
   const matches = years.filter((y) => !y.archived && y.start <= day && day <= y.end)
   return matches.length === 1 ? matches[0]?.id : undefined
 }
-type EventRow = {
+export type EventRow = {
   description: string
   population?: string | null
   start_date?: string | null
@@ -69,7 +75,7 @@ export function putClass(y: Year, draft: Classroom): Year {
     ? { ...y, classes: y.classes.map((c) => (c.id === saved.id ? saved : c)) }
     : { ...y, classes: [...y.classes, saved], activeClass: saved.id }
 }
-export const removableClass = (c: Classroom) => !c.grid.length
+export const removableClass = (c: Classroom) => !c.grid.length && !c.exceptions?.length
 // Supprime une classe vide. Une classe liée à des données est toujours archivée.
 export function retireClass(y: Year, id: number): Year {
   return {
@@ -93,19 +99,27 @@ function validClasses({ classes, activeClass }: Year) {
         typeof c.name === 'string' &&
         c.name.trim() &&
         typeof c.archived === 'boolean' &&
-        Array.isArray(c.grid),
+        Array.isArray(c.grid) &&
+        (c.wednesday === undefined || typeof c.wednesday === 'boolean') &&
+        validExceptions(c.exceptions),
     ) &&
     (activeClass === undefined || classes.some((c) => c.id === activeClass && !c.archived))
   )
 }
-function validPeriod(p: Period) {
-  return (
-    [p.start, p.end].every(
-      (d) =>
-        typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && new Date(d).toISOString().startsWith(d),
-    ) && p.start <= p.end
-  )
+function validDay(d: unknown) {
+  if (typeof d !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(d)) return false
+  const date = new Date(d)
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(d)
 }
+const validPeriod = (p: Period) => validDay(p.start) && validDay(p.end) && p.start <= p.end
+const validExceptions = (list: Classroom['exceptions']) =>
+  list === undefined ||
+  (Array.isArray(list) &&
+    new Set(list.map((e) => e?.date)).size === list.length &&
+    list.every((e) => validDay(e?.date) && typeof e.open === 'boolean'))
+const validHolidays = (list: Year['holidays']) =>
+  list === undefined ||
+  (Array.isArray(list) && list.every((h) => h && typeof h.name === 'string' && h.name.trim() && validPeriod(h)))
 export function decode(raw: string, owner: string): Year[] {
   const data = JSON.parse(raw)
   const years: Year[] = Array.isArray(data.years)
@@ -131,7 +145,8 @@ export function decode(raw: string, owner: string): Year[] {
         Array.isArray(y.classes) &&
         validClasses(y) &&
         Array.isArray(y.periods) &&
-        y.periods.every(validPeriod),
+        y.periods.every(validPeriod) &&
+        validHolidays(y.holidays),
     )
   )
     throw Error('Brouillon incompatible')

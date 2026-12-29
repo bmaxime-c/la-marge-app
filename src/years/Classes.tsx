@@ -82,11 +82,13 @@ export function Classes({
   const opened = useRef(false)
   const list = year.classes.filter((c) => c.archived === archives)
   const active = year.classes.find((c) => c.id === year.activeClass)
+  // Un changement du calendrier ne touche pas cette liste et garde son propre focus.
+  const shown = JSON.stringify([year.activeClass, year.classes.map((c) => [c.id, c.name, c.archived])])
   // Le bouton activé disparaît après chaque action. Ramener le focus au titre de la section.
   useEffect(() => {
     if (opened.current && !hidden) heading.current?.focus()
     opened.current = true
-  }, [year, hidden, archives])
+  }, [shown, hidden, archives])
 
   function retire(c: Classroom) {
     if (removableClass(c) && !confirm('Supprimer définitivement la classe « ' + c.name + ' » de ' + year.name + ' ?'))

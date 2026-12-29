@@ -21,10 +21,11 @@ Ce registre reprend le cadrage avec le responsable et précise la section 12 du 
 | D13 | 29 décembre 2026 · Approbation native et compte séparé pour l’agent | L’agent ouvre les PR avec un [compte machine](../organisation/validation.md#compte-de-lagent) sans droit d’administration. Maxime les approuve dans GitHub. Remplace le commentaire « Accord de fusion ». |
 | D14 | 29 décembre 2026 · Suivi dans GitHub | Les cartes sont des [tickets publics du dépôt](../organisation/suivi.md), affichés dans un tableau par statut. Remplace Trello (D07). Les cartes existantes sont reprises après tri avec Maxime. |
 | D15 | [Ticket 68](https://github.com/bmaxime-c/la-marge-app/issues/68) · 29 décembre 2026 · Dossier choisi à la connexion et mémorisé par compte | Demander le dossier juste après la connexion et bloquer l’application sans accès à lui, y compris s’il disparaît pendant le travail. Le changer dans Mon compte. Conserver l’accès dans le navigateur uniquement si l’enseignant coche la case, décochée par défaut. |
+| D16 | [LM-004](https://github.com/bmaxime-c/la-marge-app/issues/70) · 28 décembre 2026 · Calendrier de la classe | Lundi, mardi, jeudi et vendredi par défaut, mercredi matin facultatif par classe. Vacances proposées par le ministère et modifiables, fériés nationaux exclus. Une exception datée prime pour une seule classe. La semaine type et ses pourcentages ne changent pas. |
 
 ## À trancher avant les travaux concernés
 
-- **Premier usage** — Le CP fournit les premiers exemples. Confirmer les niveaux, les jours travaillés, les exceptions et l’import des vacances. Définir la clôture d’une journée.
+- **Premier usage** — Le CP fournit les premiers exemples. Confirmer les niveaux. Définir la clôture d’une journée.
 - **Accès école** — Comparer code à usage unique et QR code confirmé sur téléphone. Décider de la durée, de la révocation, du report manuel et des autres droits d’édition. Le signalement d’un imprévu ne vaut pas autorisation de remanier toute la progression.
 - **Comptes et stockage** — Choisir serveur, base, fichiers, sauvegardes, gestion des conflits, hébergement et garanties de confidentialité. Préciser le partage avec un binôme, la direction ou un remplaçant.
 - **Diffusion** — La Marge est le nom de travail. Vérifier marque et domaine avant lancement. Décider de l’offre, de la tarification et de l’import de documents Word existants.

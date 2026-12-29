@@ -35,6 +35,19 @@ Le format reste en version 1. Un fichier antérieur sans `activeClass` se rouvre
 
 Les noms sont comparés sans tenir compte des majuscules ni des espaces extérieurs. Le nom d’une classe archivée redevient libre. Un nom de classe reste dans le fichier local et ne part dans aucune requête.
 
+### Calendrier scolaire (LM-004)
+
+Chaque année peut contenir `holidays`, une liste de vacances avec un nom et deux dates incluses. Elles sont communes à ses classes. Chaque classe peut contenir `wednesday`, vrai si elle travaille le mercredi matin, et `exceptions`, une liste de dates ouvertes ou fermées. Ces champs sont facultatifs et le format reste en version 1. Un fichier antérieur se rouvre sans vacances, avec quatre jours par semaine. Une date invalide ou une exception en double fait refuser le fichier, qui reste intact. Une classe qui porte une exception est archivée et non supprimée.
+
+[calendar.ts](../../src/years/calendar.ts) déduit l’état d’un jour sans rien enregistrer. La première règle applicable l’emporte.
+
+1. Hors des bornes de l’année, aucun cours.
+2. Une exception de la classe ouvre ou ferme la journée entière.
+3. Un jour férié national ou des vacances ferment la journée.
+4. La semaine habituelle s’applique, mercredi matin compris si la classe l’a choisi.
+
+Les fériés nationaux sont calculés, fêtes mobiles comprises. Les particularités locales, par exemple en Alsace-Moselle, se saisissent en exception. Le ministère publie le jour de reprise, l’application enregistre la veille comme dernier jour sans classe. La même requête fournit les bornes de l’année et les vacances. Elle ne contient ni classe ni exception. Aucun de ces réglages ne modifie `grid`.
+
 ### Accès au dossier du cahier (ticket 68)
 
 `Notebook` se place entre la connexion et l’espace de travail. Sans dossier ouvert, seuls le choix du dossier et la déconnexion sont proposés. Un navigateur sans accès aux dossiers locaux, dont les téléphones, ne permet donc pas d’utiliser l’application. Un rechargement compte comme une nouvelle ouverture.
