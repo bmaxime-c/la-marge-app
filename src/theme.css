@@ -110,14 +110,14 @@ nav button, nav a, .choices label {
 
 nav button { width: 100%; }
 nav button[aria-disabled] { cursor: help; }
-nav button:hover, .choices label:hover { background: var(--canvas); }
-nav a, .choices label:has(:checked) {
+nav button:hover, nav a:not([aria-current]):hover, .choices label:hover { background: var(--canvas); }
+nav a[aria-current], .choices label:has(:checked) {
   background: var(--selection);
   color: var(--action);
   font-weight: bold;
-  text-decoration: none;
 }
-nav a { margin-top: 2rem; }
+nav a { text-decoration: none; }
+nav .own { margin-top: 2rem; }
 .bubble {
   position: absolute;
   right: .5rem;
@@ -146,7 +146,7 @@ main :focus-visible, .choices label:has(:focus-visible) {
   .workspace { display: block; }
   .workspace nav, nav:has([aria-expanded="true"]) { width: 100%; min-height: 0; padding-block: .5rem; }
   .account { margin-block: var(--gap); }
-  nav h2, nav a { margin-top: .75rem; }
+  nav h2, nav .own { margin-top: .75rem; }
   main > p { margin-top: 1.5rem; }
 }
 

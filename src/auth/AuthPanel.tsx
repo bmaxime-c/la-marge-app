@@ -178,7 +178,6 @@ export function AuthPanel({ auth }: { auth: Auth | null }) {
         {screen === 'account' && <p>Tu es connecté à La Marge.</p>}
         <Button type="submit" disabled={!auth || pending}>{screen === 'account' ? 'Se déconnecter' : titles[screen]}</Button>
       </form>
-      {screen === 'account' && owner && <Years ref={yearStatus} key={owner} owner={owner} />}
       {error && <p role="alert">{error}</p>}
       <div role="status" aria-label="État du compte">{notice}</div>
       {(screen === 'login' || screen === 'signup' || screen === 'forgot') && (
@@ -191,5 +190,5 @@ export function AuthPanel({ auth }: { auth: Auth | null }) {
       )}
     </section>
   )
-  return screen === 'account' ? <Workspace>{panel}</Workspace> : panel
+  return screen === 'account' ? <Workspace settings={owner && <Years ref={yearStatus} key={owner} owner={owner} />}>{panel}</Workspace> : panel
 }

@@ -1,6 +1,6 @@
 import { useMantineColorScheme } from '@mantine/core'
 import { useMediaQuery, useWindowEvent } from '@mantine/hooks'
-import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 const icons = {
   day: 'M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15H11',
@@ -37,7 +37,16 @@ export function updateHelp(state: Help, event: HelpEvent): Help {
   return { ...next, visible: active ?? next.focus ?? next.hover }
 }
 
-function Navigation() {
+const settingsHash = '#annee-et-classes'
+function onHashChange(update: () => void) {
+  window.addEventListener('hashchange', update)
+  return () => window.removeEventListener('hashchange', update)
+}
+// L’adresse porte l’écran affiché. Les boutons Précédent et Suivant du navigateur fonctionnent.
+const useSettings = () =>
+  useSyncExternalStore(onHashChange, () => window.location.hash === settingsHash, () => false)
+
+function Navigation({ settings }: { settings: boolean }) {
   const mobile = useMediaQuery('(max-width: 48em)')
   const [expanded, setExpanded] = useState<boolean>()
   const open = expanded ?? !mobile
@@ -66,7 +75,10 @@ function Navigation() {
       <span hidden id="future">À venir</span>
       {groups.map(([title, entries]) => <div key={title}>
         <h2>{title}</h2>
-        {entries.map(([icon, label]) => <button key={icon} type="button" aria-disabled="true"
+        {entries.map(([icon, label]) => icon === 'settings' ? <a key={icon} href={settingsHash}
+          aria-current={settings ? 'page' : undefined} onClick={() => {
+            if (mobile) setExpanded(false)
+          }}><Icon name={icon} />{label}</a> : <button key={icon} type="button" aria-disabled="true"
           aria-describedby="future"
           onMouseEnter={() => dispatch({ hover: icon })}
           onMouseLeave={() => dispatch({ hover: undefined })}
@@ -80,7 +92,7 @@ function Navigation() {
           {help.visible === icon && <span className="bubble" role="tooltip" aria-hidden="true">À venir</span>}
         </button>)}
       </div>)}
-      <a href="#auth-heading" aria-current="page" onClick={() => {
+      <a className="own" href="#auth-heading" aria-current={settings ? undefined : 'page'} onClick={() => {
         if (mobile) setExpanded(false)
       }}><Icon name="account" />Mon compte</a>
     </div>
@@ -102,12 +114,30 @@ function Appearance() {
   </fieldset>
 }
 
-export function Workspace({ children }: { children: ReactNode }) {
+export function Workspace({ children, settings }: { children: ReactNode; settings: ReactNode }) {
+  const open = useSettings()
+  const heading = useRef<HTMLHeadingElement>(null)
+  const shown = useRef(false)
+  useEffect(() => {
+    if (open) heading.current?.focus()
+    else if (shown.current) document.getElementById('auth-heading')?.focus()
+    shown.current = true
+  }, [open])
+  // Après déconnexion, la prochaine connexion s’ouvre sur Mon compte.
+  useEffect(() => () => window.history.replaceState(null, '', window.location.pathname + window.location.search), [])
+
+  // Les deux écrans restent montés pour conserver le dossier ouvert et la saisie en cours.
   return <div className="workspace">
-    <Navigation />
-    <div className="account">
+    <Navigation settings={open} />
+    <div className="account" hidden={open}>
       {children}
       <Appearance />
+    </div>
+    <div className="account" hidden={!open}>
+      <section className="auth-panel" aria-labelledby="settings-heading">
+        <h2 id="settings-heading" ref={heading} tabIndex={-1}>Année et classes</h2>
+        {settings}
+      </section>
     </div>
   </div>
 }

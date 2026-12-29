@@ -7,7 +7,7 @@ const modules = import.meta.glob<typeof import('./Workspace')>('./Workspace.tsx'
 function account() {
   const Workspace = modules['./Workspace.tsx']?.Workspace
   assert.isDefined(Workspace)
-  return renderToStaticMarkup(<Theme><Workspace>Compte</Workspace></Theme>)
+  return renderToStaticMarkup(<Theme><Workspace settings="Réglages">Compte</Workspace></Theme>)
 }
 
 test('sépare le cahier du paramétrage et annonce les destinations futures', () => {
@@ -16,9 +16,15 @@ test('sépare le cahier du paramétrage et annonce les destinations futures', ()
     'Paramétrage', 'Année et classes', 'Matières', 'Semaine type', 'Mon compte', 'À venir']) {
     expect(html).toContain(name)
   }
-  expect(html.match(/aria-disabled="true"/g)).toHaveLength(7)
+  expect(html.match(/aria-disabled="true"/g)).toHaveLength(6)
   expect(html).toContain('aria-controls="navigation"')
   expect(html).toContain('aria-current="page"')
+})
+
+test('ouvre les années et les classes depuis leur propre entrée du menu', () => {
+  const html = account()
+  expect(html).toMatch(/<a href="#annee-et-classes"[^>]*>.*?Année et classes<\/a>/)
+  expect(html).toMatch(/<div class="account" hidden="">.*Réglages/)
 })
 
 test('propose les trois préférences dans le compte', () => {

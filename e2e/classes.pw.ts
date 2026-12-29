@@ -34,7 +34,16 @@ async function ouvrir(page: Page, years: object[]) {
 }
 async function rouvrir(page: Page) {
   await page.goto(app)
+  await menu(page, 'Année et classes')
   await bouton(page, 'Choisir mon dossier').click()
+}
+async function menu(page: Page, name: string) {
+  const bascule = page.getByRole('button', { name: 'Menu' })
+  if (page.viewportSize()!.width <= 768) {
+    await expect(bascule).toHaveAttribute('aria-expanded', 'false')
+    await bascule.click()
+  }
+  await page.getByRole('link', { name }).click()
 }
 const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const active = (page: Page) => page.getByText(/^Année active · /)
@@ -166,8 +175,11 @@ test('conserver la saisie après un refus d’écriture et réessayer', async ({
     message = dialog.message()
     await dialog.dismiss()
   })
+  await menu(page, 'Mon compte')
   await bouton(page, 'Se déconnecter').click()
   expect(message).toContain('non enregistrées')
+  await menu(page, 'Année et classes')
+  await expect(nom(page)).toHaveValue('CE1')
   await refuser(page, false)
   await bouton(page, 'Réessayer l’enregistrement').click()
   await expect(active(page)).toContainText('CE1')
@@ -178,4 +190,25 @@ test('conserver la saisie après un refus d’écriture et réessayer', async ({
   await refuser(page, false)
   await bouton(page, 'Réessayer l’enregistrement').click()
   await expect(active(page)).toContainText('CP B')
+})
+
+test('passer du paramétrage au compte sans perdre le dossier ni la saisie', async ({ page }) => {
+  await ouvrir(page, [deuxClasses(1, '2026-2027')])
+  const titre = (name: string) => page.getByRole('heading', { name, level: 2 })
+  await expect(page.getByRole('link', { name: 'Année et classes' })).toHaveAttribute('aria-current', 'page')
+  await expect(titre('Mon compte')).toBeHidden()
+  await bouton(page, 'Créer une classe').click()
+  await nom(page).fill('CE1')
+  await menu(page, 'Mon compte')
+  await expect(titre('Mon compte')).toBeFocused()
+  await expect(titre('Année et classes')).toBeHidden()
+  await expect(page.getByText('Années scolaires')).toBeHidden()
+  await page.goBack()
+  await expect(titre('Année et classes')).toBeFocused()
+  await expect(nom(page)).toHaveValue('CE1')
+  await menu(page, 'Mon compte')
+  page.once('dialog', dialog => dialog.accept())
+  await bouton(page, 'Se déconnecter').click()
+  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible()
+  expect(new URL(page.url()).hash).toBe('')
 })
