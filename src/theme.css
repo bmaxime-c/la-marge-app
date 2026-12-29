@@ -196,7 +196,7 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .setup { margin: 1.5rem 0; }
 .setup h4, .setup .classes h4 { margin-block: 0; }
 .setup > .classes, .setup > h4 { margin-top: 1.5rem; }
-.setup [role="alert"] { color: var(--error); font-weight: bold; }
+.setup [role="alert"], .card-form > [role="alert"] { color: var(--error); font-weight: bold; }
 .setup-end { border-top: 1px solid var(--line) !important; padding-top: 1.25rem !important; margin-top: 1.5rem; }
 .steps { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: var(--curve); overflow: hidden; }
 .workspace .steps { padding: 0; }

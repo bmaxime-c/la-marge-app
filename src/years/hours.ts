@@ -5,7 +5,8 @@ export const labels: Record<Weekday, string> = {
 }
 const weekdays = Object.keys(labels) as Weekday[]
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-export const list = (days: Weekday[]) => new Intl.ListFormat('fr').format(days.map((day) => labels[day]))
+export const join = (parts: string[]) => new Intl.ListFormat('fr').format(parts)
+export const list = (days: Weekday[]) => join(days.map((day) => labels[day]))
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 // Espaces insécables, pour ne pas couper une heure en fin de ligne.

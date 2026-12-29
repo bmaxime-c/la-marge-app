@@ -7,6 +7,8 @@ import { updateHelp } from './help'
 // Tracés sur une grille de 24, à la couleur du texte.
 const icons = {
   day: 'M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15H11',
+  clock: 'M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3M12 7V12L15.5 14',
+  copy: 'M8 8H21V21H8ZM16 8V3H3V16H8',
   week: 'M3 4H21V20H3ZM3 9H21M9 9V20M15 9V20',
   progress: 'M3 20H21M5 16V13M12 16V8M19 16V3',
   guide: 'M3 4Q8 2 12 5Q17 2 21 4V20Q16 18 12 21Q8 18 3 20ZM12 5V21',

@@ -1,8 +1,10 @@
 import { Button, TextInput, VisuallyHidden } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
 import { Card } from '../ui/Card'
+import { duration } from '../ui/duration'
 import { Icon, IconButton } from '../ui/Icon'
 import { Note } from '../ui/Note'
+import { weekHours } from './hours'
 import { classError, newClass, putClass, removableClass, retireClass, type Classroom, type Year } from './model'
 
 export const ClassAdvice = () => (
@@ -11,6 +13,12 @@ export const ClassAdvice = () => (
     maths pendant que l’autre est en arts plastiques.
   </Note>
 )
+
+function hoursOf(year: Year, classroom: Classroom) {
+  const { minutes, missing } = weekHours(year, classroom)
+  if (!missing.length) return duration(minutes) + ' par semaine'
+  return minutes ? 'Horaires à compléter · ' + duration(minutes) : 'Horaires à renseigner'
+}
 
 export function ClassEditor({
   year,
@@ -80,6 +88,7 @@ export function Classes({
   hidden,
   busy,
   onEdit,
+  onHours,
   onChange,
 }: {
   year: Year
@@ -88,6 +97,8 @@ export function Classes({
   hidden: boolean
   busy: boolean
   onEdit: (c: Classroom) => void
+  // Absente pendant la création de l’année. Les horaires se règlent ensuite.
+  onHours?: (c: Classroom) => void
   onChange: (y: Year) => void
 }) {
   const [archives, toggle] = useState(false)
@@ -104,7 +115,8 @@ export function Classes({
   }, [shown, hidden, archives])
 
   function retire(c: Classroom) {
-    if (removableClass(c) && !confirm('Supprimer définitivement la classe « ' + c.name + ' » de ' + year.name + ' ?'))
+    const lost = c.hours ? ' et ses horaires' : ''
+    if (removableClass(c) && !confirm('Supprimer définitivement la classe « ' + c.name + ' » de ' + year.name + lost + ' ?'))
       return
     onChange(retireClass(year, c.id))
   }
@@ -138,12 +150,19 @@ export function Classes({
                         <Icon name="check" size={16} /> Classe active
                       </>
                     ),
+                    onHours && hoursOf(year, c),
                   ]}
                 >
                 {c !== active && (
                   <Button variant="outline" onClick={() => (archives ? restore(c) : onChange({ ...year, activeClass: c.id }))}>
                     {archives ? 'Restaurer' : 'Choisir'}
                     <VisuallyHidden> {c.name}</VisuallyHidden>
+                  </Button>
+                )}
+                {!archives && onHours && (
+                  <Button variant="outline" leftSection={<Icon name="clock" />} onClick={() => onHours(c)}>
+                    Régler les horaires
+                    <VisuallyHidden> de {c.name}</VisuallyHidden>
                   </Button>
                 )}
                 {!archives && (

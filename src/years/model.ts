@@ -89,7 +89,7 @@ export function putClass(y: Year, draft: Classroom): Year {
     : { ...y, classes: [...y.classes, saved], activeClass: saved.id }
 }
 export const removableClass = (c: Classroom) => !c.grid.length
-// Supprime une classe vide. Une classe liée à des données est toujours archivée.
+// Supprime une classe sans grille, horaires compris. Une classe liée à une grille est toujours archivée.
 export function retireClass(y: Year, id: number): Year {
   return {
     ...y,

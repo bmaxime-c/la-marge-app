@@ -50,6 +50,14 @@ Le calendrier appartient à l’année et il est commun à toutes ses classes. [
 
 Les fériés nationaux sont calculés, fêtes mobiles comprises. Les particularités locales, par exemple en Alsace-Moselle, se saisissent en exception. Le ministère publie le jour de reprise, l’application enregistre la veille comme dernier jour sans classe. Un pont d’un seul jour, publié avec deux dates identiques, est conservé. La même requête, envoyée au choix de l’académie ou de l’année, fournit les bornes de l’année et les vacances. Une réponse devenue obsolète est ignorée. Elle ne contient ni classe ni exception. Aucun de ces réglages ne modifie les classes ni leur `grid`.
 
+### Horaires habituels de la classe (LM-064)
+
+Chaque classe peut contenir `hours`, avec une entrée par jour renseigné, de `monday` à `friday`. Une entrée porte `start`, `end`, la liste `recesses` et une pause `lunch` facultative, en heures locales `HH:MM`. Un jour absent reste à renseigner. Le champ est facultatif et le format reste en version 1. Un fichier antérieur se rouvre sans horaires. Une heure invalide, un jour inconnu ou des pauses incohérentes font refuser le fichier, qui reste intact.
+
+[hours.ts](../../src/years/hours.ts) contrôle la saisie et la lecture du fichier avec les mêmes règles. Il déduit le temps disponible et les jours manquants sans les enregistrer. Les jours travaillés viennent de `wednesday` sur l’année. Des horaires du mercredi dans une année qui ne le travaille pas restent dans le fichier sans être affichés ni comptés. Deux pauses peuvent se suivre sans se chevaucher. [duration.ts](../../src/ui/duration.ts) écrit les durées pour toute l’application.
+
+Modifier `hours` ne change ni `grid` ni les `periods` de l’année. LM-067 copiera ces horaires dans chaque nouveau brouillon de période, sans lien permanent avec eux. Une classe sans grille se supprime avec ses horaires, après confirmation.
+
 ### Accès au dossier du cahier (ticket 68)
 
 `Notebook` se place entre la connexion et l’espace de travail. Sans dossier ouvert, seuls le choix du dossier et la déconnexion sont proposés. Un navigateur sans accès aux dossiers locaux, dont les téléphones, ne permet donc pas d’utiliser l’application. Un rechargement compte comme une nouvelle ouverture.
