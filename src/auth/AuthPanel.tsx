@@ -205,7 +205,7 @@ export function AuthPanel({ auth }: { auth: Auth | null }) {
     </section>
   )
   if (screen !== 'account') return panel
-  if (!owner) return <Workspace settings={null}>{panel}</Workspace>
+  if (!owner) return <Workspace settings={null} subjects={null}>{panel}</Workspace>
   return (
     <Notebook key={owner} owner={owner} status={yearStatus} heading={heading} busy={pending}
       notice={notice} error={error} onLogout={logout}>

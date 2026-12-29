@@ -21,6 +21,7 @@ Ce registre reprend le cadrage avec le responsable et précise la section 12 du 
 | D13 | 29 décembre 2026 · Approbation native et compte séparé pour l’agent | L’agent ouvre les PR avec un [compte machine](../organisation/validation.md#compte-de-lagent) sans droit d’administration. Maxime les approuve dans GitHub. Remplace le commentaire « Accord de fusion ». |
 | D14 | 29 décembre 2026 · Suivi dans GitHub | Les cartes sont des [tickets publics du dépôt](../organisation/suivi.md), affichés dans un tableau par statut. Remplace Trello (D07). Les cartes existantes sont reprises après tri avec Maxime. |
 | D15 | [Ticket 68](https://github.com/bmaxime-c/la-marge-app/issues/68) · 29 décembre 2026 · Dossier choisi à la connexion et mémorisé par compte | Demander le dossier juste après la connexion et bloquer l’application sans accès à lui, y compris s’il disparaît pendant le travail. Le changer dans Mon compte. Conserver l’accès dans le navigateur uniquement si l’enseignant coche la case, décochée par défaut. |
+| D17 | [LM-065](https://github.com/bmaxime-c/la-marge-app/issues/72) · 29 décembre 2026 · Référentiel national par niveau et année | Comparer à partir des volumes annuels officiels et conserver chaque version publiée. Une matière créée par l’enseignant n’a pas de cible nationale. Un créneau porte une seule matière et des activités ordonnées sans durée. Remplace, pour la première version, les blocs à plusieurs matières du cahier des charges. |
 
 ## À trancher avant les travaux concernés
 

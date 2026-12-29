@@ -6,7 +6,11 @@ Juste après la connexion, l’enseignant choisit le dossier privé de son cahie
 
 Sous l’année, il crée CP A puis CP B et choisit CP A. L’année et la classe actives restent affichées, y compris pendant une saisie. Il rouvre le dossier et retrouve CP A. S’il change d’année, chacune garde sa propre classe. Un nom déjà pris est refusé, même écrit « cp a ». Il peut renommer une classe, supprimer une classe vide après confirmation ou archiver une classe qui contient une grille. Il choisit ensuite lui-même la classe à utiliser. Pour restaurer une classe dont le nom a été réutilisé, il lui en donne un autre. En cas de refus d’écriture, sa saisie reste affichée et il réessaie avant de changer de classe.
 
-L’enseignant règle sa période et ses pauses, crée la matière Lecture puis les séances A, B et C. Il rattache un support fictif à A. La journée suivante doit montrer le créneau de lecture, la séance A, ses horaires et le document. Il doit pouvoir corriger uniquement ce jour et laisser intacte la semaine type.
+Dans « Matières », il choisit le CP et 2026-2027. Il retrouve le Français et les autres matières officielles sans les saisir, avec leur volume annuel, leur moyenne hebdomadaire, la source et la version. Il compare avec 2027-2028 ou un autre niveau. Cette consultation n’enregistre rien et conserve une saisie en cours dans « Année et classes ».
+
+Recette cible, avec la future grille : il crée un créneau de Français de 45 min avec deux activités, lecture puis écriture. Après réouverture, il retrouve le créneau, l’ordre des activités et une ligne Français de 45 min dans la comparaison.
+
+L’enseignant règle sa période et ses pauses puis crée les séances de Français A, B et C. Il rattache un support fictif à A. La journée suivante doit montrer le créneau de lecture, la séance A, ses horaires et le document. Il doit pouvoir corriger uniquement ce jour et laisser intacte la semaine type.
 
 ## En classe sur le poste partagé
 
@@ -37,9 +41,9 @@ Journée au clavier. Survoler « À venir » puis éloigner le pointeur. Tant qu
 Journée garde le focus, le texte reste lisible. Replacer le pointeur sur
 Journée et revenir à Menu avec Maj+Tab. L’aide reste visible jusqu’au départ
 du pointeur. Échap permet aussi de fermer l’aide sans changer de page.
-Réduire le menu puis le rouvrir. Sur téléphone, ouvrir Menu et toucher Matières
+Réduire le menu puis le rouvrir. Sur téléphone, ouvrir Menu et toucher Semaine type
 pour lire la même information. Les destinations en attente ne contiennent aucune
-donnée d’exemple. « Année et classes » ouvre l’écran de paramétrage.
+donnée d’exemple. « Année et classes » et « Matières » ouvrent leur écran.
 Passer de cet écran à Mon compte conserve le dossier ouvert et la saisie en cours.
 
 Dans Apparence, choisir Sombre et recharger dans le même navigateur. Vérifier
