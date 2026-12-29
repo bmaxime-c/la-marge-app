@@ -1,6 +1,10 @@
 # Règles à préserver pendant le développement
 
-Lire les sections 2 et 4 du [cahier des charges](cahier-des-charges.md) pour les définitions et les cas détaillés. Un bloc peut porter plusieurs matières. Chaque matière du bloc forme un créneau distinct pour la date donnée.
+Lire les sections 2 et 4 du [cahier des charges](cahier-des-charges.md) pour les définitions et les cas détaillés. Dans la première version, un créneau porte une seule matière et peut contenir plusieurs activités ordonnées sans durée ([D18](decisions.md)). Les blocs à plusieurs matières du cahier des charges sont reportés.
+
+## Comparer aux horaires nationaux
+
+Le temps d’enseignement planifié additionne les créneaux qui portent une matière, hors pauses et temps libre. Un créneau commun à plusieurs niveaux compte une fois pour chacun, quel que soit le nombre d’activités. La part nationale d’une matière divise son volume annuel par le total annuel du niveau, matières non planifiées comprises. Une matière absente de la référence du niveau compte dans le temps planifié sans cible nationale.
 
 ## Horaires et affectation
 

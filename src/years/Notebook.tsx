@@ -1,5 +1,6 @@
 import { Button } from '@mantine/core'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Subjects } from '../subjects/Subjects'
 import { Workspace } from '../Workspace'
 import { forget, reachable, recall, remember, reopen } from './folder'
 import { filename, read, save, type Year } from './model'
@@ -229,6 +230,7 @@ export function Notebook({ owner, status, heading, busy, notice, error, onLogout
       {opened && (
         <div ref={workspace} hidden={Boolean(lost)}>
           <Workspace
+            subjects={<Subjects />}
             settings={
               <Years
                 key={opened.visit}

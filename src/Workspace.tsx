@@ -11,16 +11,22 @@ const groups = [
 
 export { updateHelp } from './ui/help'
 
-const settingsHash = '#annee-et-classes'
+// Les destinations absentes de cette liste sont annoncées « À venir ».
+const screens = { settings: '#annee-et-classes', subject: '#matieres' } as const
+type Screen = keyof typeof screens
 function onHashChange(update: () => void) {
   window.addEventListener('hashchange', update)
   return () => window.removeEventListener('hashchange', update)
 }
 // L’adresse porte l’écran affiché. Les boutons Précédent et Suivant du navigateur fonctionnent.
-const useSettings = () =>
-  useSyncExternalStore(onHashChange, () => window.location.hash === settingsHash, () => false)
+const useScreen = () =>
+  useSyncExternalStore(
+    onHashChange,
+    () => (Object.keys(screens) as Screen[]).find((name) => screens[name] === window.location.hash),
+    () => undefined,
+  )
 
-function Navigation({ settings }: { settings: boolean }) {
+function Navigation({ screen }: { screen?: Screen }) {
   const mobile = useMediaQuery('(max-width: 48em)')
   const [expanded, setExpanded] = useState<boolean>()
   const open = expanded ?? !mobile
@@ -49,8 +55,8 @@ function Navigation({ settings }: { settings: boolean }) {
       <span hidden id="future">À venir</span>
       {groups.map(([title, entries]) => <div key={title}>
         <h2>{title}</h2>
-        {entries.map(([icon, label]) => icon === 'settings' ? <a key={icon} href={settingsHash}
-          aria-current={settings ? 'page' : undefined} onClick={() => {
+        {entries.map(([icon, label]) => icon in screens ? <a key={icon} href={screens[icon as Screen]}
+          aria-current={screen === icon ? 'page' : undefined} onClick={() => {
             if (mobile) setExpanded(false)
           }}><Icon name={icon} />{label}</a> : <button key={icon} type="button" aria-disabled="true"
           aria-describedby="future"
@@ -66,7 +72,7 @@ function Navigation({ settings }: { settings: boolean }) {
           {help.visible === icon && <span className="bubble" role="tooltip" aria-hidden="true">À venir</span>}
         </button>)}
       </div>)}
-      <a className="own" href="#auth-heading" aria-current={settings ? undefined : 'page'} onClick={() => {
+      <a className="own" href="#auth-heading" aria-current={screen ? undefined : 'page'} onClick={() => {
         if (mobile) setExpanded(false)
       }}><Icon name="account" />Mon compte</a>
     </div>
@@ -88,30 +94,34 @@ function Appearance() {
   </fieldset>
 }
 
-export function Workspace({ children, settings }: { children: ReactNode; settings: ReactNode }) {
-  const open = useSettings()
-  const heading = useRef<HTMLHeadingElement>(null)
+export function Workspace({ children, settings, subjects }: {
+  children: ReactNode
+  settings: ReactNode
+  subjects: ReactNode
+}) {
+  const screen = useScreen()
   const shown = useRef(false)
   useEffect(() => {
-    if (open) heading.current?.focus()
+    if (screen) document.getElementById(screen + '-heading')?.focus()
     else if (shown.current) document.getElementById('auth-heading')?.focus()
     shown.current = true
-  }, [open])
+  }, [screen])
   // Après déconnexion, la prochaine connexion s’ouvre sur Mon compte.
   useEffect(() => () => window.history.replaceState(null, '', window.location.pathname + window.location.search), [])
 
-  // Les deux écrans restent montés pour conserver le dossier ouvert et la saisie en cours.
+  // Les écrans restent montés pour conserver le dossier ouvert et la saisie en cours.
   return <div className="workspace">
-    <Navigation settings={open} />
-    <div className="account" hidden={open}>
+    <Navigation screen={screen} />
+    <div className="account" hidden={Boolean(screen)}>
       {children}
       <Appearance />
     </div>
-    <div className="account" hidden={!open}>
-      <section className="auth-panel" aria-labelledby="settings-heading">
-        <h2 id="settings-heading" ref={heading} tabIndex={-1}>Année et classes</h2>
-        {settings}
-      </section>
-    </div>
+    {([['settings', 'Année et classes', settings], ['subject', 'Matières', subjects]] as const).map(
+      ([name, title, content]) => <div key={name} className="account" hidden={screen !== name}>
+        <section className="auth-panel" aria-labelledby={name + '-heading'}>
+          <h2 id={name + '-heading'} tabIndex={-1}>{title}</h2>
+          {content}
+        </section>
+      </div>)}
   </div>
 }
