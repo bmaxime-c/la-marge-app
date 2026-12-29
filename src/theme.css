@@ -204,6 +204,9 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .years .steps button:focus-visible { outline-offset: -3px; }
 .steps button[aria-current] { background: var(--selection); color: var(--action); }
 .steps small { display: block; font-size: .875rem; }
+.columns section { display: grid; gap: .75rem; align-content: start; }
+.columns section + section { margin-top: 1.5rem; }
+.years h5 { margin: .75rem 0 0; font-size: 1rem; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem 2rem; }
 .columns > section { display: grid; gap: .75rem; align-content: start; min-width: 0; }
 .columns h4 { margin: 0; }
@@ -212,7 +215,7 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .month-bar strong::first-letter { text-transform: uppercase; }
 
 /* Cartes, vignettes et commandes */
-.years ul:is(.cards, .legend, .publics) { list-style: none; padding: 0; }
+.years ul:is(.cards, .legend) { list-style: none; padding: 0; }
 .years .cards { display: grid; gap: .6rem; }
 .years .cards li { margin: 0; }
 .card {
@@ -305,24 +308,19 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .month td button { cursor: pointer; }
 .month td button:hover { border-color: var(--ink); }
 .mark { height: 14px; }
-.month [data-look="school"] > *, .month [data-look="morning"] > *, .month [data-look="open"] > * {
-  background: var(--selection);
-  color: var(--action);
-  font-weight: bold;
-}
+.month [data-look="work"] > * { background: var(--selection); color: var(--action); font-weight: bold; }
 .month [data-look="holiday"] > * { background: var(--holiday); color: var(--holiday-ink); }
 .month [data-look="public"] > * { background: var(--canvas); color: var(--margin); }
-.month [data-look="closed"] > *, .month [data-look="open"] > * { border: 2px dashed currentColor; }
-.month [data-look="closed"] > * { color: var(--error); font-weight: bold; }
 .month [data-look="outside"] > * { opacity: .6; }
+.month { user-select: none; }
+.month [data-selected] > * { background: var(--action); color: var(--paper); }
 .legend { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .875rem; }
-.years .legend li, .years .publics li { display: flex; align-items: center; gap: .35rem; margin: 0; }
+.years .legend li { display: flex; align-items: center; gap: .35rem; margin: 0; }
 .legend span { display: grid; color: var(--action); }
 .legend [data-look="holiday"] { color: var(--holiday-ink); }
-.legend [data-look="public"], .publics svg { color: var(--margin); }
-.legend [data-look="closed"], .tile[data-tone="closed"] { color: var(--error); }
-.tile[data-tone="closed"] { background: var(--canvas); }
-.publics svg { flex: none; }
+.legend [data-look="public"] { color: var(--margin); }
+.legend [data-look="sunday"] { color: var(--secondary); }
+.tile[data-tone="public"] { background: var(--canvas); color: var(--margin); }
 
 /* Matières */
 .subjects table { width: 100%; border-collapse: collapse; overflow-wrap: normal; }

@@ -1,20 +1,25 @@
+import { nationalHolidays } from './calendar'
 import { validHours } from './hours'
 
 type Period = { start: string; end: string }
 // Jours sans classe, bornes incluses.
 export type Holiday = Period & { name: string }
-export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday'
+export type PublicHoliday = { date: string; name: string }
+export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday'
 // Heures locales HH:MM. Le début est inclus, la fin exclue.
 export type Slot = { start: string; end: string }
 export type DayHours = Slot & { recesses: Slot[]; lunch?: Slot }
+// Jours travaillés, horaires communs à ces jours et jours personnalisés.
+// Un jour décoché garde ses horaires personnalisés.
+export type ClassSchedule = { days: Weekday[]; week?: DayHours; custom?: Partial<Record<Weekday, DayHours>> }
 export type Classroom = {
   id: number
   name: string
   archived: boolean
   // Contenu lié à la classe. L’éditeur de grille n’existe pas encore.
   grid: unknown[]
-  // Horaires habituels, propres à la classe. Un jour absent reste à renseigner.
-  hours?: Partial<Record<Weekday, DayHours>>
+  // Horaires habituels, propres à la classe.
+  hours?: ClassSchedule
 }
 export type Year = Period & {
   id: number
@@ -24,10 +29,10 @@ export type Year = Period & {
   classes: Classroom[]
   activeClass?: number
   periods: Period[]
-  // Calendrier commun à toutes les classes de l’année. Quatre jours par semaine par défaut.
+  // Jours non travaillés, communs à toutes les classes de l’année.
   holidays?: Holiday[]
-  wednesday?: boolean
-  exceptions?: { date: string; open: boolean }[]
+  // Absente d’un ancien fichier. Les fériés nationaux s’appliquent alors.
+  publicHolidays?: PublicHoliday[]
   // Vrai si ces dates différaient de celles du ministère à la création.
   custom?: boolean
 }
@@ -63,7 +68,7 @@ export function warnings(years: Year[], y: Year) {
     messages.push('Les dates chevauchent une autre année.')
   if (outside(y).length) messages.push('Des périodes seront hors limites et resteront inchangées.')
   const beyond = (p: Period) => p.start < y.start || p.end > y.end
-  if (y.holidays?.some(beyond) || y.exceptions?.some(({ date }) => beyond({ start: date, end: date })))
+  if (y.holidays?.some(beyond) || y.publicHolidays?.some(({ date }) => beyond({ start: date, end: date })))
     messages.push('Des dates du calendrier seront hors de l’année et sans effet.')
   return messages
 }
@@ -124,17 +129,33 @@ function validDay(d: unknown) {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(d)
 }
 const validPeriod = (p: Period) => validDay(p.start) && validDay(p.end) && p.start <= p.end
-const validExceptions = (list: Year['exceptions']) =>
+// Un ancien calendrier décrivait le mercredi matin et des dates ouvertes ou fermées par exception.
+type LegacyYear = Year & { wednesday?: boolean; exceptions?: { date: string; open: boolean }[] }
+const uniqueDates = (list: unknown, valid: (item: never) => unknown) =>
   list === undefined ||
   (Array.isArray(list) &&
     new Set(list.map((e) => e?.date)).size === list.length &&
-    list.every((e) => validDay(e?.date) && typeof e.open === 'boolean'))
+    list.every((e) => validDay(e?.date) && valid(e as never)))
+// Un jour fermé à la main devient un jour férié. Le reste n’a plus d’effet.
+function upgradeCalendar(legacy: LegacyYear): Year {
+  const { wednesday: _, exceptions = [], ...y } = legacy
+  if (!exceptions.length) return y
+  const known = y.publicHolidays ?? nationalHolidays(y)
+  const closed = exceptions.filter((e) => !e.open && !known.some((h) => h.date === e.date))
+  return {
+    ...y,
+    custom: true,
+    publicHolidays: [...known, ...closed.map(({ date }) => ({ date, name: 'Jour fermé' }))].sort((a, b) =>
+      a.date.localeCompare(b.date),
+    ),
+  }
+}
 const validHolidays = (list: Year['holidays']) =>
   list === undefined ||
   (Array.isArray(list) && list.every((h) => h && typeof h.name === 'string' && h.name.trim() && validPeriod(h)))
 export function decode(raw: string, owner: string): Year[] {
   const data = JSON.parse(raw)
-  const years: Year[] = Array.isArray(data.years)
+  const years: LegacyYear[] = Array.isArray(data.years)
     ? data.years.map((y: Year) =>
         Array.isArray(y?.classes) ? { ...y, classes: y.classes.map(upgradeClass) } : y,
       )
@@ -160,11 +181,12 @@ export function decode(raw: string, owner: string): Year[] {
         y.periods.every(validPeriod) &&
         validHolidays(y.holidays) &&
         [y.wednesday, y.custom].every((v) => v === undefined || typeof v === 'boolean') &&
-        validExceptions(y.exceptions),
+        uniqueDates(y.publicHolidays, ({ name }: PublicHoliday) => typeof name === 'string' && name.trim()) &&
+        uniqueDates(y.exceptions, ({ open }: { open: unknown }) => typeof open === 'boolean'),
     )
   )
     throw Error('Brouillon incompatible')
-  return years
+  return years.map(upgradeCalendar)
 }
 export const filename = import.meta.env.LM_PREVIEW === 'true' ? 'la-marge-annees-preview.json' : 'la-marge-annees.json'
 export async function read(folder: FileSystemDirectoryHandle, owner: string) {

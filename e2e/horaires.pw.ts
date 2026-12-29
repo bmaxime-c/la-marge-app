@@ -8,7 +8,9 @@ const complet = {
   lunch: { start: '11:30', end: '13:30' },
 }
 const matin = { start: '08:30', end: '11:45', recesses: [{ start: '10:00', end: '10:15' }] }
-const semaine = { monday: complet, tuesday: complet, thursday: complet, friday: complet }
+const quatre = ['monday', 'tuesday', 'thursday', 'friday']
+const cinq = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+const semaine = { days: quatre, week: complet }
 const cpB = { id: 2, name: 'CP B', archived: false, grid: ['calcul'] }
 const cpA = (change = {}) => ({ id: 1, name: 'CP A', archived: false, grid: ['lecture'], ...change })
 const annee = (classe: object = cpA(), change = {}) => ({
@@ -56,22 +58,24 @@ const etroit = async (page: Page) => {
   expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   await page.setViewportSize({ width: 400, height: 900 })
 }
+const case_ = (page: Page, name: string) => page.getByRole('checkbox', { name, exact: true })
 const enregistre = (page: Page) => expect(page.getByText('Enregistré', { exact: true })).toBeVisible()
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe('Horaires · ' + colorScheme, () => {
     test.use({ colorScheme, viewport: { width: 400, height: 900 } })
-    test('du lundi seul à la semaine de 25 h avec le mercredi matin', async ({ page }) => {
-      await ouvrir(page, annee(cpA(), { wednesday: true }))
+    test('de la semaine commune à 25 h avec un mercredi qui finit à midi', async ({ page }) => {
+      await ouvrir(page, annee())
       await expect(page.getByText('Horaires à renseigner')).toHaveCount(2)
       await analyser(page, 'Classes avec horaires')
       await bouton(page, 'Régler les horaires de CP A').press('Enter')
       await expect(titre(page, 'Horaires · CP A')).toBeFocused()
-      await expect(page.getByText('Total provisoire · 0 min')).toBeVisible()
+      for (const name of ['Lundi', 'Mardi', 'Jeudi', 'Vendredi']) await expect(case_(page, name)).toBeChecked()
+      for (const name of ['Mercredi', 'Samedi']) await expect(case_(page, name)).not.toBeChecked()
       await analyser(page, 'Semaine vide')
-      await bouton(page, 'Renseigner les horaires du lundi').press('Enter')
+      await bouton(page, 'Renseigner les horaires de la semaine').press('Enter')
       await expect(champ(page, 'Début de la journée')).toBeFocused()
-      await analyser(page, 'Journée vide')
+      await analyser(page, 'Saisie vide')
       await champ(page, 'Début de la journée').fill('08:30')
       await champ(page, 'Fin de la journée').fill('16:30')
       await bouton(page, 'Ajouter une récréation').press('Enter')
@@ -86,48 +90,31 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await champ(page, 'Début de la pause méridienne').fill('11:30')
       await champ(page, 'Fin de la pause méridienne').fill('13:30')
       await expect(page.getByText('5 h 30 disponibles hors pauses')).toBeVisible()
-      await analyser(page, 'Journée complète')
+      await analyser(page, 'Saisie complète')
       await etroit(page)
-      await bouton(page, 'Enregistrer les horaires du lundi').press('Enter')
+      await bouton(page, 'Enregistrer les horaires de la semaine').press('Enter')
       await enregistre(page)
-      await expect(bouton(page, 'Modifier les horaires du lundi')).toBeFocused()
-      await expect(page.getByText('Total provisoire · 5 h 30')).toBeVisible()
-      await expect(page.getByText('mardi, mercredi matin, jeudi et vendredi')).toBeVisible()
-      await analyser(page, 'Total provisoire')
-      await etroit(page)
+      await expect(bouton(page, 'Modifier les horaires de la semaine')).toBeFocused()
+      await expect(page.getByText('22 h par semaine')).toBeVisible()
 
-      await bouton(page, 'Recopier les horaires du lundi').press('Enter')
-      await expect(page.getByRole('checkbox', { name: 'Mardi · à renseigner' })).toBeFocused()
-      await expect(page.getByRole('checkbox')).toHaveCount(3)
-      await analyser(page, 'Copie')
-      await etroit(page)
-      for (const jour of ['Mardi', 'Jeudi', 'Vendredi'])
-        await page.getByRole('checkbox', { name: jour }).press('Space')
-      await bouton(page, 'Recopier sur les jours choisis').click()
-      await expect(page.getByRole('alert')).toHaveText('Choisis au moins un jour.')
-      await expect(page.getByRole('checkbox', { name: 'Mardi · à renseigner' })).toBeFocused()
-      await analyser(page, 'Copie sans jour')
-      for (const jour of ['Mardi', 'Jeudi', 'Vendredi'])
-        await page.getByRole('checkbox', { name: jour }).press('Space')
-      await bouton(page, 'Recopier sur les jours choisis').press('Enter')
-      await enregistre(page)
-      await expect(bouton(page, 'Recopier les horaires du lundi')).toBeFocused()
-      await expect(page.getByText('Total provisoire · 22 h')).toBeVisible()
-      await expect(page.getByText('Reste à renseigner : mercredi matin')).toBeVisible()
-
-      await bouton(page, 'Renseigner les horaires du mercredi matin').click()
-      await champ(page, 'Début de la journée').fill('08:30')
+      await case_(page, 'Mercredi').press('Space')
+      await expect(page.getByText('27 h 30 par semaine')).toBeVisible()
+      await expect(case_(page, 'Mercredi')).toBeFocused()
+      await bouton(page, 'Personnaliser les horaires du mercredi').press('Enter')
+      await expect(champ(page, 'Fin de la journée')).toHaveValue('16:30')
       await champ(page, 'Fin de la journée').fill('11:45')
-      await bouton(page, 'Ajouter une récréation').click()
-      await champ(page, 'Début de la récréation 1').fill('10:00')
-      await champ(page, 'Fin de la récréation 1').fill('10:15')
+      await page.getByRole('checkbox', { name: 'Pause méridienne' }).uncheck()
+      await bouton(page, 'Retirer la récréation 2').click()
       await expect(page.getByText('3 h disponibles hors pauses')).toBeVisible()
-      await bouton(page, 'Enregistrer les horaires du mercredi matin').click()
-      await expect(page.getByText('Total de la semaine · 25 h')).toBeVisible()
-      await expect(bouton(page, 'Recopier les horaires du mercredi matin')).toHaveCount(0)
-      for (const name of ['Modifier les horaires du lundi', 'Recopier les horaires du lundi', 'Retour aux classes'])
+      await bouton(page, 'Enregistrer les horaires du mercredi').click()
+      await expect(page.getByText('25 h par semaine')).toBeVisible()
+      await expect(bouton(page, 'Modifier les horaires du mercredi')).toBeFocused()
+      await expect(page.getByText(/ dans l’année/)).toBeVisible()
+      await analyser(page, 'Semaine personnalisée')
+      await etroit(page)
+      for (const name of ['Modifier les horaires de la semaine', 'Personnaliser les horaires du lundi', 'Reprendre les horaires de la semaine le mercredi', 'Retour aux classes'])
         expect((await bouton(page, name).boundingBox())?.height).toBeGreaterThanOrEqual(44)
-      expect(await disque(page)).toEqual(annee(cpA({ hours: { ...semaine, wednesday: matin } }), { wednesday: true }))
+      expect(await disque(page)).toEqual(annee(cpA({ hours: { days: cinq, week: complet, custom: { wednesday: matin } } })))
 
       await bouton(page, 'Retour aux classes').press('Enter')
       await expect(titre(page, 'Classes · 2026-2027')).toBeFocused()
@@ -135,18 +122,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByText('25 h par semaine')).toBeVisible()
       await regler(page, 'CP B')
       await expect(titre(page, 'Horaires · CP B')).toBeVisible()
-      await expect(page.getByText('Total provisoire · 0 min')).toBeVisible()
+      await expect(bouton(page, 'Renseigner les horaires de la semaine')).toBeVisible()
       await expect(page.getByText(/Classe active · CP A/)).toBeVisible()
     })
 
     test('refuser un chevauchement puis admettre deux pauses consécutives', async ({ page }) => {
       await ouvrir(page, annee(cpA({ hours: semaine })))
       await regler(page)
-      await bouton(page, 'Modifier les horaires du lundi').click()
+      await bouton(page, 'Modifier les horaires de la semaine').click()
       await champ(page, 'Fin de la récréation 1').fill('11:35')
-      await bouton(page, 'Enregistrer les horaires du lundi').click()
+      await bouton(page, 'Enregistrer les horaires de la semaine').click()
       await expect(page.getByRole('alert')).toHaveText(
-        'Lundi · la récréation de 10 h à 11 h 35 chevauche la pause méridienne de 11 h 30 à 13 h 30.',
+        'Semaine · la récréation de 10 h à 11 h 35 chevauche la pause méridienne de 11 h 30 à 13 h 30.',
       )
       await expect(champ(page, 'Début de la récréation 1')).toBeFocused()
       await expect(champ(page, 'Début de la récréation 1')).toHaveAttribute('aria-invalid', 'true')
@@ -155,20 +142,62 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await champ(page, 'Fin de la récréation 1').fill('11:30')
       await bouton(page, 'Retirer la récréation 2').click()
       await expect(bouton(page, 'Ajouter une récréation')).toBeFocused()
-      await bouton(page, 'Enregistrer les horaires du lundi').click()
+      await bouton(page, 'Enregistrer les horaires de la semaine').click()
       await enregistre(page)
-      const lundi = { ...complet, recesses: [{ start: '10:00', end: '11:30' }] }
-      expect(await disque(page)).toEqual(annee(cpA({ hours: { ...semaine, monday: lundi } })))
+      const modifiee = { ...complet, recesses: [{ start: '10:00', end: '11:30' }] }
+      expect(await disque(page)).toEqual(annee(cpA({ hours: { ...semaine, week: modifiee } })))
     })
   })
 }
 
-test('ne pas proposer ni compter le mercredi matin dans une année sans école ce jour-là', async ({ page }) => {
-  await ouvrir(page, annee(cpA({ hours: { ...semaine, wednesday: matin } })))
-  await expect(page.getByText('22 h par semaine')).toBeVisible()
+test('garder un jour personnalisé quand la semaine change, puis reprendre la semaine', async ({ page }) => {
+  const custom = { wednesday: matin }
+  const avant = annee(cpA({ hours: { days: cinq, week: complet, custom } }))
+  await ouvrir(page, avant)
   await regler(page)
-  await expect(page.getByText('Total de la semaine · 22 h')).toBeVisible()
-  await expect(page.getByText(/mercredi/i)).toHaveCount(0)
+  await bouton(page, 'Modifier les horaires de la semaine').click()
+  await expect(page.getByText('Le mercredi garde ses horaires personnalisés.')).toBeVisible()
+  await champ(page, 'Fin de la journée').fill('16:00')
+  await bouton(page, 'Enregistrer les horaires de la semaine').click()
+  const week = { ...complet, end: '16:00' }
+  await expect(page.getByText('23 h par semaine')).toBeVisible()
+  // Décocher puis recocher conserve les horaires du mercredi.
+  await case_(page, 'Mercredi').click()
+  await expect(page.getByText('20 h par semaine')).toBeVisible()
+  await case_(page, 'Mercredi').click()
+  await expect(page.getByText('23 h par semaine')).toBeVisible()
+  let question = ''
+  page.once('dialog', dialog => { question = dialog.message(); return dialog.dismiss() })
+  await bouton(page, 'Reprendre les horaires de la semaine le mercredi').click()
+  expect(question.replaceAll('\u00a0', ' ')).toBe(
+    'Remplacer les horaires du mercredi, de 8 h 30 à 11 h 45, par ceux de la semaine, de 8 h 30 à 16 h ?',
+  )
+  expect(await disque(page)).toEqual(annee(cpA({ hours: { days: cinq, week, custom } })))
+  page.once('dialog', dialog => dialog.accept())
+  await bouton(page, 'Reprendre les horaires de la semaine le mercredi').click()
+  await expect(page.getByText('25 h par semaine')).toBeVisible()
+  await expect(bouton(page, 'Personnaliser les horaires du mercredi')).toBeFocused()
+  expect(await disque(page)).toEqual(annee(cpA({ hours: { days: cinq, week } })))
+})
+
+test('refuser une semaine sans aucun jour', async ({ page }) => {
+  const seul = annee(cpA({ hours: { days: ['monday'], week: complet } }))
+  await ouvrir(page, seul)
+  await regler(page)
+  await case_(page, 'Lundi').click()
+  await expect(page.getByRole('alert')).toHaveText('Garde au moins un jour travaillé.')
+  await expect(case_(page, 'Lundi')).toBeChecked()
+  await analyser(page, 'Dernier jour refusé')
+  expect(await disque(page)).toEqual(seul)
+})
+
+test('déduire de l’année les vacances, les jours fériés et les jours décochés', async ({ page }) => {
+  await ouvrir(page, annee(cpA({ hours: { days: cinq, week: complet, custom: { wednesday: matin } } }), {
+    start: '2026-10-05', end: '2026-11-13', holidays: [{ name: 'Toussaint', start: '2026-10-17', end: '2026-11-01' }],
+  }))
+  await regler(page)
+  await expect(page.getByText('97 h dans l’année')).toBeVisible()
+  await expect(page.getByText('sur 19 jours')).toBeVisible()
 })
 
 test('supprimer après confirmation une classe qui n’a que des horaires', async ({ page }) => {
@@ -186,35 +215,14 @@ test('supprimer après confirmation une classe qui n’a que des horaires', asyn
   await expect(bouton(page, 'Archiver CP B')).toBeVisible()
 })
 
-test('annuler puis confirmer le remplacement de trois jours', async ({ page }) => {
-  const ancien = { start: '09:00', end: '12:00', recesses: [] }
-  const avant = annee(cpA({ hours: { monday: complet, tuesday: ancien, thursday: ancien, friday: ancien } }))
-  await ouvrir(page, avant)
-  await regler(page)
-  await bouton(page, 'Recopier les horaires du lundi').click()
-  for (const jour of ['Mardi', 'Jeudi', 'Vendredi'])
-    await page.getByRole('checkbox', { name: jour + ' · remplace de 9 h à 12 h' }).check()
-  let question = ''
-  page.once('dialog', dialog => { question = dialog.message(); return dialog.dismiss() })
-  await bouton(page, 'Recopier sur les jours choisis').click()
-  expect(question.replaceAll('\u00a0', ' ')).toBe(
-    'Remplacer les horaires enregistrés (mardi, jeudi et vendredi) par ceux du lundi, de 8 h 30 à 16 h 30 ?',
-  )
-  expect(await disque(page)).toEqual(avant)
-  page.once('dialog', dialog => dialog.accept())
-  await bouton(page, 'Recopier sur les jours choisis').click()
-  await expect(page.getByText('Total de la semaine · 22 h')).toBeVisible()
-  expect(await disque(page)).toEqual(annee(cpA({ hours: semaine })))
-})
-
 test('avancer la récréation à 9 h 50 après un refus d’écriture sans changer le reste', async ({ page }) => {
   await ouvrir(page, annee(cpA({ hours: semaine })))
   await page.evaluate(() => sessionStorage.setItem('refus', '1'))
   await regler(page)
-  await bouton(page, 'Modifier les horaires du lundi').click()
+  await bouton(page, 'Modifier les horaires de la semaine').click()
   await champ(page, 'Début de la récréation 1').fill('09:50')
   await champ(page, 'Fin de la récréation 1').fill('10:05')
-  await bouton(page, 'Enregistrer les horaires du lundi').click()
+  await bouton(page, 'Enregistrer les horaires de la semaine').click()
   await expect(page.getByText(/Échec de l’enregistrement/)).toBeVisible()
   await expect(page.getByText('Enregistré', { exact: true })).toHaveCount(0)
   await expect(champ(page, 'Début de la récréation 1')).toHaveValue('09:50')
@@ -223,19 +231,19 @@ test('avancer la récréation à 9 h 50 après un refus d’écriture sans chang
   await bouton(page, 'Réessayer l’enregistrement').click()
   await enregistre(page)
   await expect(page.getByText('Récréations de 9 h 50 à 10 h 05 et de 15 h à 15 h 15')).toBeVisible()
-  const lundi = { ...complet, recesses: [{ start: '09:50', end: '10:05' }, complet.recesses[1]] }
-  expect(await disque(page)).toEqual(annee(cpA({ hours: { ...semaine, monday: lundi } })))
+  const modifiee = { ...complet, recesses: [{ start: '09:50', end: '10:05' }, complet.recesses[1]] }
+  expect(await disque(page)).toEqual(annee(cpA({ hours: { ...semaine, week: modifiee } })))
 })
 
 test('garder la saisie en changeant d’écran et prévenir avant de l’abandonner', async ({ page }) => {
   await ouvrir(page, annee())
   await regler(page)
-  await bouton(page, 'Renseigner les horaires du lundi').click()
+  await bouton(page, 'Renseigner les horaires de la semaine').click()
   await champ(page, 'Début de la journée').fill('08:30')
   await page.getByRole('link', { name: 'Mon compte' }).click()
   await page.getByRole('link', { name: 'Année et classes' }).click()
   await expect(champ(page, 'Début de la journée')).toHaveValue('08:30')
-  await expect(page.getByRole('navigation', { name: 'Rubriques de l’année' }).getByRole('button', { name: 'Jours d’école' })).toBeDisabled()
+  await expect(page.getByRole('navigation', { name: 'Rubriques de l’année' }).getByRole('button', { name: 'Jours non travaillés' })).toBeDisabled()
   await page.getByRole('link', { name: 'Mon compte' }).click()
   let message = ''
   page.once('dialog', dialog => { message = dialog.message(); return dialog.dismiss() })

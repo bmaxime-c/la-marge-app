@@ -5,11 +5,15 @@ import { duration } from '../ui/duration'
 import { Icon, IconButton } from '../ui/Icon'
 import { Note } from '../ui/Note'
 import {
-  available, capital, dayError, join, labels, list, range, setHours, targets, weekHours, workdays, type Problem,
+  available, capital, dayError, dayHours, join, labels, list, range, setDay, setWeek, toggleWorkday, volume, weekdays,
+  weekMinutes, workdays, type Problem,
 } from './hours'
 import type { Classroom, DayHours, Slot, Weekday, Year } from './model'
 
-export type HoursForm = { day: Weekday; copy: boolean }
+// Horaires ouverts en saisie : ceux de la semaine ou d’un seul jour.
+export type HoursForm = 'week' | Weekday
+const named = (form: HoursForm) => (form === 'week' ? 'semaine' : labels[form])
+const of = (form: HoursForm) => (form === 'week' ? 'de la semaine' : 'du ' + labels[form])
 const empty: Slot = { start: '', end: '' }
 
 const summary = ({ recesses, lunch, ...day }: DayHours) => [
@@ -18,8 +22,8 @@ const summary = ({ recesses, lunch, ...day }: DayHours) => [
   lunch ? 'Pause méridienne ' + range(lunch) : 'Sans pause méridienne',
 ]
 
-function Times({ of, field, value, error, onChange }: {
-  of: string
+function Times({ what, field, value, error, onChange }: {
+  what: string
   field: Problem['field']
   value: Slot
   error?: Problem
@@ -30,7 +34,7 @@ function Times({ of, field, value, error, onChange }: {
       <TextInput
         required
         type="time"
-        label={'Début de ' + of}
+        label={'Début de ' + what}
         data-focus={field}
         value={value.start}
         error={error?.field === field && error.text}
@@ -39,7 +43,7 @@ function Times({ of, field, value, error, onChange }: {
       <TextInput
         required
         type="time"
-        label={'Fin de ' + of}
+        label={'Fin de ' + what}
         value={value.end}
         onChange={(e) => onChange({ ...value, end: e.target.value })}
       />
@@ -60,9 +64,11 @@ function FormActions({ submit, onCancel }: { submit: string; onCancel: () => voi
   )
 }
 
-function DayEditor({ day, stored, onSave, onCancel }: {
-  day: Weekday
+function HoursEditor({ form: open, stored, kept, onSave, onCancel }: {
+  form: HoursForm
   stored?: DayHours
+  // Jours personnalisés, que la saisie de la semaine ne change pas.
+  kept: Weekday[]
   onSave: (hours: DayHours) => void
   onCancel: () => void
 }) {
@@ -82,7 +88,7 @@ function DayEditor({ day, stored, onSave, onCancel }: {
     set({ ...draft, ...value })
   }
   const { recesses, lunch } = draft
-  const ready = !dayError(day, draft)
+  const ready = !dayError(named(open), draft)
   return (
     <form
       ref={form}
@@ -91,18 +97,24 @@ function DayEditor({ day, stored, onSave, onCancel }: {
       aria-labelledby="hours-form"
       onSubmit={(e) => {
         e.preventDefault()
-        const problem = dayError(day, draft)
+        const problem = dayError(named(open), draft)
         target.current = problem?.field
         report(problem)
         if (!problem) onSave(draft)
       }}
     >
-      <strong id="hours-form">Horaires du {labels[day]}</strong>
-      <Times of="la journée" field="day" value={draft} error={error} onChange={change} />
+      <strong id="hours-form">Horaires {of(open)}</strong>
+      {open === 'week' && kept.length > 0 && (
+        <Note>
+          {capital((kept.length > 1 ? 'les jours suivants gardent leurs' : 'le ' + list(kept) + ' garde ses') +
+            ' horaires personnalisés' + (kept.length > 1 ? ' : ' + list(kept) : '')) + '.'}
+        </Note>
+      )}
+      <Times what="la journée" field="day" value={draft} error={error} onChange={change} />
       {recesses.map((recess, i) => (
         <div key={i} role="group" aria-label={'Récréation ' + (i + 1)}>
           <Times
-            of={'la récréation ' + (i + 1)}
+            what={'la récréation ' + (i + 1)}
             field={i}
             value={recess}
             error={error}
@@ -140,67 +152,14 @@ function DayEditor({ day, stored, onSave, onCancel }: {
         Pause méridienne
       </label>
       {lunch && (
-        <Times of="la pause méridienne" field="lunch" value={lunch} error={error} onChange={(value) => change({ lunch: value })} />
+        <Times what="la pause méridienne" field="lunch" value={lunch} error={error} onChange={(value) => change({ lunch: value })} />
       )}
       <Note role="status" good={ready} icon={ready ? 'check' : 'bulb'}>
         {ready
           ? duration(available(draft)) + ' disponibles hors pauses'
           : 'Le temps disponible s’affiche une fois les heures complètes et cohérentes.'}
       </Note>
-      <FormActions submit={'Enregistrer les horaires du ' + labels[day]} onCancel={onCancel} />
-    </form>
-  )
-}
-
-function CopyForm({ year, classroom, day, hours, onSave, onCancel }: {
-  year: Year
-  classroom: Classroom
-  day: Weekday
-  hours: DayHours
-  onSave: (days: Weekday[]) => void
-  onCancel: () => void
-}) {
-  const days = targets(year, day)
-  const [chosen, choose] = useState(() => days.filter((d) => !classroom.hours?.[d]))
-  const [error, report] = useState(false)
-  const form = useRef<HTMLFormElement>(null)
-  const focus = () => form.current?.querySelector('input')?.focus()
-  useEffect(focus, [])
-  return (
-    <form
-      ref={form}
-      className="classes card-form"
-      aria-labelledby="hours-form"
-      onSubmit={(e) => {
-        e.preventDefault()
-        report(!chosen.length)
-        if (!chosen.length) return focus()
-        const replaced = chosen.filter((d) => classroom.hours?.[d])
-        const question =
-          'Remplacer les horaires enregistrés (' + list(replaced) + ') par ceux du ' + labels[day] + ', ' + range(hours) + ' ?'
-        if (!replaced.length || confirm(question)) onSave(chosen)
-      }}
-    >
-      <strong id="hours-form">Recopier les horaires du {labels[day]}</strong>
-      <p>{summary(hours).join('. ')}.</p>
-      {days.map((d) => {
-        const current = classroom.hours?.[d]
-        return (
-          <label key={d} className="keep">
-            <input
-              type="checkbox"
-              checked={chosen.includes(d)}
-              onChange={(e) => {
-                report(false)
-                choose(days.filter((o) => (o === d ? e.target.checked : chosen.includes(o))))
-              }}
-            />
-            {capital(labels[d]) + ' · ' + (current ? 'remplace ' + range(current) : 'à renseigner')}
-          </label>
-        )
-      })}
-      {error && <p role="alert">Choisis au moins un jour.</p>}
-      <FormActions submit="Recopier sur les jours choisis" onCancel={onCancel} />
+      <FormActions submit={'Enregistrer les horaires ' + of(open)} onCancel={onCancel} />
     </form>
   )
 }
@@ -216,53 +175,75 @@ export function ClassHours({ year, classroom, form, busy, onOpen, onChange, onBa
 }) {
   const section = useRef<HTMLElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const origin = useRef<HoursForm>(undefined)
+  // Commande à retrouver après une saisie ou un enregistrement.
+  const origin = useRef<string>(undefined)
+  const [refused, refuse] = useState(false)
   useEffect(() => heading.current?.focus(), [])
-  // La saisie remplace la carte du jour. Rendre ensuite le focus à la commande qui l’a ouverte.
   useEffect(() => {
-    if (form) origin.current = form
+    if (form) origin.current = 'edit-' + form
     else if (origin.current && !busy) {
-      const { copy, day } = origin.current
-      section.current?.querySelector<HTMLElement>('[data-focus="' + (copy ? 'copy-' : 'edit-') + day + '"]')?.focus()
+      section.current?.querySelector<HTMLElement>('[data-focus="' + origin.current + '"]')?.focus()
       origin.current = undefined
     }
   }, [form, busy])
 
-  const { minutes, missing } = weekHours(year, classroom)
-  const days = workdays(year)
-  function actions(day: Weekday, stored?: DayHours): ReactNode {
-    if (form) return null
-    if (!stored)
+  const week = classroom.hours?.week
+  const custom = classroom.hours?.custom ?? {}
+  const days = workdays(classroom)
+  const total = volume(year, classroom)
+  function toggle(day: Weekday) {
+    const last = days.length === 1 && days[0] === day
+    refuse(last)
+    if (last) return
+    origin.current = 'day-' + day
+    onChange(toggleWorkday(classroom, day))
+  }
+  function reset(day: Weekday) {
+    const question = 'Remplacer les horaires du ' + labels[day] + ', ' + range(custom[day]!) + ', par ceux de la semaine, ' + range(week!) + ' ?'
+    if (!confirm(question)) return
+    origin.current = 'edit-' + day
+    onChange(setDay(classroom, day))
+  }
+  const editor = (stored?: DayHours) =>
+    form && (
+      <HoursEditor
+        form={form}
+        stored={stored}
+        kept={weekdays.filter((day) => days.includes(day) && custom[day])}
+        onSave={(hours) => onChange(form === 'week' ? setWeek(classroom, hours) : setDay(classroom, form, hours))}
+        onCancel={() => onOpen()}
+      />
+    )
+  const pencil = (target: HoursForm) => (
+    <IconButton
+      icon="pencil"
+      hint="Modifier"
+      label={'Modifier les horaires ' + of(target)}
+      data-focus={'edit-' + target}
+      onClick={() => onOpen(target)}
+    />
+  )
+  function dayDetails(day: Weekday): ReactNode[] {
+    if (!days.includes(day)) return ['Non travaillé']
+    if (custom[day]) return ['Personnalisé', ...summary(custom[day])]
+    return [week ? 'Horaires de la semaine · ' + duration(available(week)) : 'Horaires à renseigner']
+  }
+  function dayActions(day: Weekday) {
+    if (form || !week || !days.includes(day)) return null
+    if (!custom[day])
       return (
-        <Button
-          variant={day === missing[0] ? 'filled' : 'outline'}
-          data-focus={'edit-' + day}
-          onClick={() => onOpen({ day, copy: false })}
-        >
-          Renseigner
+        <Button variant="subtle" data-focus={'edit-' + day} onClick={() => onOpen(day)}>
+          Personnaliser
           <VisuallyHidden> les horaires du {labels[day]}</VisuallyHidden>
         </Button>
       )
     return (
       <div className="card-actions">
-        <IconButton
-          icon="pencil"
-          hint="Modifier"
-          label={'Modifier les horaires du ' + labels[day]}
-          data-focus={'edit-' + day}
-          onClick={() => onOpen({ day, copy: false })}
-        />
-        {targets(year, day).length > 0 && (
-          <Button
-            variant="subtle"
-            leftSection={<Icon name="copy" />}
-            data-focus={'copy-' + day}
-            onClick={() => onOpen({ day, copy: true })}
-          >
-            Recopier
-            <VisuallyHidden> les horaires du {labels[day]}</VisuallyHidden>
-          </Button>
-        )}
+        {pencil(day)}
+        <Button variant="subtle" leftSection={<Icon name="undo" />} onClick={() => reset(day)}>
+          Reprendre les horaires de la semaine
+          <VisuallyHidden> le {labels[day]}</VisuallyHidden>
+        </Button>
       </div>
     )
   }
@@ -272,52 +253,56 @@ export function ClassHours({ year, classroom, form, busy, onOpen, onChange, onBa
         Horaires · {classroom.name}
       </h4>
       <fieldset className="classes" disabled={busy}>
-        <p>
-          <strong>
-            {missing.length ? 'Total provisoire' : 'Total de la semaine'} · {duration(minutes)}
-          </strong>{' '}
-          hors pauses
-          {missing.length > 0 && (
-            <>
-              <br />
-              Reste à renseigner : {list(missing)}
-            </>
-          )}
-        </p>
+        {week && (
+          <p>
+            <strong>{duration(weekMinutes(classroom))} par semaine</strong>, hors pauses
+            <br />
+            <strong>{duration(total.minutes)} dans l’année</strong>, sur {total.days} jours. Vacances et jours fériés
+            déduits.
+          </p>
+        )}
         <Note>
-          {missing.length === days.length
-            ? 'Commence par le lundi. Tu pourras ensuite le recopier sur les autres journées complètes.'
-            : 'Ces horaires serviront aux prochaines périodes. Les périodes et les grilles déjà enregistrées ne changent pas.'}
+          {week
+            ? 'Ces horaires serviront aux prochaines périodes. Les périodes et les grilles déjà enregistrées ne changent pas.'
+            : 'Règle une seule fois les horaires de la semaine. Tu pourras ensuite personnaliser un jour, comme un mercredi qui finit à midi.'}
         </Note>
+        {form === 'week' ? editor(week) : (
+          <Card icon="clock" title="Horaires de la semaine" details={week ? summary(week) : ['À renseigner']}>
+            {!form && (week ? pencil('week') : (
+              <Button data-focus="edit-week" onClick={() => onOpen('week')}>
+                Renseigner
+                <VisuallyHidden> les horaires de la semaine</VisuallyHidden>
+              </Button>
+            ))}
+          </Card>
+        )}
+        <h5>Jours travaillés</h5>
+        {refused && <p role="alert">Garde au moins un jour travaillé.</p>}
         <ul className="cards" aria-label={'Jours travaillés de ' + classroom.name}>
-          {days.map((day) => {
-            const stored = classroom.hours?.[day]
-            return (
-              <li key={day}>
-                {form?.day !== day ? (
-                  <Card icon="clock" title={capital(labels[day])} details={stored ? summary(stored) : ['À renseigner']}>
-                    {actions(day, stored)}
-                  </Card>
-                ) : form.copy && stored ? (
-                  <CopyForm
-                    year={year}
-                    classroom={classroom}
-                    day={day}
-                    hours={stored}
-                    onSave={(chosen) => onChange(setHours(classroom, chosen, stored))}
-                    onCancel={() => onOpen()}
-                  />
-                ) : (
-                  <DayEditor
-                    day={day}
-                    stored={stored}
-                    onSave={(hours) => onChange(setHours(classroom, [day], hours))}
-                    onCancel={() => onOpen()}
-                  />
-                )}
-              </li>
-            )
-          })}
+          {weekdays.map((day) => (
+            <li key={day}>
+              {form === day ? editor(dayHours(classroom, day)) : (
+                <Card
+                  icon={days.includes(day) ? 'clock' : 'minus'}
+                  title={
+                    <label className="keep">
+                      <input
+                        type="checkbox"
+                        data-focus={'day-' + day}
+                        disabled={Boolean(form)}
+                        checked={days.includes(day)}
+                        onChange={() => toggle(day)}
+                      />
+                      {capital(labels[day])}
+                    </label>
+                  }
+                  details={dayDetails(day)}
+                >
+                  {dayActions(day)}
+                </Card>
+              )}
+            </li>
+          ))}
         </ul>
         {!form && (
           <div className="actions">

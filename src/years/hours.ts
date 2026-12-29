@@ -1,9 +1,11 @@
-import type { Classroom, DayHours, Slot, Weekday, Year } from './model'
+import { addDays, status, weekday } from './calendar'
+import type { Classroom, ClassSchedule, DayHours, Slot, Weekday, Year } from './model'
 
 export const labels: Record<Weekday, string> = {
-  monday: 'lundi', tuesday: 'mardi', wednesday: 'mercredi matin', thursday: 'jeudi', friday: 'vendredi',
+  monday: 'lundi', tuesday: 'mardi', wednesday: 'mercredi', thursday: 'jeudi', friday: 'vendredi',
+  saturday: 'samedi',
 }
-const weekdays = Object.keys(labels) as Weekday[]
+export const weekdays = Object.keys(labels) as Weekday[]
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 export const join = (parts: string[]) => new Intl.ListFormat('fr').format(parts)
 export const list = (days: Weekday[]) => join(days.map((day) => labels[day]))
@@ -17,31 +19,56 @@ const length = ({ start, end }: Slot) => minutes(end) - minutes(start)
 const pauses = ({ recesses, lunch }: DayHours) => (lunch ? [...recesses, lunch] : recesses)
 export const available = (day: DayHours) => pauses(day).reduce((left, pause) => left - length(pause), length(day))
 
-// Le mercredi matin se choisit à la création de l’année, pour toutes ses classes.
-export const workdays = ({ wednesday }: Year) => weekdays.filter((day) => day !== 'wednesday' || wednesday)
-export function weekHours(year: Year, classroom: Classroom) {
-  const days = workdays(year)
-  return {
-    minutes: days.reduce((sum, day) => {
-      const hours = classroom.hours?.[day]
-      return hours ? sum + available(hours) : sum
-    }, 0),
-    missing: days.filter((day) => !classroom.hours?.[day]),
+const usual: Weekday[] = ['monday', 'tuesday', 'thursday', 'friday']
+const schedule = ({ hours }: Classroom): ClassSchedule => hours ?? { days: usual }
+export const workdays = (classroom: Classroom) => schedule(classroom).days
+// Horaires d’un jour travaillé : les siens s’il est personnalisé, sinon ceux de la semaine.
+export function dayHours(classroom: Classroom, day: Weekday) {
+  const { days, week, custom } = schedule(classroom)
+  return days.includes(day) ? (custom?.[day] ?? week) : undefined
+}
+const minutesOf = (hours?: DayHours) => (hours ? available(hours) : 0)
+export const weekMinutes = (classroom: Classroom) =>
+  workdays(classroom).reduce((sum, day) => sum + minutesOf(dayHours(classroom, day)), 0)
+// Croise le calendrier de l’année et les horaires de la classe, bornes incluses.
+export function volume(year: Year, classroom: Classroom, from = year.start, to = year.end) {
+  const total = { days: 0, minutes: 0 }
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    const day = weekdays[weekday(date)]
+    const hours = day && status(year, date).kind === 'day' && dayHours(classroom, day)
+    if (!hours) continue
+    total.days++
+    total.minutes += available(hours)
   }
+  return total
 }
 
-// Les journées complètes ont le même format. Le mercredi matin se saisit à part.
-export const targets = (year: Year, from: Weekday) =>
-  from === 'wednesday' ? [] : workdays(year).filter((day) => day !== from && day !== 'wednesday')
-export function setHours(classroom: Classroom, days: Weekday[], hours: DayHours): Classroom {
-  const sorted = { ...hours, recesses: [...hours.recesses].sort((a, b) => a.start.localeCompare(b.start)) }
-  return { ...classroom, hours: { ...classroom.hours, ...Object.fromEntries(days.map((day) => [day, sorted])) } }
+const sorted = (hours: DayHours) => ({
+  ...hours,
+  recesses: [...hours.recesses].sort((a, b) => a.start.localeCompare(b.start)),
+})
+const change = (classroom: Classroom, next: Partial<ClassSchedule>): Classroom => ({
+  ...classroom,
+  hours: { ...schedule(classroom), ...next },
+})
+export const setWeek = (classroom: Classroom, hours: DayHours) => change(classroom, { week: sorted(hours) })
+// Sans horaires, le jour reprend ceux de la semaine.
+export function setDay(classroom: Classroom, day: Weekday, hours?: DayHours): Classroom {
+  const { custom, ...rest } = schedule(classroom)
+  const { [day]: _, ...others } = custom ?? {}
+  const next = hours ? { ...others, [day]: sorted(hours) } : others
+  return { ...classroom, hours: Object.keys(next).length ? { ...rest, custom: next } : rest }
+}
+export function toggleWorkday(classroom: Classroom, day: Weekday) {
+  const days = workdays(classroom)
+  return change(classroom, { days: weekdays.filter((d) => (d === day ? !days.includes(d) : days.includes(d))) })
 }
 
 // Champ à corriger : la journée, le déjeuner ou la position d’une récréation.
 export type Problem = { field: 'day' | 'lunch' | number; text: string }
-export function dayError(day: Weekday, hours: DayHours): Problem | undefined {
-  const fail = (field: Problem['field'], text: string) => ({ field, text: capital(labels[day]) + ' · ' + text })
+// `name` désigne l’horaire en cause, comme « semaine » ou « mercredi ».
+export function dayError(name: string, hours: DayHours): Problem | undefined {
+  const fail = (field: Problem['field'], text: string) => ({ field, text: capital(name) + ' · ' + text })
   if (!hours.start || !hours.end) return fail('day', 'indique l’heure de début et l’heure de fin.')
   if (length(hours) <= 0)
     return fail('day', 'la fin à ' + clock(hours.end) + ' doit être après le début à ' + clock(hours.start) + '.')
@@ -67,17 +94,25 @@ const validSlot = (slot: unknown) =>
   [(slot as Slot | null)?.start, (slot as Slot | null)?.end].every(
     (time) => typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time),
   )
-export const validHours = (hours: unknown) =>
-  hours === undefined ||
-  (typeof hours === 'object' &&
-    hours !== null &&
-    !Array.isArray(hours) &&
-    Object.entries(hours as Record<string, DayHours>).every(
-      ([day, value]) =>
-        weekdays.includes(day as Weekday) &&
-        validSlot(value) &&
-        Array.isArray(value.recesses) &&
-        value.recesses.every(validSlot) &&
-        (value.lunch === undefined || validSlot(value.lunch)) &&
-        !dayError(day as Weekday, value),
-    ))
+const validDay = (value: DayHours) =>
+  validSlot(value) &&
+  Array.isArray(value.recesses) &&
+  value.recesses.every(validSlot) &&
+  (value.lunch === undefined || validSlot(value.lunch)) &&
+  !dayError('', value)
+const isObject = (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value)
+export function validHours(value: unknown) {
+  if (value === undefined) return true
+  if (!isObject(value)) return false
+  const { days, week, custom } = value as ClassSchedule
+  return (
+    Array.isArray(days) &&
+    days.length > 0 &&
+    new Set(days).size === days.length &&
+    days.every((day) => weekdays.includes(day)) &&
+    (week === undefined || validDay(week)) &&
+    (custom === undefined ||
+      (isObject(custom) &&
+        Object.entries(custom).every(([day, hours]) => weekdays.includes(day as Weekday) && validDay(hours))))
+  )
+}

@@ -5,12 +5,12 @@ import { Icon, IconButton, type IconName } from '../ui/Icon'
 import { Note } from '../ui/Note'
 import { Select } from '../ui/Select'
 import {
-  breakError, longDate, proposeHolidays, short, status, toBreak, toggleDay, toHoliday, type Break,
+  breakError, nationalHolidays, proposeHolidays, publicError, short, toBreak, toHoliday, type Break,
 } from './calendar'
 import { ClassAdvice, ClassEditor, Classes } from './Classes'
 import { ministry, schoolYear } from './ministry'
-import { dates, newClass, type Classroom, type Holiday, type Year } from './model'
-import { ChangedDays, firstMonth, HolidayCard, MonthCalendar } from './YearCalendar'
+import { dates, newClass, type Classroom, type Holiday, type PublicHoliday, type Year } from './model'
+import { firstMonth, HolidayCard, MonthCalendar, PublicCard, publicsOf } from './YearCalendar'
 
 const academies = [
   'Aix-Marseille', 'Amiens', 'Besançon', 'Bordeaux', 'Clermont-Ferrand', 'Corse', 'Créteil', 'Dijon', 'Grenoble',
@@ -43,8 +43,8 @@ export function Steps({ year, at, creating, busy, onGo }: {
   const dated = year.academy && year.start && year.end
   const steps = [
     ['Année', dated ? year.academy + ', du ' + short(year.start) + ' au ' + short(year.end) : 'À remplir'],
-    ['Jours d’école', creating && at < 2 ? 'Ensuite'
-      : year.custom || year.exceptions?.length ? 'Dates personnalisées' : 'Aucune date personnalisée'],
+    ['Jours non travaillés', creating && at < 2 ? 'Ensuite'
+      : year.custom ? 'Dates personnalisées' : 'Aucune date personnalisée'],
     ['Classes', classes.length ? classes.map((c) => c.name).join(', ') : creating && at < 3 ? 'Pour finir' : 'Aucune classe'],
   ]
   return (
@@ -68,10 +68,15 @@ export function Steps({ year, at, creating, busy, onGo }: {
   )
 }
 
-function HolidayForm({ year, value, onSave, onCancel, onRemove }: {
-  year: Year
-  value: Break
-  onSave: (h: Holiday) => void
+// Saisie de vacances ou d’un jour férié : un nom, puis une ou deux dates.
+function DatesForm<T extends { name: string }>({ title, nameLabel, dates: fields, what, value, check, onSave, onCancel, onRemove }: {
+  title: string
+  nameLabel: string
+  dates: [Exclude<keyof T, 'name'> & string, string][]
+  what: string
+  value: T
+  check: (draft: T) => string | undefined
+  onSave: (draft: T) => void
   onCancel: () => void
   onRemove?: () => void
 }) {
@@ -79,57 +84,53 @@ function HolidayForm({ year, value, onSave, onCancel, onRemove }: {
   const [error, report] = useState<string>()
   const field = useRef<HTMLInputElement>(null)
   useEffect(() => field.current?.focus(), [])
-  function change(next: Partial<Break>) {
-    set({ ...draft, ...next })
+  function change(key: string, text: string) {
+    set({ ...draft, [key]: text })
     report(undefined)
   }
   return (
     <form
       noValidate
       className="classes card-form"
-      aria-label={value.name || 'Nouvelles vacances'}
+      aria-label={value.name || title}
       onSubmit={(e) => {
         e.preventDefault()
-        const problem = breakError(year, draft)
+        const problem = check(draft)
         report(problem)
         if (problem) field.current?.focus()
-        else onSave(toHoliday(draft))
+        else onSave({ ...draft, name: draft.name.trim() })
       }}
     >
       <TextInput
         ref={field}
         required
-        label="Nom des vacances"
+        label={nameLabel}
         value={draft.name}
         error={error}
-        onChange={(e) => change({ name: e.target.value })}
+        onChange={(e) => change('name', e.target.value)}
       />
       <div className="pair">
-        <TextInput
-          required
-          type="date"
-          label="Premier jour sans classe"
-          value={draft.start}
-          onChange={(e) => change({ start: e.target.value })}
-        />
-        <TextInput
-          required
-          type="date"
-          label="Reprise le"
-          value={draft.back}
-          onChange={(e) => change({ back: e.target.value })}
-        />
+        {fields.map(([key, label]) => (
+          <TextInput
+            key={key}
+            required
+            type="date"
+            label={label}
+            value={String(draft[key])}
+            onChange={(e) => change(key, e.target.value)}
+          />
+        ))}
       </div>
       <div className="actions">
         <Button type="submit" leftSection={<Icon name="check" />}>
-          Valider ces vacances
+          Valider {what}
         </Button>
         <Button type="button" variant="subtle" onClick={onCancel}>
           Annuler
         </Button>
         {onRemove && (
           <Button type="button" variant="subtle" leftSection={<Icon name="trash" />} onClick={onRemove}>
-            Retirer ces vacances
+            Retirer {what}
           </Button>
         )}
       </div>
@@ -138,6 +139,9 @@ function HolidayForm({ year, value, onSave, onCancel, onRemove }: {
 }
 
 type Proposal = Pick<Year, 'start' | 'end'> & { holidays: Holiday[] }
+// Saisie ouverte. -1 pour un ajout. `from` désigne la commande qui retrouve le focus.
+type Editing = { from: string; index: number } & ({ kind: 'holiday'; value: Break } | { kind: 'public'; value: PublicHoliday })
+const byDate = <T,>(list: T[], key: (item: T) => string) => [...list].sort((a, b) => key(a).localeCompare(key(b)))
 const settings = ({ start, end, holidays = [] }: Partial<Year>) => JSON.stringify([start, end, holidays])
 
 export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }: {
@@ -154,10 +158,7 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
   const [wrong, point] = useState<{ field: string; text: string }>()
   const [official, keep] = useState<Proposal>({ start: '', end: '', holidays: [] })
   const [month, show] = useState(() => (year.start && year.end ? year.start.slice(0, 7) : ''))
-  // Résultat du dernier jour changé, annoncé aux lecteurs d’écran.
-  const [told, tell] = useState('')
-  // Vacances ouvertes en saisie. -1 pour un ajout.
-  const [editing, edit] = useState<number>()
+  const [editing, edit] = useState<Editing>()
   const [classDraft, draftClass] = useState<Classroom>()
   const root = useRef<HTMLDivElement>(null)
   const target = useRef<string | undefined>('title')
@@ -169,19 +170,21 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
     target.current = undefined
   })
   const holidays = draft.holidays ?? []
-  const exceptions = draft.exceptions ?? []
+  const publics = publicsOf(draft)
+  const national = nationalHolidays(draft)
   const number = Number(draft.name.slice(0, 4))
-  // Vacances ou jours différents de ceux du ministère. Le repère s’enregistre avec l’année.
-  const custom = exceptions.length > 0 || JSON.stringify(holidays) !== JSON.stringify(official.holidays)
+  const ownPublics = JSON.stringify(publics) !== JSON.stringify(national)
+  const ownHolidays = JSON.stringify(holidays) !== JSON.stringify(official.holidays)
+  // Dates différentes des dates officielles. Le repère s’enregistre avec l’année.
+  const custom = ownHolidays || ownPublics
   const change = (next: Partial<Year>) => set((d) => ({ ...d, ...next }))
 
   async function suggest(academy: string, first: number) {
-    const corrected = settings(draft) !== settings(official) || (first !== number && exceptions.length > 0)
-    if (corrected && !confirm('Remplacer les dates et les vacances que tu as corrigées ?')) return
+    const corrected = settings(draft) !== settings(official) || ownPublics
+    if (corrected && !confirm('Remplacer les dates, les vacances et les jours fériés que tu as corrigés ?')) return
     const turn = ++request.current
     const found: Proposal = { start: '', end: '', holidays: [] }
-    // Les jours changés appartiennent à une année précise.
-    const base = { academy, name: schoolYear(first), exceptions: first === number ? exceptions : [] }
+    const base = { academy, name: schoolYear(first), publicHolidays: undefined }
     change({ ...base, ...found })
     keep(found)
     point(undefined)
@@ -221,44 +224,85 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
       if (draft.start >= draft.end) return refuse('end', 'Le dernier jour doit être après la rentrée.')
     }
     if (to === step) return
-    if (editing !== undefined || classDraft) return refuse('pending', 'Valide ou annule d’abord la saisie ouverte.')
+    if (editing || classDraft) return refuse('pending', 'Valide ou annule d’abord la saisie ouverte.')
     if (to === 2) show(month >= draft.start.slice(0, 7) && month <= draft.end.slice(0, 7) ? month : firstMonth(draft, draft.start))
     if (to === 3 && !draft.classes.length) draftClass(newClass(draft))
-    tell('')
     report('')
     target.current = 'title'
     go(to)
   }
-  function closeHoliday(next: Holiday[], focus: string) {
+  const inYear = (day: string) => day >= draft.start && day <= draft.end
+  function open(next: Editing) {
+    const day = next.kind === 'holiday' ? next.value.start : next.value.date
+    if (day && inYear(day)) show(day.slice(0, 7))
+    edit(next)
+  }
+  function close(next: Partial<Year>, focus: string) {
     target.current = focus
-    change({ holidays: next })
+    change(next)
     edit(undefined)
     point(undefined)
   }
-  function saveHoliday(index: number, h: Holiday) {
-    const next = [...holidays.filter((_, i) => i !== index), h].sort((a, b) => a.start.localeCompare(b.start))
-    closeHoliday(next, 'holiday-' + next.indexOf(h))
+  // Sans valeur, retire l’élément.
+  function saveHoliday(index: number, value?: Holiday) {
+    const others = holidays.filter((_, i) => i !== index)
+    if (!value) return close({ holidays: others }, 'add-holiday')
+    const next = byDate([...others, value], (h) => h.start)
+    close({ holidays: next }, 'holiday-' + next.indexOf(value))
   }
-  const form = (index: number, value: Break) => (
-    <HolidayForm
-      year={draft}
-      value={value}
-      onSave={(h) => saveHoliday(index, h)}
-      onCancel={() => closeHoliday(holidays, index < 0 ? 'add' : 'holiday-' + index)}
-      onRemove={index < 0 ? undefined : () => closeHoliday(holidays.filter((_, i) => i !== index), 'add')}
-    />
-  )
-  function openHoliday(index: number) {
-    const h = holidays[index]
-    if (h && h.start >= draft.start && h.start <= draft.end) show(h.start.slice(0, 7))
-    tell('')
-    edit(index)
+  function savePublic(index: number, value?: PublicHoliday) {
+    const others = publics.filter((_, i) => i !== index)
+    if (!value) return close({ publicHolidays: others }, 'add-public')
+    const next = byDate([...others, value], (h) => h.date)
+    close({ publicHolidays: next }, 'public-' + next.indexOf(value))
   }
-  function toggle(day: string) {
-    const next = toggleDay(draft, day)
-    change({ exceptions: next.exceptions })
-    const changed = next.exceptions?.find((e) => e.date === day)
-    tell(longDate(day) + ' : ' + (changed ? (changed.open ? 'ouvert' : 'fermé') : 'rétabli, ' + status(next, day).reason) + '.')
+  function restore() {
+    // Sans réponse du ministère, il n’y a pas de vacances officielles à reprendre.
+    const known = official.holidays.length > 0
+    const question = known
+      ? 'Remplacer toutes les vacances et tous les jours fériés par les dates officielles ?'
+      : 'Remplacer tous les jours fériés par ceux du calendrier national ? Tes vacances ne changent pas.'
+    if (confirm(question)) close({ publicHolidays: undefined, ...(known && { holidays: official.holidays }) }, 'add-holiday')
+  }
+  function form() {
+    if (!editing) return null
+    const { from, index } = editing
+    const common = { onCancel: () => close({}, from) }
+    return editing.kind === 'holiday' ? (
+      <DatesForm
+        {...common}
+        title="Nouvelles vacances"
+        nameLabel="Nom des vacances"
+        what="ces vacances"
+        dates={[['start', 'Premier jour sans classe'], ['back', 'Reprise le']]}
+        value={editing.value}
+        check={(b) => breakError(draft, b, holidays.filter((_, i) => i !== index))}
+        onSave={(b) => saveHoliday(index, toHoliday(b))}
+        onRemove={index < 0 ? undefined : () => saveHoliday(index)}
+      />
+    ) : (
+      <DatesForm
+        {...common}
+        title="Nouveau jour férié"
+        nameLabel="Nom du jour férié"
+        what="ce jour férié"
+        dates={[['date', 'Date']]}
+        value={editing.value}
+        check={(h) => publicError(draft, h, publics[index])}
+        onSave={(h) => savePublic(index, h)}
+        onRemove={index < 0 ? undefined : () => savePublic(index)}
+      />
+    )
+  }
+  const opened = (kind: Editing['kind'], index: number) => editing?.kind === kind && editing.index === index
+  const pencil = (name: string, next: Omit<Editing, 'from'> & Pick<Editing, 'kind'>) => {
+    const from = next.kind + '-' + next.index
+    return (
+      !editing && (
+        <IconButton icon="pencil" label={'Modifier ' + name} hint="Modifier" data-focus={from}
+          onClick={() => open({ ...next, from } as Editing)} />
+      )
+    )
   }
   const title = (text: string) => (
     <h4 data-focus="title" tabIndex={-1}>
@@ -348,83 +392,87 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
         )}
         {step === 2 && (
           <>
-            {title('Quels jours y a-t-il école ?')}
+            {title('Quels jours ne sont pas travaillés ?')}
             <p>
-              Ces jours sont communs à toutes les classes de l’année. L’emploi du temps se construit ailleurs.
+              Ajoute les jours qui manquent aux dates officielles, par exemple une particularité régionale. Ils valent
+              pour toutes les classes. Tu choisiras ensuite les jours et les horaires de chaque classe.
             </p>
-            <label className="keep card">
-              <input
-                type="checkbox"
-                checked={Boolean(draft.wednesday)}
-                onChange={(e) => change({ wednesday: e.target.checked })}
-              />
-              Il y a école le mercredi matin
-            </label>
             <div className="columns">
-              <section aria-label="Vacances">
-                <h4>Vacances</h4>
-                {!holidays.length && editing === undefined && <p>Aucunes vacances pour l’instant.</p>}
-                <ul className="cards">
-                  {holidays.map((h, i) => (
-                    <li key={h.start + h.end + i}>
-                      {editing === i ? (
-                        form(i, toBreak(draft, h))
-                      ) : (
-                        <HolidayCard year={draft} holiday={h}>
-                          {editing === undefined && (
-                            <IconButton
-                              icon="pencil"
-                              label={'Modifier ' + h.name}
-                              hint="Modifier"
-                              data-focus={'holiday-' + i}
-                              onClick={() => openHoliday(i)}
-                            />
-                          )}
-                        </HolidayCard>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {editing === -1 && form(-1, { name: '', start: '', back: '' })}
-                <div className="actions">
-                {editing === undefined && (
-                  <Button variant="outline" leftSection={<Icon name="plus" />} data-focus="add" onClick={() => openHoliday(-1)}>
-                    Ajouter des vacances
-                  </Button>
-                )}
-                {editing === undefined && official.holidays.length > 0 &&
-                  JSON.stringify(holidays) !== JSON.stringify(official.holidays) && (
-                    <Button
-                      variant="subtle"
-                      leftSection={<Icon name="refresh" />}
-                      onClick={() => {
-                        if (confirm('Remplacer toutes les vacances par celles du ministère ?'))
-                          closeHoliday(official.holidays, 'add')
-                      }}
-                    >
-                      Reprendre les vacances officielles
-                    </Button>
+              <div>
+                <section aria-label="Vacances">
+                  <h4>Vacances</h4>
+                  {!holidays.length && !editing && <p>Aucunes vacances pour l’instant.</p>}
+                  <ul className="cards">
+                    {holidays.map((h, i) => (
+                      <li key={h.start + h.end + i}>
+                        {opened('holiday', i) ? form() : (
+                          <HolidayCard year={draft} holiday={h}>
+                            {pencil(h.name, { kind: 'holiday', index: i, value: toBreak(draft, h) })}
+                          </HolidayCard>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {opened('holiday', -1) && form()}
+                  {!editing && (
+                    <div className="actions">
+                      <Button
+                        variant="outline"
+                        leftSection={<Icon name="plus" />}
+                        data-focus="add-holiday"
+                        onClick={() => open({ kind: 'holiday', index: -1, value: { name: '', start: '', back: '' }, from: 'add-holiday' })}
+                      >
+                        Ajouter des vacances
+                      </Button>
+                    </div>
                   )}
-                </div>
-              </section>
+                </section>
+                <section aria-label="Jours fériés">
+                  <h4>Jours fériés</h4>
+                  {!publics.length && !editing && <p>Aucun jour férié.</p>}
+                  <ul className="cards">
+                    {publics.map((h, i) => (
+                      <li key={h.date}>
+                        {opened('public', i) ? form() : (
+                          <PublicCard holiday={h}>{pencil(h.name, { kind: 'public', index: i, value: h })}</PublicCard>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {opened('public', -1) && form()}
+                  {!editing && (
+                    <div className="actions">
+                      <Button
+                        variant="outline"
+                        leftSection={<Icon name="plus" />}
+                        data-focus="add-public"
+                        onClick={() => open({ kind: 'public', index: -1, value: { name: '', date: '' }, from: 'add-public' })}
+                      >
+                        Ajouter un jour férié
+                      </Button>
+                      {(ownPublics || (ownHolidays && official.holidays.length > 0)) && (
+                        <Button variant="subtle" leftSection={<Icon name="refresh" />} onClick={restore}>
+                          Rétablir les dates officielles
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </section>
+              </div>
               <section aria-label="Calendrier du mois">
-                <Note>Clique sur un jour pour le fermer ou l’ouvrir. Un second clic le rétablit.</Note>
+                <Note>
+                  {editing
+                    ? 'Valide ou annule la saisie ouverte pour choisir d’autres jours.'
+                    : 'Clique sur un jour pour ajouter un jour férié. Fais glisser la souris sur plusieurs jours pour ajouter des vacances.'}
+                </Note>
                 <MonthCalendar
                   year={draft}
                   month={month}
-                  onToggle={toggle}
-                  onMonth={(m) => {
-                    show(m)
-                    tell('')
-                  }}
-                />
-                <p role="status">{told}</p>
-                <ChangedDays
-                  year={draft}
-                  onRestore={(day) => {
-                    target.current = 'title'
-                    toggle(day)
-                  }}
+                  onMonth={show}
+                  onDay={editing ? undefined : (date) =>
+                    open({ kind: 'public', index: -1, value: { name: '', date }, from: 'day-' + date })}
+                  onRange={editing ? undefined : (start, end) =>
+                    open({ kind: 'holiday', index: -1, value: toBreak(draft, { name: '', start, end }), from: 'add-holiday' })}
                 />
               </section>
             </div>
@@ -454,18 +502,18 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
           <Classes year={draft} creating hidden={Boolean(classDraft)} busy={busy} onEdit={draftClass} onChange={set} />
         </>
       )}
-      {editing === undefined && !classDraft && (
+      {!editing && !classDraft && (
         <fieldset className="classes setup-end" disabled={busy}>
           {step === 3 && (
-            <Note>Vérifie bien. Une fois créée, l’année et ses jours d’école ne se modifient plus. Tes classes, si.</Note>
+            <Note>Vérifie bien. Une fois créée, l’année et ses jours non travaillés ne se modifient plus. Tes classes, si.</Note>
           )}
           <div className="actions">
           <Button
             leftSection={step === 3 ? <Icon name="check" /> : undefined}
             rightSection={step < 3 ? <Icon name="right" /> : undefined}
-            onClick={() => (step === 3 ? onCreate({ ...draft, custom }) : move(step + 1))}
+            onClick={() => (step === 3 ? onCreate({ ...draft, publicHolidays: publics, custom }) : move(step + 1))}
           >
-            {['Continuer vers les jours d’école', 'Continuer vers les classes', 'Créer l’année'][step - 1]}
+            {['Continuer vers les jours non travaillés', 'Continuer vers les classes', 'Créer l’année'][step - 1]}
           </Button>
           {step > 1 && (
             <Button variant="outline" leftSection={<Icon name="left" />} onClick={() => move(step - 1)}>

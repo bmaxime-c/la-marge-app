@@ -187,7 +187,7 @@ for (const discard of [false, true]) {
     await page.getByLabel('Académie').selectOption({ label: 'Lyon' })
     await page.getByLabel(/^Rentrée des élèves/).fill('2026-09-01')
     await page.getByLabel(/^Dernier jour de classe/).fill('2027-07-02')
-    await click('Continuer vers les jours d’école')
+    await click('Continuer vers les jours non travaillés')
     await click('Continuer vers les classes')
     await page.getByLabel(/^Nom de la classe/).fill('Essai local')
     await click('Créer la classe')

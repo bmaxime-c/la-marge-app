@@ -1,5 +1,5 @@
 import { assert, expect, test } from 'vitest'
-import { decode, putClass, removable, retireClass, type Classroom, type DayHours, type Year } from './model'
+import { decode, putClass, removable, retireClass, type Classroom, type DayHours, type Weekday, type Year } from './model'
 // Le rejeu TDD charge également cette suite sur main, avant la création du module.
 const modules = import.meta.glob<typeof import('./hours')>('./hours.ts', { eager: true })
 function module() {
@@ -15,50 +15,65 @@ const full: DayHours = {
 const morning: DayHours = { start: '08:30', end: '11:45', recesses: [{ start: '10:00', end: '10:15' }] }
 const cp = (change: Partial<Classroom> = {}): Classroom =>
   ({ id: 1, name: 'CP A', archived: false, grid: ['lecture'], ...change })
-const week = { monday: full, tuesday: full, thursday: full, friday: full }
+const four: Weekday[] = ['monday', 'tuesday', 'thursday', 'friday']
+const five: Weekday[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+const week = { days: four, week: full }
 const year = (classes: Classroom[], change: Partial<Year> = {}): Year => ({
   id: 1, name: '2026-2027', academy: 'Lyon', start: '2026-09-01', end: '2027-07-02', archived: false,
   periods: [{ start: '2026-09-01', end: '2026-10-16' }], classes, activeClass: 1, ...change,
 })
-const four = year([])
-const five = year([], { wednesday: true })
 const file = (years: unknown) => JSON.stringify({ version: 1, owner: 'fictif', years })
 
-test('calculer 5 h 30 hors pauses et nommer les jours manquants après le lundi seul', () => {
-  const { available, weekHours } = module()
+test('régler une seule fois la semaine, du lundi au vendredi sans mercredi', () => {
+  const { available, setWeek, weekMinutes, workdays } = module()
+  assert.isFunction(setWeek)
   expect(available(full)).toBe(330)
-  expect(weekHours(four, cp({ hours: { monday: full } }))).toEqual({
-    minutes: 330, missing: ['tuesday', 'thursday', 'friday'],
-  })
-  expect(weekHours(four, cp())).toEqual({ minutes: 0, missing: ['monday', 'tuesday', 'thursday', 'friday'] })
+  expect(workdays(cp())).toEqual(four)
+  expect(weekMinutes(cp())).toBe(0)
+  const set = setWeek(cp(), full)
+  expect(set.hours).toEqual(week)
+  expect(weekMinutes(set)).toBe(1320)
 })
 
-test('recopier le lundi sur les journées complètes seulement et obtenir 22 h', () => {
-  const { setHours, targets, weekHours } = module()
-  const start = cp({ hours: { monday: full, wednesday: morning } })
-  expect(targets(five, 'monday')).toEqual(['tuesday', 'thursday', 'friday'])
-  expect(targets(five, 'thursday')).toEqual(['monday', 'tuesday', 'friday'])
-  expect(targets(five, 'wednesday')).toEqual([])
-  const copied = setHours(start, targets(five, 'monday'), full)
-  expect(copied.hours).toEqual({ ...week, wednesday: morning })
-  expect(start.hours).toEqual({ monday: full, wednesday: morning })
-  expect(weekHours(four, copied)).toEqual({ minutes: 1320, missing: [] })
+test('cocher le mercredi, le personnaliser puis reprendre les horaires de la semaine', () => {
+  const { dayHours, setDay, setWeek, toggleWorkday, weekMinutes } = module()
+  assert.isFunction(toggleWorkday)
+  const checked = toggleWorkday(cp({ hours: week }), 'wednesday')
+  expect(checked.hours).toEqual({ days: five, week: full })
+  expect(weekMinutes(checked)).toBe(1650)
+  const custom = setDay(checked, 'wednesday', morning)
+  expect(dayHours(custom, 'wednesday')).toEqual(morning)
+  expect(weekMinutes(custom)).toBe(1500)
+  // La semaine change, le jour personnalisé reste.
+  const shorter = setWeek(custom, { ...full, end: '16:00' })
+  expect(dayHours(shorter, 'monday')?.end).toBe('16:00')
+  expect(dayHours(shorter, 'wednesday')).toEqual(morning)
+  expect(setDay(custom, 'wednesday')).toEqual(checked)
+  // Un jour décoché garde ses horaires pour plus tard.
+  const off = toggleWorkday(custom, 'wednesday')
+  expect(dayHours(off, 'wednesday')).toBeUndefined()
+  expect(weekMinutes(off)).toBe(1320)
+  expect(toggleWorkday(off, 'wednesday')).toEqual(custom)
+  expect(toggleWorkday(cp(), 'saturday').hours).toEqual({ days: [...four, 'saturday'] })
 })
 
-test('lire le mercredi matin sur l’année, commun à toutes ses classes', () => {
-  const { available, weekHours, workdays } = module()
-  expect(workdays(four)).toEqual(['monday', 'tuesday', 'thursday', 'friday'])
-  expect(workdays(five)).toEqual(['monday', 'tuesday', 'wednesday', 'thursday', 'friday'])
-  expect(weekHours(five, cp({ hours: week }))).toEqual({ minutes: 1320, missing: ['wednesday'] })
-  expect(available(morning)).toBe(180)
-  const complete = cp({ hours: { ...week, wednesday: morning } })
-  expect(weekHours(five, complete)).toEqual({ minutes: 1500, missing: [] })
-  expect(weekHours(four, complete)).toEqual({ minutes: 1320, missing: [] })
+test('compter les jours et les heures de l’année sans vacances, fériés ni jours décochés', () => {
+  const { volume } = module()
+  assert.isFunction(volume)
+  const mine = cp({ hours: { days: five, week: full, custom: { wednesday: morning } } })
+  const y = year([mine])
+  expect(volume(y, mine, '2026-11-16', '2026-11-22')).toEqual({ days: 5, minutes: 1500 })
+  // Le mercredi 11 novembre est férié.
+  expect(volume(y, mine, '2026-11-09', '2026-11-15')).toEqual({ days: 4, minutes: 1320 })
+  const short = { ...y, start: '2026-10-12', end: '2026-11-13', holidays: [{ name: 'Toussaint', start: '2026-10-17', end: '2026-11-01' }] }
+  expect(volume(short, mine)).toEqual({ days: 14, minutes: 1500 + 1500 + 1320 })
+  expect(volume({ ...short, publicHolidays: [] }, mine)).toEqual({ days: 15, minutes: 4500 })
+  expect(volume(short, cp())).toEqual({ days: 0, minutes: 0 })
 })
 
 test('refuser les heures incohérentes en nommant le jour et les heures', () => {
   const { dayError } = module()
-  const check = (change: Partial<DayHours>) => dayError('monday', { ...full, ...change })
+  const check = (change: Partial<DayHours>) => dayError('lundi', { ...full, ...change })
   const cases: [Partial<DayHours>, string | number, string[]][] = [
     [{ start: '' }, 'day', ['Lundi']],
     [{ end: '08:30' }, 'day', ['Lundi', '8 h 30']],
@@ -84,38 +99,45 @@ test('refuser les heures incohérentes en nommant le jour et les heures', () => 
 })
 
 test('ranger les récréations par heure à l’enregistrement', () => {
-  const { setHours } = module()
+  const { setDay, setWeek } = module()
+  assert.isFunction(setWeek)
   const [first, second] = full.recesses
-  expect(setHours(cp(), ['monday'], { ...full, recesses: [second!, first!] }).hours).toEqual({ monday: full })
+  const mixed = { ...full, recesses: [second!, first!] }
+  expect(setWeek(cp(), mixed).hours?.week).toEqual(full)
+  expect(setDay(cp(), 'monday', mixed).hours?.custom).toEqual({ monday: full })
 })
 
 test('avancer la récréation de CP A sans toucher CP B, les périodes ni les grilles', () => {
-  const { setHours } = module()
+  const { setWeek } = module()
+  assert.isFunction(setWeek)
   const b = cp({ id: 2, name: 'CP B', hours: week })
   const before = year([cp({ hours: week }), b])
   const copy = structuredClone(before)
   const earlier = { ...full, recesses: [{ start: '09:50', end: '10:05' }, full.recesses[1]!] }
-  const after = putClass(before, setHours(before.classes[0]!, ['monday'], earlier))
-  expect(after).toEqual({ ...copy, classes: [cp({ hours: { ...week, monday: earlier } }), b] })
+  const after = putClass(before, setWeek(before.classes[0]!, earlier))
+  expect(after).toEqual({ ...copy, classes: [cp({ hours: { days: four, week: earlier } }), b] })
   expect(before).toEqual(copy)
 })
 
 test('relire les horaires et les fichiers antérieurs, refuser un horaire invalide', () => {
-  const saved = year([cp({ hours: { monday: full, wednesday: morning } })])
+  const saved = year([cp({ hours: { days: five, week: full, custom: { wednesday: morning } } })])
   expect(decode(file([saved]), 'fictif')).toEqual([saved])
   const old = year([cp()])
   expect(decode(file([old]), 'fictif')).toEqual([old])
   for (const hours of [
-    null, [], 'lundi', { sunday: full }, { monday: null }, { monday: { ...full, recesses: undefined } },
-    { monday: { ...full, start: '8h30' } }, { monday: { ...full, end: '24:30' } }, { monday: { ...full, end: '08:00' } },
-    { monday: { ...full, recesses: [null] } }, { monday: { ...full, lunch: null } },
-    { monday: { ...full, recesses: [{ start: '12:00', end: '12:15' }] } },
+    null, [], 'lundi', {}, { days: [] }, { days: ['sunday'] }, { days: ['monday', 'monday'] }, { days: four, week: null },
+    { days: four, week: { ...full, recesses: undefined } }, { days: four, week: { ...full, start: '8h30' } },
+    { days: four, week: { ...full, end: '24:30' } }, { days: four, week: { ...full, end: '08:00' } },
+    { days: four, week: { ...full, recesses: [null] } }, { days: four, week: { ...full, lunch: null } },
+    { days: four, week: { ...full, recesses: [{ start: '12:00', end: '12:15' }] } },
+    { days: four, week: full, custom: null }, { days: four, week: full, custom: { sunday: full } },
+    { days: four, week: full, custom: { monday: { ...full, end: '08:00' } } },
   ])
     expect(() => decode(file([{ ...old, classes: [{ ...cp(), hours }] }]), 'fictif'), JSON.stringify(hours)).toThrow()
 })
 
 test('supprimer une classe qui n’a que des horaires, archiver celle qui a une grille', () => {
-  const hours = { monday: full }
+  const hours = week
   const only = year([cp({ grid: [], hours })])
   expect(retireClass(only, 1).classes).toEqual([])
   expect(removable(retireClass({ ...only, periods: [] }, 1))).toBe(true)

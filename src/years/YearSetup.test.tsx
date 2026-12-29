@@ -9,8 +9,8 @@ const calendars = import.meta.glob<typeof import('./calendar')>('./calendar.ts',
 const year: Year = {
   id: 1, name: '2026-2027', academy: 'Lyon', start: '2000-09-01', end: '2099-07-02', archived: false, periods: [],
   classes: [{ id: 1, name: 'CP A', archived: false, grid: [] }],
-  activeClass: 1, wednesday: true,
-  exceptions: [{ date: '2026-11-03', open: false }, { date: '2026-11-07', open: true }],
+  activeClass: 1, custom: true,
+  publicHolidays: [{ date: '2026-11-11', name: 'Armistice de 1918' }, { date: '2027-03-26', name: 'Vendredi saint' }],
   holidays: [{ name: 'Vacances de la Toussaint', start: '2026-10-17', end: '2026-11-01' }],
 }
 const nothing = () => {}
@@ -34,8 +34,8 @@ const page = (years: Year[], tab?: number) => render(
 
 test('créer une année en trois étapes toujours visibles, sans régler les vacances à la première', () => {
   const html = setup(1)
-  expect(html).toMatch(/aria-current="step"[\s\S]*Année[\s\S]*Jours d’école[\s\S]*Classes/)
-  for (const text of ['Corse', 'Académie', 'Rentrée des élèves', 'Dernier jour de classe', 'Continuer vers les jours d’école'])
+  expect(html).toMatch(/aria-current="step"[\s\S]*Année[\s\S]*Jours non travaillés[\s\S]*Classes/)
+  for (const text of ['Corse', 'Académie', 'Rentrée des élèves', 'Dernier jour de classe', 'Continuer vers les jours non travaillés'])
     expect(html).toContain(text)
   expect(html).not.toContain('Guadeloupe')
   expect(html).not.toContain('Vacances de la Toussaint')
@@ -56,16 +56,35 @@ test('employer la liste déroulante partagée pour l’année et l’académie',
   expect(setup(1).match(/<label class="select">/g)).toHaveLength(2)
 })
 
-test('régler vacances, mercredi et jours particuliers sur la seule étape Jours d’école', () => {
+test('régler vacances et jours fériés sur la seule étape Jours non travaillés, sans mercredi ni matinée', () => {
   const html = setup(2, { classes: [], activeClass: undefined })
   for (const text of [
-    'communs à toutes les classes', 'Il y a école le mercredi matin', 'Modifier Vacances de la Toussaint',
-    'Reprise le lundi 2 novembre 2026', 'Ajouter des vacances', 'septembre 2026', 'Mois suivant',
-    'Rétablir le mardi 3 novembre 2026', 'Rétablir le samedi 7 novembre 2026', 'Continuer vers les classes',
+    'toutes les classes', 'Modifier Vacances de la Toussaint', 'Reprise le lundi 2 novembre 2026', 'Ajouter des vacances',
+    'Modifier Armistice de 1918', 'mercredi 11 novembre 2026', 'Modifier Vendredi saint', 'Ajouter un jour férié',
+    'Rétablir les dates officielles', 'septembre 2026', 'Mois suivant', 'Continuer vers les classes',
   ]) expect(html).toContain(text)
-  expect(html).toMatch(/type="checkbox"[^>]*checked/)
-  expect(html).toMatch(/<button[^>]*><span[^>]*>Fermer le mardi 1 septembre 2026, Jour de classe</)
+  expect(html).not.toContain('type="checkbox"')
+  expect(html).not.toMatch(/matin|Fermer le|Ouvrir le/)
   expect(html).not.toContain('Créer une classe')
+  const legend = html.split('aria-label="Légende"')[1]!.split('</ul>')[0]!
+  expect(Array.from(legend.matchAll(/<\/span>([^<]+)<\/li>/g), (part) => part[1])).toEqual(['Vacances', 'Jour férié', 'Dimanche'])
+})
+
+test('proposer les jours fériés nationaux au départ, sans rien à rétablir', () => {
+  const html = setup(2, { publicHolidays: undefined, holidays: [] })
+  for (const name of ['Armistice de 1918', 'Lundi de Pâques', 'Ascension']) expect(html).toContain('Modifier ' + name)
+  expect(html).not.toContain('Rétablir les dates officielles')
+})
+
+test('n’agir que sur les jours travaillés du calendrier', () => {
+  const html = setup(2, { publicHolidays: [{ date: '2026-09-16', name: 'Pont' }], holidays: [{ name: 'Repos', start: '2026-09-21', end: '2026-09-22' }] })
+  const cell = (day: string) => html.split('data-day="' + day + '"')[1]!.split('</td>')[0]!
+  for (const day of ['2026-09-02', '2026-09-05'])
+    expect(cell(day)).toMatch(/<button[\s\S]*Ajouter un jour férié le /)
+  for (const [day, reason] of [['2026-09-13', 'Dimanche'], ['2026-09-16', 'Pont'], ['2026-09-21', 'Repos']] as const) {
+    expect(cell(day)).not.toContain('<button')
+    expect(cell(day)).toContain(reason)
+  }
 })
 
 test('conseiller deux classes pour un double niveau et annoncer que l’année sera figée', () => {
@@ -77,18 +96,18 @@ test('conseiller deux classes pour un double niveau et annoncer que l’année s
   expect(html).not.toContain('une seule classe')
 })
 
-test('après création, consulter l’année et ses jours d’école sans pouvoir les modifier', () => {
+test('après création, consulter l’année et ses jours non travaillés sans pouvoir les modifier', () => {
   const other = { ...year, id: 2, name: '2027-2028', start: '2099-09-01', end: '2100-07-02' }
   for (const tab of [1, 2, 3]) {
     const html = page([year, other], tab)
     expect(html.match(/aria-current="true"/g) ?? []).toHaveLength(1)
-    expect(html).toContain('Jours d’école')
-    for (const text of ['Modifier l’année', 'Modifier Vacances', 'Ajouter des vacances', 'type="checkbox"', 'type="date"', 'Rétablir'])
+    expect(html).toContain('Jours non travaillés')
+    for (const text of ['Modifier l’année', 'Modifier Vacances', 'Ajouter', 'type="checkbox"', 'type="date"', 'Rétablir'])
       expect(html).not.toContain(text)
     expect(html.split('Autres années').at(-1)).toContain('Activer le n° 2')
   }
   const days = page([year], 2)
-  for (const text of ['mercredi matin', 'Reprise le lundi 2 novembre 2026', 'mardi 3 novembre 2026', 'fermé', 'samedi 7 novembre 2026', 'ouvert'])
+  for (const text of ['Reprise le lundi 2 novembre 2026', 'Armistice de 1918', 'Vendredi saint', 'vendredi 26 mars 2027'])
     expect(days).toContain(text)
 })
 
@@ -118,34 +137,9 @@ test('refuser une reprise avant le premier jour et garder un pont d’un seul jo
 })
 
 test('écrire un pont d’un seul jour avec une seule date', () => {
-  const html = page([{ ...year, holidays: [{ name: 'Pont', start: '2027-05-07', end: '2027-05-07' }] }], 2)
+  const html = page([{ ...year, publicHolidays: undefined, holidays: [{ name: 'Pont', start: '2027-05-07', end: '2027-05-07' }] }], 2)
   expect(html).toMatch(/Le 7 mai 2027[\s\S]*Reprise le lundi 10 mai 2027/)
   expect(html).not.toContain('au 7 mai')
-})
-
-test('fermer ou ouvrir un jour d’un seul geste, puis le rétablir', () => {
-  const calendar = calendars['./calendar.ts']
-  assert.isDefined(calendar)
-  const { toggleDay } = calendar
-  assert.isFunction(toggleDay)
-  const start = { ...year, wednesday: true, exceptions: [] }
-  const closed = toggleDay(start, '2026-11-03')
-  expect(closed.exceptions).toEqual([{ date: '2026-11-03', open: false }])
-  expect(toggleDay(closed, '2026-11-03').exceptions).toEqual([])
-  expect(toggleDay(start, '2026-11-04').exceptions).toEqual([{ date: '2026-11-04', open: false }])
-  expect(toggleDay(start, '2026-11-07').exceptions).toEqual([{ date: '2026-11-07', open: true }])
-  expect(toggleDay(start, '2026-11-11').exceptions).toEqual([{ date: '2026-11-11', open: true }])
-})
-
-test('distinguer école, matin, vacances, férié, repos et jour changé', () => {
-  const calendar = calendars['./calendar.ts']
-  assert.isDefined(calendar)
-  const { lookOf } = calendar
-  assert.isFunction(lookOf)
-  const days = ['2026-11-02', '2026-11-04', '2026-10-20', '2026-11-11', '2026-11-08', '2026-11-03', '2026-11-07', '1999-01-01']
-  expect(days.map((day) => lookOf(year, day))).toEqual([
-    'school', 'morning', 'holiday', 'public', 'rest', 'closed', 'open', 'outside',
-  ])
 })
 
 test('agir sur chaque classe depuis sa carte, sans la choisir d’abord', () => {
@@ -159,10 +153,8 @@ test('agir sur chaque classe depuis sa carte, sans la choisir d’abord', () => 
 })
 
 test('indiquer seulement si des dates ont été personnalisées', () => {
-  const plain = { ...year, exceptions: [], custom: false }
+  const plain = { ...year, custom: false }
   expect(page([plain])).toContain('Aucune date personnalisée')
   expect(page([{ ...plain, custom: true }])).toContain('Dates personnalisées')
-  // Une année enregistrée avant ce repère garde ses jours changés comme indice.
-  expect(page([year])).toContain('Dates personnalisées')
   expect(page([year])).not.toMatch(/vacances : \d|4 jours/)
 })

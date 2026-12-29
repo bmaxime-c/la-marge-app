@@ -20,7 +20,7 @@ Un bouton déclenche une action, un lien ouvre une destination et un texte décr
 
 Commencer par un verbe précis, par exemple « Reporter la séance ». Conserver le texte visible pour toute action importante, rare ou ambiguë. Une icône seule convient à un geste familier et répété, comme passer au jour suivant. Lui donner un nom accessible et une aide visible au focus comme au survol. Le crayon modifie l’élément de sa carte, les flèches changent de mois. Supprimer, archiver et retirer gardent leur mot à côté de l’icône.
 
-Quand un élément n’a qu’une action possible et réversible, l’exécuter dès le premier clic, sans sélection puis bouton. Dans le calendrier, un clic ferme ou ouvre un jour, un second le rétablit. Nommer l’élément par cet effet et annoncer le résultat.
+Quand un élément n’a qu’une action possible et réversible, l’exécuter dès le premier clic, sans sélection puis bouton. Dans les horaires, une case ajoute ou retire un jour travaillé. Si une information manque, ouvrir directement le formulaire prérempli : dans le calendrier, un clic sur un jour prépare un jour férié à cette date. Nommer l’élément par cet effet et annoncer le résultat. Ne pas rendre cliquable un élément sans action possible.
 
 **Essai.** Avant activation, faire prédire le résultat. Vérifier le nom annoncé, puis parcourir les icônes sans souris. Une infobulle seule ne remplace pas un libellé nécessaire.
 
@@ -115,6 +115,6 @@ Style adopté par Maxime le 29 décembre 2026 pour tous les écrans à venir. As
 | Geste familier | [IconButton](../../src/ui/Icon.tsx) | Nom complet, aide courte, cible de 44 px. |
 | Pictogramme | [Icon](../../src/ui/Icon.tsx) | Trait de 2 sur une grille de 24, couleur du texte. Ajouter tout nouveau tracé à cette liste. |
 
-Accompagner les actions principales et les étapes d’une icône et d’un texte. Employer le vert `--action` pour l’action et la sélection, l’ambre `--holiday` pour les vacances et le rouge `--error` pour une fermeture ou une erreur. Doubler chaque état du calendrier d’un symbole expliqué en légende. Arrondir les cartes et les conseils à 12 px, réserver un seul bouton plein par écran et garder un fond uni sous le texte.
+Accompagner les actions principales et les étapes d’une icône et d’un texte. Employer le vert `--action` pour l’action et la sélection, l’ambre `--holiday` pour les vacances et le rouge `--error` pour une erreur. Doubler chaque jour non travaillé du calendrier d’un symbole expliqué en légende. Arrondir les cartes et les conseils à 12 px, réserver un seul bouton plein par écran et garder un fond uni sous le texte.
 
 Sources de conception — [Boutons GOV.UK](https://design-system.service.gov.uk/components/button/), [messages d’erreur GOV.UK](https://design-system.service.gov.uk/components/error-message/), [WCAG 2.2](https://www.w3.org/WAI/WCAG22/quickref/) et [heuristiques de Nielsen](https://www.nngroup.com/articles/ten-usability-heuristics/).

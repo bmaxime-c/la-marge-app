@@ -4,7 +4,7 @@ import { Card } from '../ui/Card'
 import { duration } from '../ui/duration'
 import { Icon, IconButton } from '../ui/Icon'
 import { Note } from '../ui/Note'
-import { weekHours } from './hours'
+import { weekMinutes } from './hours'
 import { classError, newClass, putClass, removableClass, retireClass, type Classroom, type Year } from './model'
 
 export const ClassAdvice = () => (
@@ -14,11 +14,8 @@ export const ClassAdvice = () => (
   </Note>
 )
 
-function hoursOf(year: Year, classroom: Classroom) {
-  const { minutes, missing } = weekHours(year, classroom)
-  if (!missing.length) return duration(minutes) + ' par semaine'
-  return minutes ? 'Horaires à compléter · ' + duration(minutes) : 'Horaires à renseigner'
-}
+const hoursOf = (c: Classroom) =>
+  c.hours?.week ? duration(weekMinutes(c)) + ' par semaine' : 'Horaires à renseigner'
 
 export function ClassEditor({
   year,
@@ -150,7 +147,7 @@ export function Classes({
                         <Icon name="check" size={16} /> Classe active
                       </>
                     ),
-                    onHours && hoursOf(year, c),
+                    onHours && hoursOf(c),
                   ]}
                 >
                 {c !== active && (

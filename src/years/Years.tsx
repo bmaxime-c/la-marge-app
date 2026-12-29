@@ -5,7 +5,7 @@ import { Note } from '../ui/Note'
 import { longDate, short as fr } from './calendar'
 import { ClassAdvice, Classes, ClassEditor } from './Classes'
 import { ClassHours, type HoursForm } from './ClassHours'
-import { SchoolDays } from './YearCalendar'
+import { DaysOff } from './YearCalendar'
 import { blank, Steps, YearSetup } from './YearSetup'
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { current, outside, read, removable, putClass, removableClass, save, SaveConflict, warnings, type Classroom, type Year } from './model'
@@ -162,7 +162,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
     void write({ years: years.map((o) => (o.id === y.id ? y : o)), active: y.id })
   }
   function remove(y: Year) {
-    const lost = y.holidays?.length || y.exceptions?.length ? ' et son calendrier' : ''
+    const lost = y.holidays?.length || y.publicHolidays?.length ? ' et son calendrier' : ''
     if (!confirm('Supprimer définitivement « ' + y.name + ' » n° ' + y.id + lost + ' ?')) return
     void write({ years: years.filter((o) => o.id !== y.id) })
   }
@@ -207,7 +207,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                 <>
                   <Facts year={selected} />
                   <p>
-                    L’année et ses jours d’école ne se modifient plus après leur création.{' '}
+                    L’année et ses jours non travaillés ne se modifient plus après leur création.{' '}
                     {removable(selected)
                       ? 'Pour corriger cette année, supprime-la puis crée-la à nouveau.'
                       : selected.classes.every(removableClass) &&
@@ -233,7 +233,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                   </fieldset>
                 </>
               )}
-              {tab === 2 && <SchoolDays key={selected.id} year={selected} />}
+              {tab === 2 && <DaysOff key={selected.id} year={selected} />}
               {tab === 3 && (
                 <>
                   {!scheduled && <ClassAdvice />}
@@ -317,7 +317,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                   ))}
                 {!archives && !selected && !list.length && (
                   <Note>
-                    Trois étapes : l’année, les jours d’école, puis tes classes. Les dates officielles se remplissent
+                    Trois étapes : l’année, les jours non travaillés, puis tes classes. Les dates officielles se remplissent
                     seules.
                   </Note>
                 )}

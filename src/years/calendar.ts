@@ -1,4 +1,4 @@
-import type { EventRow, Holiday, Year } from './model'
+import type { EventRow, Holiday, PublicHoliday, Year } from './model'
 
 // Dates civiles AAAA-MM-JJ, calculées en UTC pour ignorer les changements d’heure.
 const utc = (day: string) => new Date(day + 'T00:00:00Z')
@@ -51,7 +51,7 @@ const fixed: Record<string, string> = {
   '11-11': 'Armistice de 1918',
   '12-25': 'Noël',
 }
-// Fériés nationaux seulement. Les particularités locales se saisissent en exception.
+// Fériés nationaux seulement. L’enseignant ajoute les particularités locales.
 export function publicHoliday(day: string): string | undefined {
   const sunday = easter(Number(day.slice(0, 4)))
   if (day === addDays(sunday, 1)) return 'Lundi de Pâques'
@@ -60,56 +60,41 @@ export function publicHoliday(day: string): string | undefined {
   return fixed[day.slice(5)]
 }
 
-export type Status = { kind: 'day' | 'morning' | 'off'; reason: string }
-// Une exception prime sur les fériés, les vacances et la semaine habituelle.
+export function nationalHolidays({ start, end }: Pick<Year, 'start' | 'end'>): PublicHoliday[] {
+  const found = []
+  for (let date = start; date && date <= end; date = addDays(date, 1)) {
+    const name = publicHoliday(date)
+    if (name) found.push({ date, name })
+  }
+  return found
+}
+// Sans liste propre à l’année, les fériés nationaux s’appliquent.
+const publicOf = (year: Year, day: string) =>
+  year.publicHolidays ? year.publicHolidays.find((h) => h.date === day)?.name : publicHoliday(day)
+const holidayOf = (year: Year, day: string) => year.holidays?.find((h) => h.start <= day && day <= h.end)?.name
+
+export type Look = 'work' | 'holiday' | 'public' | 'sunday' | 'outside'
+export type Status = { kind: 'day' | 'off'; look: Look; reason: string }
+// Du lundi au samedi, tout est travaillé sauf vacances et fériés. Chaque classe choisit ensuite ses jours.
 export function status(year: Year, day: string): Status {
-  if (day < year.start || day > year.end) return { kind: 'off', reason: 'Hors de l’année scolaire' }
-  const exception = year.exceptions?.find((e) => e.date === day)
-  if (exception)
-    return exception.open
-      ? { kind: 'day', reason: 'Ouverture exceptionnelle' }
-      : { kind: 'off', reason: 'Fermeture exceptionnelle' }
-  const closed = publicHoliday(day) ?? year.holidays?.find((h) => h.start <= day && day <= h.end)?.name
-  if (closed) return { kind: 'off', reason: closed }
-  if (weekday(day) === 2)
-    return year.wednesday
-      ? { kind: 'morning', reason: 'Mercredi matin' }
-      : { kind: 'off', reason: 'Mercredi non travaillé' }
-  return weekday(day) > 4 ? { kind: 'off', reason: 'Week-end' } : { kind: 'day', reason: 'Jour de classe' }
+  if (day < year.start || day > year.end) return { kind: 'off', look: 'outside', reason: 'Hors de l’année scolaire' }
+  const named = publicOf(year, day)
+  if (named) return { kind: 'off', look: 'public', reason: named }
+  const holiday = holidayOf(year, day)
+  if (holiday) return { kind: 'off', look: 'holiday', reason: holiday }
+  if (weekday(day) === 6) return { kind: 'off', look: 'sunday', reason: 'Dimanche' }
+  return { kind: 'day', look: 'work', reason: 'Jour travaillé' }
 }
 export function resumption(year: Year, holiday: Holiday) {
   for (let day = addDays(holiday.end, 1); day <= year.end; day = addDays(day, 1))
     if (status(year, day).kind !== 'off') return day
 }
-
-// Sans valeur `open`, la date retrouve le calendrier habituel.
-export function setException(year: Year, date: string, open?: boolean): Year {
-  const others = (year.exceptions ?? []).filter((e) => e.date !== date)
-  return {
-    ...year,
-    exceptions: (open === undefined ? others : [...others, { date, open }]).sort((a, b) =>
-      a.date.localeCompare(b.date),
-    ),
-  }
-}
-
-// Un geste change le jour, le même geste le rend au calendrier habituel.
-export const toggleDay = (year: Year, day: string) =>
-  setException(
-    year,
-    day,
-    year.exceptions?.some((e) => e.date === day) ? undefined : status(year, day).kind === 'off',
-  )
-export type Look = 'school' | 'morning' | 'holiday' | 'public' | 'closed' | 'open' | 'rest' | 'outside'
-// Apparence d’un jour dans le calendrier. Elle suit le même ordre de priorité que `status`.
-export function lookOf(year: Year, day: string): Look {
-  if (day < year.start || day > year.end) return 'outside'
-  const exception = year.exceptions?.find((e) => e.date === day)
-  if (exception) return exception.open ? 'open' : 'closed'
-  if (publicHoliday(day)) return 'public'
-  if (year.holidays?.some((h) => h.start <= day && day <= h.end)) return 'holiday'
-  const { kind } = status(year, day)
-  return kind === 'day' ? 'school' : kind === 'morning' ? 'morning' : 'rest'
+// Un glissement prépare des vacances. Il reste dans l’année, évite celles qui existent et contient un jour travaillé.
+export function canSelect(year: Year, start: string, end: string) {
+  if (start < year.start || end > year.end) return false
+  if (year.holidays?.some((h) => h.start <= end && start <= h.end)) return false
+  for (let day = start; day <= end; day = addDays(day, 1)) if (status(year, day).kind === 'day') return true
+  return false
 }
 
 // Le ministère donne le jour de reprise. Le dernier jour sans classe est la veille.
@@ -127,12 +112,25 @@ export function proposeHolidays(rows: EventRow[], year: number): Holiday[] {
   }
   return [...found.values()].sort((a, b) => a.start.localeCompare(b.start))
 }
-export function holidayError(year: Year, { name, start, end }: Holiday) {
+const bounds = (year: Year) => 'entre le ' + short(year.start) + ' et le ' + short(year.end) + '.'
+// `others` contient les vacances déjà saisies, sans celles en cours de correction.
+export function holidayError(year: Year, { name, start, end }: Holiday, others: Holiday[] = []) {
   if (!name.trim()) return 'Indique un nom, par exemple Vacances de Noël.'
   if (!start || !end) return 'Indique les deux dates.'
   if (start > end) return 'Le dernier jour est avant le premier.'
-  if (start < year.start || end > year.end)
-    return 'Choisis des dates entre le ' + short(year.start) + ' et le ' + short(year.end) + '.'
+  if (start < year.start || end > year.end) return 'Choisis des dates ' + bounds(year)
+  const other = others.find((h) => h.start <= end && start <= h.end)
+  if (other) return 'Ces dates chevauchent ' + other.name + '.'
+}
+// `stored` est le jour férié en cours de correction.
+export function publicError(year: Year, { name, date }: PublicHoliday, stored?: PublicHoliday) {
+  if (!name.trim()) return 'Indique un nom, par exemple Vendredi saint.'
+  if (!date) return 'Indique la date.'
+  if (date === stored?.date) return
+  if (date < year.start || date > year.end) return 'Choisis une date ' + bounds(year)
+  const { kind, look, reason } = status(year, date)
+  if (look === 'sunday') return 'Un dimanche n’est jamais travaillé. Choisis un autre jour.'
+  if (kind === 'off') return 'Ce jour est déjà non travaillé : ' + reason + '.'
 }
 // La saisie porte le jour de reprise, comme le ministère. L’année conserve le dernier jour sans classe.
 export type Break = { name: string; start: string; back: string }
@@ -146,7 +144,7 @@ export const toBreak = (year: Year, h: Holiday): Break => ({
   start: h.start,
   back: resumption(year, h) ?? addDays(h.end, 1),
 })
-export const breakError = (year: Year, b: Break) =>
+export const breakError = (year: Year, b: Break, others?: Holiday[]) =>
   b.start && b.back && b.back <= b.start
     ? 'La reprise doit être après le premier jour.'
-    : holidayError(year, toHoliday(b))
+    : holidayError(year, toHoliday(b), others)

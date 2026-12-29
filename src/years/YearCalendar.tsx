@@ -1,35 +1,21 @@
 import { VisuallyHidden } from '@mantine/core'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type PointerEvent, type ReactNode } from 'react'
 import { Card } from '../ui/Card'
 import { Icon, IconButton, type IconName } from '../ui/Icon'
 import {
-  daysOf, longDate, lookOf, mediumDate, monthName, monthsOf, plainDate, publicHoliday, resumption, status, weekday,
+  canSelect, daysOf, longDate, mediumDate, monthName, monthsOf, nationalHolidays, plainDate, resumption, status, weekday,
   type Look,
 } from './calendar'
-import type { Holiday, Year } from './model'
+import type { Holiday, PublicHoliday, Year } from './model'
 
 const week = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
-// Chaque état a son symbole. La couleur ne fait que l’appuyer.
+// Chaque jour non travaillé a son symbole. La couleur ne fait que l’appuyer.
 const marks: Partial<Record<Look, ReactNode>> = {
-  school: <Dot />,
-  morning: <Dot half />,
   holiday: <Icon name="sun" size={14} />,
   public: <Icon name="star" size={14} />,
-  closed: <Icon name="close" size={14} />,
-  open: <Icon name="check" size={14} />,
+  sunday: <Icon name="minus" size={14} />,
 }
-const legend: [Look, string][] = [
-  ['school', 'École'], ['morning', 'Matin'], ['holiday', 'Vacances'], ['public', 'Férié'],
-  ['closed', 'Fermé par toi'], ['open', 'Ouvert par toi'],
-]
-function Dot({ half }: { half?: boolean }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-      {half && <circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" strokeWidth="2" />}
-      {half ? <path d="M12 6A6 6 0 0 0 12 18Z" fill="currentColor" /> : <circle cx="12" cy="12" r="6" fill="currentColor" />}
-    </svg>
-  )
-}
+const legend: [Look, string][] = [['holiday', 'Vacances'], ['public', 'Jour férié'], ['sunday', 'Dimanche']]
 
 const seasons: [RegExp, IconName][] = [
   [/toussaint|automne/i, 'leaf'], [/no[ëe]l/i, 'tree'], [/hiver/i, 'snow'], [/printemps|p[âa]ques/i, 'tulip'],
@@ -51,37 +37,23 @@ export function HolidayCard({ year, holiday: h, children }: { year: Year; holida
   )
 }
 
-export function ChangedDays({ year, onRestore }: { year: Year; onRestore?: (day: string) => void }) {
-  if (!year.exceptions?.length) return null
-  return (
-    <>
-      <h4>Jours changés</h4>
-      <ul className="cards">
-        {year.exceptions.map((e) => (
-          <li key={e.date}>
-            <Card
-              icon={e.open ? 'check' : 'close'}
-              tone={e.open ? undefined : 'closed'}
-              title={longDate(e.date)}
-              details={[e.open ? 'ouvert' : 'fermé']}
-            >
-            {onRestore && (
-              <IconButton icon="undo" label={'Rétablir le ' + longDate(e.date)} hint="Rétablir" onClick={() => onRestore(e.date)} />
-            )}
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </>
-  )
-}
+export const publicsOf = (year: Year) => year.publicHolidays ?? nationalHolidays(year)
+export const PublicCard = ({ holiday: h, children }: { holiday: PublicHoliday; children?: ReactNode }) => (
+  <Card icon="star" tone="public" title={h.name} details={[longDate(h.date)]}>
+    {children}
+  </Card>
+)
 
-export function MonthCalendar({ year, month, onMonth, onToggle }: {
+type Range = { from: string; to: string }
+const ordered = ({ from, to }: Range): [string, string] => (from < to ? [from, to] : [to, from])
+
+export function MonthCalendar({ year, month, onMonth, onDay, onRange }: {
   year: Year
   month: string
   onMonth: (month: string) => void
-  // Sans cette commande, le calendrier se consulte seulement.
-  onToggle?: (day: string) => void
+  // Sans ces commandes, le calendrier se consulte seulement.
+  onDay?: (day: string) => void
+  onRange?: (start: string, end: string) => void
 }) {
   const months = monthsOf(year)
   const at = months.indexOf(month)
@@ -90,13 +62,29 @@ export function MonthCalendar({ year, month, onMonth, onToggle }: {
   const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) =>
     Array.from({ length: 7 }, (_, n) => cells[i * 7 + n]),
   )
-  const publics = days.filter((day) => lookOf(year, day) === 'public')
+  const [range, drag] = useState<Range>()
+  const [start, end] = range ? ordered(range) : []
+  const valid = start && end && start !== end && canSelect(year, start, end)
+  // Relâcher hors du calendrier abandonne le glissement.
+  useEffect(() => {
+    if (!range) return
+    const stop = () => drag(undefined)
+    window.addEventListener('pointerup', stop)
+    window.addEventListener('pointercancel', stop)
+    return () => {
+      window.removeEventListener('pointerup', stop)
+      window.removeEventListener('pointercancel', stop)
+    }
+  }, [range])
+  // Au toucher, le doigt fait défiler la page. « Ajouter des vacances » remplace alors le glissement.
+  const press = (e: PointerEvent, day: string) => {
+    if (onRange && e.pointerType !== 'touch' && e.button === 0) drag({ from: day, to: day })
+  }
   const turn = (label: string, icon: IconName, to?: string) => (
     <IconButton icon={icon} label={label} disabled={!to} onClick={() => to && onMonth(to)} />
   )
   function cell(day: string) {
-    const look = lookOf(year, day)
-    const { kind, reason } = status(year, day)
+    const { look, reason } = status(year, day)
     const face = (
       <>
         <span aria-hidden="true">{Number(day.slice(8))}</span>
@@ -105,10 +93,9 @@ export function MonthCalendar({ year, month, onMonth, onToggle }: {
         </span>
       </>
     )
-    const act = look === 'open' || look === 'closed' ? 'Rétablir' : kind === 'off' ? 'Ouvrir' : 'Fermer'
-    return onToggle && look !== 'outside' ? (
-      <button type="button" onClick={() => onToggle(day)}>
-        <VisuallyHidden>{act + ' le ' + longDate(day) + ', ' + reason}</VisuallyHidden>
+    return onDay && look === 'work' ? (
+      <button type="button" data-focus={'day-' + day} onClick={() => onDay(day)}>
+        <VisuallyHidden>{'Ajouter un jour férié le ' + longDate(day)}</VisuallyHidden>
         {face}
       </button>
     ) : (
@@ -127,7 +114,7 @@ export function MonthCalendar({ year, month, onMonth, onToggle }: {
       </div>
       <table className="month">
         <caption>
-          <VisuallyHidden>Jours d’école, {monthName(month + '-01')}</VisuallyHidden>
+          <VisuallyHidden>Jours non travaillés, {monthName(month + '-01')}</VisuallyHidden>
         </caption>
         <thead>
           <tr>
@@ -144,7 +131,15 @@ export function MonthCalendar({ year, month, onMonth, onToggle }: {
             <tr key={i}>
               {row.map((day, n) =>
                 day ? (
-                  <td key={n} data-day={day} data-look={lookOf(year, day)}>
+                  <td
+                    key={n}
+                    data-day={day}
+                    data-look={status(year, day).look}
+                    data-selected={(valid && start <= day && day <= end) || undefined}
+                    onPointerDown={(e) => press(e, day)}
+                    onPointerEnter={() => range && drag({ ...range, to: day })}
+                    onPointerUp={() => valid && onRange?.(start, end)}
+                  >
                     {cell(day)}
                   </td>
                 ) : (
@@ -163,16 +158,6 @@ export function MonthCalendar({ year, month, onMonth, onToggle }: {
           </li>
         ))}
       </ul>
-      {publics.length > 0 && (
-        <ul className="publics" aria-label="Jours fériés du mois">
-          {publics.map((day) => (
-            <li key={day}>
-              <Icon name="star" size={16} />
-              <span>{longDate(day) + ' · ' + publicHoliday(day)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   )
 }
@@ -183,30 +168,38 @@ export function firstMonth(year: Year, today = new Date().toLocaleDateString('sv
 }
 
 // Consultation après création. Rien ne s’y modifie.
-export function SchoolDays({ year }: { year: Year }) {
+export function DaysOff({ year }: { year: Year }) {
   const [month, show] = useState(() => firstMonth(year))
   return (
     <>
-      <p>
-        {year.wednesday ? 'Quatre jours et le mercredi matin' : 'Quatre jours par semaine'}, pour toutes les classes de
-        l’année.
-      </p>
+      <p>Ces jours valent pour toutes les classes de l’année.</p>
       <div className="columns">
-        <section aria-label="Vacances">
-          <h4>Vacances</h4>
-          {year.holidays?.length ? (
+        <div>
+          <section aria-label="Vacances">
+            <h4>Vacances</h4>
+            {year.holidays?.length ? (
+              <ul className="cards">
+                {year.holidays.map((h, i) => (
+                  <li key={i}>
+                    <HolidayCard year={year} holiday={h} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Aucunes vacances enregistrées.</p>
+            )}
+          </section>
+          <section aria-label="Jours fériés">
+            <h4>Jours fériés</h4>
             <ul className="cards">
-              {year.holidays.map((h, i) => (
-                <li key={i}>
-                  <HolidayCard year={year} holiday={h} />
+              {publicsOf(year).map((h) => (
+                <li key={h.date}>
+                  <PublicCard holiday={h} />
                 </li>
               ))}
             </ul>
-          ) : (
-            <p>Aucunes vacances enregistrées.</p>
-          )}
-          <ChangedDays year={year} />
-        </section>
+          </section>
+        </div>
         <section aria-label="Calendrier du mois">
           <MonthCalendar year={year} month={month} onMonth={show} />
         </section>
