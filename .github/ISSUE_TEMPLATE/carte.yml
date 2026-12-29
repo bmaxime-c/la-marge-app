@@ -28,6 +28,11 @@ body:
       label: Impact sur la journée témoin
       description: Étapes touchées ou raison de l’absence d’impact.
   - type: textarea
+    id: donnees
+    attributes:
+      label: Données existantes
+      description: Structure inchangée, ou conversion prévue pour qu’un ancien fichier reste utilisable. Peut rester vide jusqu’à l’affinage.
+  - type: textarea
     id: liens
     attributes:
       label: Dépendances et liens

@@ -39,6 +39,14 @@ Suivre la [stratégie de tests](docs/technique/strategie-tests.md). Avant de cod
 
 Dans la même PR, relier chaque critère aux tests et aux commandes, fournir les résultats rouge puis vert et le bilan final de `npm run check` sans filtre. Ne jamais ignorer, retirer ou affaiblir un test pour masquer un échec. Justifier tout remplacement par l’évolution approuvée de l’exigence et conserver les autres garanties. En revue commune, contrôler les assertions, la cause de chaque échec et toute preuve alternative. Bloquer en cas de preuve insuffisante.
 
+## Garder les fichiers existants utilisables
+
+Un changement de structure des données ne doit jamais empêcher d’utiliser l’application avec un fichier pas encore à jour ([D20](docs/produit/decisions.md)). Cela vaut aussi pour un fichier écrit par un aperçu jamais fusionné.
+
+- Convertir l’ancien format à la lecture, sans action de l’enseignant ni perte silencieuse. Ne jamais demander un nouveau dossier.
+- Avant de coder, recenser les formats déjà écrits dans l’historique Git. Ajouter chaque ancien format au [test de réouverture](src/years/hours.test.ts), le voir échouer, puis convertir.
+- Réserver le refus à un fichier illisible, incohérent ou d’un autre compte, et le laisser intact.
+
 ## Livrer une modification
 
 - Une tâche, une branche dédiée, une PR limitée au périmètre convenu. Suivre [le travail en parallèle](docs/organisation/developpement.md). Aucun changement métier directement sur `main`.
@@ -61,7 +69,7 @@ Avant toute modification ou revue, suivre « Reprendre une tâche ». Comparer l
 | Accessibilité | Appliquer les [critères WCAG 2.2 AA](docs/design/accessibilite.md). Demander les résultats par état modifié, le parcours clavier, le retour du focus, les contrastes et les annonces du lecteur d’écran. Identifier les essais manuels restant à faire, même si les tests automatiques passent. |
 | Sécurité | Suivre les [contrôles de sécurité](docs/technique/securite.md). Vérifier les droits par un essai croisé entre deux enseignants fictifs, la révocation sur poste partagé et les accès directs. Examiner aussi les secrets, fichiers et dépendances touchés. |
 | RGPD | Appliquer la [revue RGPD](docs/technique/rgpd.md). Suivre les données de la saisie aux journaux, requêtes, exports et projections. Vérifier la nécessité, les destinataires, la conservation et l’effacement. Chercher des traces expurgées démontrant que les données d’élèves restent locales et hors des journaux. Signaler tout arbitrage juridique nécessaire. |
-| Pérennité des données | Confronter les changements à l’[architecture](docs/technique/architecture.md). Vérifier export complet, lecture hors application après déchiffrement, restauration des anciens formats et intégrité des documents, liens et historiques. Demander une comparaison avant et après et un essai d’interruption sans perte. |
+| Pérennité des données | Confronter les changements à l’[architecture](docs/technique/architecture.md). Vérifier export complet, lecture hors application après déchiffrement, ouverture et restauration de tous les formats déjà écrits, aperçus compris, et intégrité des documents, liens et historiques. Demander une comparaison avant et après et un essai d’interruption sans perte. |
 | Documentation | Citer les références lues et les fichiers actualisés ou justifier l’absence d’impact. Comparer la journée témoin aux scénarios validés dans la carte, au comportement livré et aux tests. Signaler toute divergence ou justification manquante. Vérifier liens et commandes. Toute décision structurante doit figurer dans la même PR, en distinguant intention, décision et comportement livré. |
 
 ### Bilan commun

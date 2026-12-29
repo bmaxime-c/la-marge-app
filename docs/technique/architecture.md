@@ -37,7 +37,7 @@ Le format reste en version 1. Un fichier antérieur sans `activeClass` se rouvre
 
 Les noms sont comparés sans tenir compte des majuscules ni des espaces extérieurs. Le nom d’une classe archivée redevient libre. Un nom de classe reste dans le fichier local et ne part dans aucune requête.
 
-**Compatibilité.** Tout format déjà écrit par l’application doit se rouvrir, y compris celui d’un aperçu jamais fusionné. Une PR qui change le format convertit l’ancien à la lecture et ajoute son exemple au test « rouvrir tous les formats déjà écrits » de [hours.test.ts](../../src/years/hours.test.ts). Le refus est réservé à un fichier illisible, incohérent ou d’un autre compte.
+**Compatibilité.** Tout format déjà écrit par l’application reste utilisable, selon la [règle commune](../../AGENTS.md#garder-les-fichiers-existants-utilisables). Le test « rouvrir tous les formats déjà écrits » de [hours.test.ts](../../src/years/hours.test.ts) en tient la liste.
 
 ### Calendrier scolaire (LM-004)
 
