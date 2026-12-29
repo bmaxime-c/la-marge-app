@@ -13,10 +13,7 @@ export type Classroom = {
   archived: boolean
   // Contenu lié à la classe. L’éditeur de grille n’existe pas encore.
   grid: unknown[]
-  // Quatre jours par défaut. Une exception ferme ou ouvre une date pour cette seule classe.
-  wednesday?: boolean
-  exceptions?: { date: string; open: boolean }[]
-  // Horaires annuels de la semaine habituelle. Un jour absent reste à renseigner.
+  // Horaires habituels, propres à la classe. Un jour absent reste à renseigner.
   hours?: Partial<Record<Weekday, DayHours>>
 }
 export type Year = Period & {
@@ -27,7 +24,12 @@ export type Year = Period & {
   classes: Classroom[]
   activeClass?: number
   periods: Period[]
+  // Calendrier commun à toutes les classes de l’année. Quatre jours par semaine par défaut.
   holidays?: Holiday[]
+  wednesday?: boolean
+  exceptions?: { date: string; open: boolean }[]
+  // Vrai si ces dates différaient de celles du ministère à la création.
+  custom?: boolean
 }
 export function current(years: Year[], day: string) {
   const matches = years.filter((y) => !y.archived && y.start <= day && day <= y.end)
@@ -60,6 +62,9 @@ export function warnings(years: Year[], y: Year) {
   if (others.some((o) => o.start <= y.end && o.end >= y.start))
     messages.push('Les dates chevauchent une autre année.')
   if (outside(y).length) messages.push('Des périodes seront hors limites et resteront inchangées.')
+  const beyond = (p: Period) => p.start < y.start || p.end > y.end
+  if (y.holidays?.some(beyond) || y.exceptions?.some(({ date }) => beyond({ start: date, end: date })))
+    messages.push('Des dates du calendrier seront hors de l’année et sans effet.')
   return messages
 }
 export const removable = (y: Year) => !y.classes.length && !y.periods.length
@@ -83,7 +88,7 @@ export function putClass(y: Year, draft: Classroom): Year {
     ? { ...y, classes: y.classes.map((c) => (c.id === saved.id ? saved : c)) }
     : { ...y, classes: [...y.classes, saved], activeClass: saved.id }
 }
-export const removableClass = (c: Classroom) => !c.grid.length && !c.exceptions?.length && !c.hours
+export const removableClass = (c: Classroom) => !c.grid.length
 // Supprime une classe vide. Une classe liée à des données est toujours archivée.
 export function retireClass(y: Year, id: number): Year {
   return {
@@ -108,8 +113,6 @@ function validClasses({ classes, activeClass }: Year) {
         c.name.trim() &&
         typeof c.archived === 'boolean' &&
         Array.isArray(c.grid) &&
-        (c.wednesday === undefined || typeof c.wednesday === 'boolean') &&
-        validExceptions(c.exceptions) &&
         validHours(c.hours),
     ) &&
     (activeClass === undefined || classes.some((c) => c.id === activeClass && !c.archived))
@@ -121,7 +124,7 @@ function validDay(d: unknown) {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(d)
 }
 const validPeriod = (p: Period) => validDay(p.start) && validDay(p.end) && p.start <= p.end
-const validExceptions = (list: Classroom['exceptions']) =>
+const validExceptions = (list: Year['exceptions']) =>
   list === undefined ||
   (Array.isArray(list) &&
     new Set(list.map((e) => e?.date)).size === list.length &&
@@ -155,7 +158,9 @@ export function decode(raw: string, owner: string): Year[] {
         validClasses(y) &&
         Array.isArray(y.periods) &&
         y.periods.every(validPeriod) &&
-        validHolidays(y.holidays),
+        validHolidays(y.holidays) &&
+        [y.wednesday, y.custom].every((v) => v === undefined || typeof v === 'boolean') &&
+        validExceptions(y.exceptions),
     )
   )
     throw Error('Brouillon incompatible')

@@ -1,4 +1,4 @@
-import type { Classroom, DayHours, Slot, Weekday } from './model'
+import type { Classroom, DayHours, Slot, Weekday, Year } from './model'
 
 export const labels: Record<Weekday, string> = {
   monday: 'lundi', tuesday: 'mardi', wednesday: 'mercredi matin', thursday: 'jeudi', friday: 'vendredi',
@@ -12,21 +12,14 @@ const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.sl
 const clock = (time: string) =>
   Number(time.slice(0, 2)) + '\u00a0h' + (time.endsWith(':00') ? '' : '\u00a0' + time.slice(3))
 export const range = ({ start, end }: Slot) => 'de ' + clock(start) + ' à ' + clock(end)
-export function duration(total: number) {
-  const hours = Math.floor(total / 60)
-  const rest = total % 60
-  if (!hours) return rest + '\u00a0min'
-  return hours + '\u00a0h' + (rest ? '\u00a0' + String(rest).padStart(2, '0') : '')
-}
-
 const length = ({ start, end }: Slot) => minutes(end) - minutes(start)
 const pauses = ({ recesses, lunch }: DayHours) => (lunch ? [...recesses, lunch] : recesses)
 export const available = (day: DayHours) => pauses(day).reduce((left, pause) => left - length(pause), length(day))
 
-// Un mercredi non travaillé garde ses horaires sans compter dans la semaine.
-export const workdays = ({ wednesday }: Classroom) => weekdays.filter((day) => day !== 'wednesday' || wednesday)
-export function weekHours(classroom: Classroom) {
-  const days = workdays(classroom)
+// Le mercredi matin se choisit à la création de l’année, pour toutes ses classes.
+export const workdays = ({ wednesday }: Year) => weekdays.filter((day) => day !== 'wednesday' || wednesday)
+export function weekHours(year: Year, classroom: Classroom) {
+  const days = workdays(year)
   return {
     minutes: days.reduce((sum, day) => {
       const hours = classroom.hours?.[day]
@@ -37,8 +30,8 @@ export function weekHours(classroom: Classroom) {
 }
 
 // Les journées complètes ont le même format. Le mercredi matin se saisit à part.
-export const targets = (classroom: Classroom, from: Weekday) =>
-  from === 'wednesday' ? [] : workdays(classroom).filter((day) => day !== from && day !== 'wednesday')
+export const targets = (year: Year, from: Weekday) =>
+  from === 'wednesday' ? [] : workdays(year).filter((day) => day !== from && day !== 'wednesday')
 export function setHours(classroom: Classroom, days: Weekday[], hours: DayHours): Classroom {
   const sorted = { ...hours, recesses: [...hours.recesses].sort((a, b) => a.start.localeCompare(b.start)) }
   return { ...classroom, hours: { ...classroom.hours, ...Object.fromEntries(days.map((day) => [day, sorted])) } }

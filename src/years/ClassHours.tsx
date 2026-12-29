@@ -1,9 +1,10 @@
 import { Button, TextInput } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
 import {
-  available, capital, dayError, duration, labels, list, range, setHours, targets, weekHours, workdays, type Problem,
+  available, capital, dayError, labels, list, range, setHours, targets, weekHours, workdays, type Problem,
 } from './hours'
-import type { Classroom, DayHours, Slot, Weekday } from './model'
+import { duration } from '../ui/duration'
+import type { Year, Classroom, DayHours, Slot, Weekday } from './model'
 
 export type HoursForm = { day: Weekday; copy: boolean }
 const empty: Slot = { start: '', end: '' }
@@ -151,14 +152,15 @@ function DayEditor({ day, stored, onSave, onCancel }: {
   )
 }
 
-function CopyForm({ classroom, day, hours, onSave, onCancel }: {
+function CopyForm({ year, classroom, day, hours, onSave, onCancel }: {
+  year: Year
   classroom: Classroom
   day: Weekday
   hours: DayHours
   onSave: (days: Weekday[]) => void
   onCancel: () => void
 }) {
-  const days = targets(classroom, day)
+  const days = targets(year, day)
   const [chosen, choose] = useState(() => days.filter((d) => !classroom.hours?.[d]))
   const [error, report] = useState(false)
   const form = useRef<HTMLFormElement>(null)
@@ -212,7 +214,8 @@ function CopyForm({ classroom, day, hours, onSave, onCancel }: {
   )
 }
 
-export function ClassHours({ classroom, open, busy, onOpen, onChange }: {
+export function ClassHours({ year, classroom, open, busy, onOpen, onChange }: {
+  year: Year
   classroom: Classroom
   open?: HoursForm
   busy: boolean
@@ -231,7 +234,7 @@ export function ClassHours({ classroom, open, busy, onOpen, onChange }: {
     }
   }, [open, busy])
 
-  const { minutes, missing } = weekHours(classroom)
+  const { minutes, missing } = weekHours(year, classroom)
   const stored = open && classroom.hours?.[open.day]
   return (
     <section ref={section} aria-label={'Horaires de ' + classroom.name}>
@@ -239,6 +242,7 @@ export function ClassHours({ classroom, open, busy, onOpen, onChange }: {
       <fieldset className="classes" disabled={busy}>
         {open?.copy && stored ? (
           <CopyForm
+            year={year}
             classroom={classroom}
             day={open.day}
             hours={stored}
@@ -268,7 +272,7 @@ export function ClassHours({ classroom, open, busy, onOpen, onChange }: {
             </p>
             <p>Une modification s’applique aux prochaines périodes. Les périodes et les grilles déjà enregistrées ne changent pas.</p>
             <ul aria-label={'Jours travaillés de ' + classroom.name}>
-              {workdays(classroom).map((day) => {
+              {workdays(year).map((day) => {
                 const hours = classroom.hours?.[day]
                 return (
                   <li key={day}>
@@ -280,7 +284,7 @@ export function ClassHours({ classroom, open, busy, onOpen, onChange }: {
                     >
                       {hours ? 'Modifier' : 'Renseigner'} les horaires du {labels[day]}
                     </Button>
-                    {hours && targets(classroom, day).length > 0 && (
+                    {hours && targets(year, day).length > 0 && (
                       <Button variant="subtle" data-open={'copy-' + day} onClick={() => onOpen({ day, copy: true })}>
                         Recopier les horaires du {labels[day]}
                       </Button>

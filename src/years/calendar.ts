@@ -1,4 +1,4 @@
-import type { Classroom, EventRow, Holiday, Year } from './model'
+import type { EventRow, Holiday, Year } from './model'
 
 // Dates civiles AAAA-MM-JJ, calculées en UTC pour ignorer les changements d’heure.
 const utc = (day: string) => new Date(day + 'T00:00:00Z')
@@ -14,6 +14,8 @@ const format = (options: Intl.DateTimeFormatOptions) => {
   return (day: string) => formatter.format(utc(day))
 }
 export const longDate = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+export const mediumDate = format({ day: 'numeric', month: 'short', year: 'numeric' })
+export const plainDate = format({ day: 'numeric', month: 'long', year: 'numeric' })
 export const monthName = format({ month: 'long', year: 'numeric' })
 export const short = (day: string) => day.split('-').reverse().join('/')
 
@@ -59,10 +61,10 @@ export function publicHoliday(day: string): string | undefined {
 }
 
 export type Status = { kind: 'day' | 'morning' | 'off'; reason: string }
-// Une exception de la classe prime sur les fériés, les vacances et la semaine habituelle.
-export function status(year: Year, classroom: Classroom | undefined, day: string): Status {
+// Une exception prime sur les fériés, les vacances et la semaine habituelle.
+export function status(year: Year, day: string): Status {
   if (day < year.start || day > year.end) return { kind: 'off', reason: 'Hors de l’année scolaire' }
-  const exception = classroom?.exceptions?.find((e) => e.date === day)
+  const exception = year.exceptions?.find((e) => e.date === day)
   if (exception)
     return exception.open
       ? { kind: 'day', reason: 'Ouverture exceptionnelle' }
@@ -70,25 +72,44 @@ export function status(year: Year, classroom: Classroom | undefined, day: string
   const closed = publicHoliday(day) ?? year.holidays?.find((h) => h.start <= day && day <= h.end)?.name
   if (closed) return { kind: 'off', reason: closed }
   if (weekday(day) === 2)
-    return classroom?.wednesday
+    return year.wednesday
       ? { kind: 'morning', reason: 'Mercredi matin' }
       : { kind: 'off', reason: 'Mercredi non travaillé' }
   return weekday(day) > 4 ? { kind: 'off', reason: 'Week-end' } : { kind: 'day', reason: 'Jour de classe' }
 }
-export function resumption(year: Year, classroom: Classroom | undefined, holiday: Holiday) {
+export function resumption(year: Year, holiday: Holiday) {
   for (let day = addDays(holiday.end, 1); day <= year.end; day = addDays(day, 1))
-    if (status(year, classroom, day).kind !== 'off') return day
+    if (status(year, day).kind !== 'off') return day
 }
 
 // Sans valeur `open`, la date retrouve le calendrier habituel.
-export function setException(classroom: Classroom, date: string, open?: boolean): Classroom {
-  const others = (classroom.exceptions ?? []).filter((e) => e.date !== date)
+export function setException(year: Year, date: string, open?: boolean): Year {
+  const others = (year.exceptions ?? []).filter((e) => e.date !== date)
   return {
-    ...classroom,
+    ...year,
     exceptions: (open === undefined ? others : [...others, { date, open }]).sort((a, b) =>
       a.date.localeCompare(b.date),
     ),
   }
+}
+
+// Un geste change le jour, le même geste le rend au calendrier habituel.
+export const toggleDay = (year: Year, day: string) =>
+  setException(
+    year,
+    day,
+    year.exceptions?.some((e) => e.date === day) ? undefined : status(year, day).kind === 'off',
+  )
+export type Look = 'school' | 'morning' | 'holiday' | 'public' | 'closed' | 'open' | 'rest' | 'outside'
+// Apparence d’un jour dans le calendrier. Elle suit le même ordre de priorité que `status`.
+export function lookOf(year: Year, day: string): Look {
+  if (day < year.start || day > year.end) return 'outside'
+  const exception = year.exceptions?.find((e) => e.date === day)
+  if (exception) return exception.open ? 'open' : 'closed'
+  if (publicHoliday(day)) return 'public'
+  if (year.holidays?.some((h) => h.start <= day && day <= h.end)) return 'holiday'
+  const { kind } = status(year, day)
+  return kind === 'day' ? 'school' : kind === 'morning' ? 'morning' : 'rest'
 }
 
 // Le ministère donne le jour de reprise. Le dernier jour sans classe est la veille.
@@ -113,3 +134,19 @@ export function holidayError(year: Year, { name, start, end }: Holiday) {
   if (start < year.start || end > year.end)
     return 'Choisis des dates entre le ' + short(year.start) + ' et le ' + short(year.end) + '.'
 }
+// La saisie porte le jour de reprise, comme le ministère. L’année conserve le dernier jour sans classe.
+export type Break = { name: string; start: string; back: string }
+export const toHoliday = ({ name, start, back }: Break): Holiday => ({
+  name: name.trim(),
+  start,
+  end: back && addDays(back, -1),
+})
+export const toBreak = (year: Year, h: Holiday): Break => ({
+  name: h.name,
+  start: h.start,
+  back: resumption(year, h) ?? addDays(h.end, 1),
+})
+export const breakError = (year: Year, b: Break) =>
+  b.start && b.back && b.back <= b.start
+    ? 'La reprise doit être après le premier jour.'
+    : holidayError(year, toHoliday(b))

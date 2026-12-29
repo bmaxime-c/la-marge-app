@@ -4,6 +4,8 @@
 
 Le dépôt contient une page React montée par `src/main.tsx`, le composant `src/App.tsx` et un test de rendu. Node.js 24 et npm sont utilisés dans le cloud. [package.json](../../package.json) décrit les commandes, [tsconfig.json](../../tsconfig.json) active le typage strict et [le workflow de vérification](../../.github/workflows/check.yml) exécute les contrôles sur les PR. [Le thème Mantine](../../src/Theme.tsx) centralise les réglages partagés. Voir les [principes UX](../design/principes-ux.md).
 
+Le dossier [src/ui](../../src/ui) réunit les composants partagés sans règle métier. Les écrans les assemblent, sans les recopier, selon [UX-10](../design/principes-ux.md#ux-10--réutiliser-les-composants-partagés).
+
 Le serveur métier, les comptes, la persistance, les exports et le moteur de planification restent à construire. Aucun fournisseur de base de données, d’hébergement ou d’IA n’est choisi.
 
 ## Direction proposée pour le moteur
@@ -37,24 +39,16 @@ Les noms sont comparés sans tenir compte des majuscules ni des espaces extérie
 
 ### Calendrier scolaire (LM-004)
 
-Chaque année peut contenir `holidays`, une liste de vacances avec un nom et deux dates incluses. Elles sont communes à ses classes. Chaque classe peut contenir `wednesday`, vrai si elle travaille le mercredi matin, et `exceptions`, une liste de dates ouvertes ou fermées. Ces champs sont facultatifs et le format reste en version 1. Un fichier antérieur se rouvre sans vacances, avec quatre jours par semaine. Une date invalide ou une exception en double fait refuser le fichier, qui reste intact. Une classe qui porte une exception est archivée et non supprimée.
+Le calendrier appartient à l’année et il est commun à toutes ses classes. [YearSetup.tsx](../../src/years/YearSetup.tsx) garde l’année en mémoire pendant les trois étapes de création et l’écrit une seule fois à la fin. L’interface ne modifie plus ensuite ni l’année ni son calendrier. Seules les classes, l’archivage et la suppression d’une année vide restent possibles. Il définit les jours d’école, pas l’emploi du temps. L’année peut contenir `holidays`, une liste de vacances avec un nom et deux dates incluses, `wednesday`, vrai si le mercredi matin est travaillé, et `exceptions`, une liste de dates ouvertes ou fermées. `custom` est vrai si les vacances ou les jours différaient de ceux du ministère à la création. Ces champs sont facultatifs et le format reste en version 1. Un fichier antérieur se rouvre sans vacances, avec quatre jours par semaine. Pour lui donner un calendrier, supprimer l’année vide et la créer à nouveau. Une date invalide ou une exception en double fait refuser le fichier, qui reste intact.
 
 [calendar.ts](../../src/years/calendar.ts) déduit l’état d’un jour sans rien enregistrer. La première règle applicable l’emporte.
 
 1. Hors des bornes de l’année, aucun cours.
-2. Une exception de la classe ouvre ou ferme la journée entière.
+2. Une exception ouvre ou ferme la journée entière.
 3. Un jour férié national ou des vacances ferment la journée.
-4. La semaine habituelle s’applique, mercredi matin compris si la classe l’a choisi.
+4. La semaine habituelle s’applique, mercredi matin compris s’il est travaillé.
 
-Les fériés nationaux sont calculés, fêtes mobiles comprises. Les particularités locales, par exemple en Alsace-Moselle, se saisissent en exception. Le ministère publie le jour de reprise, l’application enregistre la veille comme dernier jour sans classe. Un pont d’un seul jour, publié avec deux dates identiques, est conservé. La même requête fournit les bornes de l’année et les vacances. Elle ne contient ni classe ni exception. Aucun de ces réglages ne modifie `grid`.
-
-### Horaires habituels de la classe (LM-064)
-
-Chaque classe peut contenir `hours`, avec une entrée par jour renseigné, de `monday` à `friday`. Une entrée porte `start`, `end`, la liste `recesses` et une pause `lunch` facultative, en heures locales `HH:MM`. Un jour absent reste à renseigner. Le champ est facultatif et le format reste en version 1. Un fichier antérieur se rouvre sans horaires. Une heure invalide, un jour inconnu ou des pauses incohérentes font refuser le fichier, qui reste intact. Une classe avec des horaires est archivée et non supprimée.
-
-[hours.ts](../../src/years/hours.ts) contrôle la saisie et la lecture du fichier avec les mêmes règles. Il déduit le temps disponible et les jours manquants sans les enregistrer. Deux pauses peuvent se suivre sans se chevaucher. Si la classe cesse de travailler le mercredi matin, ses horaires restent dans le fichier sans compter dans le total, et reviennent si le mercredi est réactivé.
-
-Modifier `hours` ne change ni `grid` ni les `periods` de l’année. LM-067 copiera ces horaires dans chaque nouveau brouillon de période, sans lien permanent avec eux.
+Les fériés nationaux sont calculés, fêtes mobiles comprises. Les particularités locales, par exemple en Alsace-Moselle, se saisissent en exception. Le ministère publie le jour de reprise, l’application enregistre la veille comme dernier jour sans classe. Un pont d’un seul jour, publié avec deux dates identiques, est conservé. La même requête, envoyée au choix de l’académie ou de l’année, fournit les bornes de l’année et les vacances. Une réponse devenue obsolète est ignorée. Elle ne contient ni classe ni exception. Aucun de ces réglages ne modifie les classes ni leur `grid`.
 
 ### Accès au dossier du cahier (ticket 68)
 
