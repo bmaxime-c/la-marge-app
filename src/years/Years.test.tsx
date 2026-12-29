@@ -8,7 +8,7 @@ const year = {
   academy: 'Lyon',
   start: '2026-09-01',
   end: '2027-07-02',
-  classes: ['CE1'],
+  classes: [{ id: 1, name: 'CE1', archived: false, grid: [] }],
   periods: [{ start: '2026-08-31', end: '2026-09-15' }],
   archived: false,
 }

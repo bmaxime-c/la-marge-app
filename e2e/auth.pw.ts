@@ -163,6 +163,7 @@ for (const discard of [false, true]) {
     })
     await page.goto(app + '?code=confirmation')
     const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    await page.getByRole('link', { name: 'Année et classes' }).click()
     await click('Choisir mon dossier')
     await click('Créer une année')
     await page.getByLabel('Académie').selectOption({ label: 'Lyon' })
@@ -177,12 +178,15 @@ for (const discard of [false, true]) {
       if (discard) await dialog.accept()
       else await dialog.dismiss()
     })
+    await page.getByRole('link', { name: 'Mon compte' }).click()
     await click('Se déconnecter')
     expect(message).toContain('non enregistrées')
     if (!discard) {
+      await page.getByRole('link', { name: 'Année et classes' }).click()
       await expect(page.getByLabel(/^Intitulé/)).toHaveValue('Essai local')
       await click('Réessayer l’enregistrement')
       await expect(page.getByText('Enregistré', { exact: true })).toBeVisible()
+      await page.getByRole('link', { name: 'Mon compte' }).click()
       await click('Se déconnecter')
     }
     await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible()
