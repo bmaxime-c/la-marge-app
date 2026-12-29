@@ -129,6 +129,7 @@ test('ouvrir directement le dossier mémorisé, année et classe comprises', asy
   await memoriser(page)
   await page.goto(app)
   await expect(titre(page, 'Mon compte')).toBeVisible()
+  await expect(page.getByText('Dossier ouvert : Cahier', { exact: true })).toBeVisible()
   await expect(memoire(page)).toBeChecked()
   await reglages(page)
   await expect(active(page)).toContainText('CP A')

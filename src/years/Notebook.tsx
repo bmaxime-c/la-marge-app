@@ -244,7 +244,9 @@ export function Notebook({ owner, status, heading, busy, notice, error, onLogout
             {children}
             <fieldset className="classes" disabled={pending}>
               <legend>Dossier du cahier</legend>
-              <p>{opened.folder.name}</p>
+              <p>
+                Dossier ouvert : <strong>{opened.folder.name}</strong>
+              </p>
               {remembering}
               <Button variant="outline" onClick={choose}>
                 Changer de dossier
