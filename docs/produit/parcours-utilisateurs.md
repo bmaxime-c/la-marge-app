@@ -10,7 +10,11 @@ Sous l’année active, il crée CP A puis CP B et choisit CP A. L’année et l
 
 Avant de placer la Lecture, il clique sur « Régler les horaires » dans la carte de CP A. Une carte s’affiche par jour travaillé. Le lundi va de 8 h 30 à 16 h 30 avec deux récréations de 15 minutes et un déjeuner de 11 h 30 à 13 h 30, soit 5 h 30 disponibles. Le total reste provisoire et nomme les jours qui manquent. Il recopie le lundi sur mardi, jeudi et vendredi et lit 22 h. Si un jour a déjà des horaires, il voit lesquels seront remplacés et peut annuler. L’année ayant école le mercredi matin, il saisit ce jour à part, de 8 h 30 à 11 h 45 avec une récréation, soit 3 h. Le total de la semaine devient 25 h et s’affiche sur la carte de CP A. Une année sans mercredi matin ne le propose pas. Une pause hors de la journée ou qui en chevauche une autre est refusée avec le jour et les heures en cause. En cas de refus d’écriture, sa saisie reste affichée et il réessaie. Il règle CP B séparément, sans la rendre active. S’il avance ensuite la récréation de CP A de 10 h à 9 h 50, CP B, les périodes et les grilles enregistrées ne changent pas. S’il s’est trompé d’année, il supprime ses classes, même si elles ont des horaires, puis l’année. La confirmation annonce la perte des horaires. Rien ne change en classe ni au retour à domicile.
 
-L’enseignant règle sa période, crée la matière Lecture puis les séances A, B et C. Il rattache un support fictif à A. La journée suivante doit montrer le créneau de lecture, la séance A, ses horaires et le document. Il doit pouvoir corriger uniquement ce jour et laisser intacte la semaine type.
+Dans « Matières », il choisit le CP et 2026-2027. Il retrouve le Français et les autres matières officielles sans les saisir, avec leur volume annuel, leur moyenne hebdomadaire, la source et la version. Il compare avec 2027-2028 ou un autre niveau. Cette consultation n’enregistre rien et conserve une saisie en cours dans « Année et classes ».
+
+Recette cible, avec la future grille : il crée un créneau de Français de 45 min avec deux activités, lecture puis écriture. Après réouverture, il retrouve le créneau, l’ordre des activités et une ligne Français de 45 min dans la comparaison.
+
+L’enseignant règle sa période puis crée les séances de Français A, B et C. Il rattache un support fictif à A. La journée suivante doit montrer le créneau de lecture, la séance A, ses horaires et le document. Il doit pouvoir corriger uniquement ce jour et laisser intacte la semaine type.
 
 ## En classe sur le poste partagé
 
@@ -41,9 +45,9 @@ Journée au clavier. Survoler « À venir » puis éloigner le pointeur. Tant qu
 Journée garde le focus, le texte reste lisible. Replacer le pointeur sur
 Journée et revenir à Menu avec Maj+Tab. L’aide reste visible jusqu’au départ
 du pointeur. Échap permet aussi de fermer l’aide sans changer de page.
-Réduire le menu puis le rouvrir. Sur téléphone, ouvrir Menu et toucher Matières
+Réduire le menu puis le rouvrir. Sur téléphone, ouvrir Menu et toucher Semaine type
 pour lire la même information. Les destinations en attente ne contiennent aucune
-donnée d’exemple. « Année et classes » ouvre l’écran de paramétrage.
+donnée d’exemple. « Année et classes » et « Matières » ouvrent leur écran.
 Passer de cet écran à Mon compte conserve le dossier ouvert et la saisie en cours.
 
 Dans Apparence, choisir Sombre et recharger dans le même navigateur. Vérifier

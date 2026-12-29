@@ -58,6 +58,18 @@ Chaque classe peut contenir `hours`, avec une entrée par jour renseigné, de `m
 
 Modifier `hours` ne change ni `grid` ni les `periods` de l’année. LM-067 copiera ces horaires dans chaque nouveau brouillon de période, sans lien permanent avec eux. Une classe sans grille se supprime avec ses horaires, après confirmation.
 
+### Référentiel national des matières (LM-065)
+
+`src/subjects/reference.ts` contient les matières officielles du CP au CM2 pour 2026-2027 et 2027-2028, avec volumes annuels en heures et moyennes hebdomadaires en minutes. Le référentiel est livré avec l’application, sans requête réseau ni écriture dans le cahier.
+
+| Version | S’applique à |
+| --- | --- |
+| `cycle-2-2015` | CE1 et CE2 en 2026-2027 |
+| `cycle-2-2026` | CP dès 2026-2027, CE1 et CE2 en 2027-2028 |
+| `cycle-3-2015` | CM1 et CM2, les deux années |
+
+Une mise à jour ajoute une version à la fin de la liste, sans modifier ni retirer les précédentes. `reference` donne la dernière version applicable à un niveau et une année. La validation d’une période (LM-075) devra enregistrer l’identifiant de version par niveau, que `version` retrouvera ensuite. `compare` calcule durées et parts d’un niveau. La grille (LM-071 à LM-074) lui fournira les créneaux. Une matière officielle absente du niveau, comme « Questionner le monde » pour les CM1 d’un créneau CE2-CM1, compte sans cible nationale. LM-074 doit encore arbitrer cet affichage.
+
 ### Accès au dossier du cahier (ticket 68)
 
 `Notebook` se place entre la connexion et l’espace de travail. Sans dossier ouvert, seuls le choix du dossier et la déconnexion sont proposés. Un navigateur sans accès aux dossiers locaux, dont les téléphones, ne permet donc pas d’utiliser l’application. Un rechargement compte comme une nouvelle ouverture.

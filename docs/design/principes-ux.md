@@ -110,6 +110,8 @@ Style adopté par Maxime le 29 décembre 2026 pour tous les écrans à venir. As
 | Élément d’une liste, comme des vacances ou une classe | [Card](../../src/ui/Card.tsx) | Vignette, titre, détails, puis actions à droite. L’élément actif a un contour, un fond et une mention écrite. |
 | Repère illustré | [Tile](../../src/ui/Card.tsx) | Décoratif. Le texte voisin porte le sens. |
 | Conseil ou résultat près d’une action | [Note](../../src/ui/Note.tsx) | Une ou deux phrases. `role="status"` si le texte change. Une erreur reste une alerte. |
+| Choix dans une liste | [Select](../../src/ui/Select.tsx) | Liste native sous son libellé visible, cible de 44 px. |
+| Durée | [duration](../../src/ui/duration.ts) | « 45 min », « 1 h 10 ». Espaces insécables. |
 | Geste familier | [IconButton](../../src/ui/Icon.tsx) | Nom complet, aide courte, cible de 44 px. |
 | Pictogramme | [Icon](../../src/ui/Icon.tsx) | Trait de 2 sur une grille de 24, couleur du texte. Ajouter tout nouveau tracé à cette liste. |
 
