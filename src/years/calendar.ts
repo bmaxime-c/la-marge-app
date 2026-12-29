@@ -113,3 +113,19 @@ export function holidayError(year: Year, { name, start, end }: Holiday) {
   if (start < year.start || end > year.end)
     return 'Choisis des dates entre le ' + short(year.start) + ' et le ' + short(year.end) + '.'
 }
+// La saisie porte le jour de reprise, comme le ministère. L’année conserve le dernier jour sans classe.
+export type Break = { name: string; start: string; back: string }
+export const toHoliday = ({ name, start, back }: Break): Holiday => ({
+  name: name.trim(),
+  start,
+  end: back && addDays(back, -1),
+})
+export const toBreak = (year: Year, h: Holiday): Break => ({
+  name: h.name,
+  start: h.start,
+  back: resumption(year, h) ?? addDays(h.end, 1),
+})
+export const breakError = (year: Year, b: Break) =>
+  b.start && b.back && b.back <= b.start
+    ? 'La reprise doit être après le premier jour.'
+    : holidayError(year, toHoliday(b))

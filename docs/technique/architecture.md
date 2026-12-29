@@ -37,7 +37,7 @@ Les noms sont comparés sans tenir compte des majuscules ni des espaces extérie
 
 ### Calendrier scolaire (LM-004)
 
-Le calendrier appartient à l’année et il est commun à toutes ses classes. Il définit les jours d’école, pas l’emploi du temps. L’année peut contenir `holidays`, une liste de vacances avec un nom et deux dates incluses, `wednesday`, vrai si le mercredi matin est travaillé, et `exceptions`, une liste de dates ouvertes ou fermées. Ces champs sont facultatifs et le format reste en version 1. Un fichier antérieur se rouvre sans vacances, avec quatre jours par semaine. Une date invalide ou une exception en double fait refuser le fichier, qui reste intact.
+Le calendrier appartient à l’année et il est commun à toutes ses classes. [YearSetup.tsx](../../src/years/YearSetup.tsx) garde l’année en mémoire pendant les trois étapes de création et l’écrit une seule fois à la fin. L’interface ne modifie plus ensuite ni l’année ni son calendrier. Seules les classes, l’archivage et la suppression d’une année vide restent possibles. Il définit les jours d’école, pas l’emploi du temps. L’année peut contenir `holidays`, une liste de vacances avec un nom et deux dates incluses, `wednesday`, vrai si le mercredi matin est travaillé, et `exceptions`, une liste de dates ouvertes ou fermées. Ces champs sont facultatifs et le format reste en version 1. Un fichier antérieur se rouvre sans vacances, avec quatre jours par semaine. Pour lui donner un calendrier, supprimer l’année vide et la créer à nouveau. Une date invalide ou une exception en double fait refuser le fichier, qui reste intact.
 
 [calendar.ts](../../src/years/calendar.ts) déduit l’état d’un jour sans rien enregistrer. La première règle applicable l’emporte.
 
@@ -46,7 +46,7 @@ Le calendrier appartient à l’année et il est commun à toutes ses classes. I
 3. Un jour férié national ou des vacances ferment la journée.
 4. La semaine habituelle s’applique, mercredi matin compris s’il est travaillé.
 
-Les fériés nationaux sont calculés, fêtes mobiles comprises. Les particularités locales, par exemple en Alsace-Moselle, se saisissent en exception. Le ministère publie le jour de reprise, l’application enregistre la veille comme dernier jour sans classe. Un pont d’un seul jour, publié avec deux dates identiques, est conservé. La même requête fournit les bornes de l’année et les vacances. Elle ne contient ni classe ni exception. Aucun de ces réglages ne modifie les classes ni leur `grid`.
+Les fériés nationaux sont calculés, fêtes mobiles comprises. Les particularités locales, par exemple en Alsace-Moselle, se saisissent en exception. Le ministère publie le jour de reprise, l’application enregistre la veille comme dernier jour sans classe. Un pont d’un seul jour, publié avec deux dates identiques, est conservé. La même requête, envoyée au choix de l’académie ou de l’année, fournit les bornes de l’année et les vacances. Une réponse devenue obsolète est ignorée. Elle ne contient ni classe ni exception. Aucun de ces réglages ne modifie les classes ni leur `grid`.
 
 ### Accès au dossier du cahier (ticket 68)
 

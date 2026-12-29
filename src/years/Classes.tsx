@@ -2,6 +2,13 @@ import { Button, TextInput } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
 import { classError, newClass, putClass, removableClass, retireClass, type Classroom, type Year } from './model'
 
+export const ClassAdvice = () => (
+  <p>
+    Pour un double niveau, crée deux classes, par exemple CE1 et CE2. Leurs créneaux peuvent différer : l’une fait des
+    maths pendant que l’autre est en arts plastiques.
+  </p>
+)
+
 export function ClassEditor({
   year,
   draft,
@@ -66,12 +73,15 @@ export function ClassEditor({
 
 export function Classes({
   year,
+  creating,
   hidden,
   busy,
   onEdit,
   onChange,
 }: {
   year: Year
+  // Pendant la création de l’année, l’action principale est « Créer l’année ».
+  creating?: boolean
   hidden: boolean
   busy: boolean
   onEdit: (c: Classroom) => void
@@ -141,7 +151,11 @@ export function Classes({
               {archives ? 'Restaurer' : 'Choisir'} {c.name}
             </Button>
           ))}
-        {!archives && <Button onClick={() => onEdit(newClass(year))}>Créer une classe</Button>}
+        {!archives && (
+          <Button variant={creating ? 'outline' : 'filled'} onClick={() => onEdit(newClass(year))}>
+            Créer une classe
+          </Button>
+        )}
         {(archives || year.classes.some((c) => c.archived)) && (
           <Button variant="subtle" onClick={() => toggle(!archives)}>
             {archives ? 'Retour aux classes' : 'Classes archivées'}

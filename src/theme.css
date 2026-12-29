@@ -193,3 +193,38 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .years h3 { font: bold 1.35rem/1.3 var(--heading); margin: 0 0 .75rem; }
 .year { margin: 1.5rem 0 2.5rem; padding-left: 1rem; border-left: 3px solid var(--margin); }
 .year fieldset { margin-top: .75rem; }
+.account:has(.steps) { width: min(54rem, 100% - 2rem); }
+.setup { margin: 1.5rem 0; }
+.setup h4, .setup .classes h4 { margin-block: 0; }
+.setup > .classes, .setup > h4 { margin-top: 1.5rem; }
+.setup [role="alert"] { color: var(--error); font-weight: bold; }
+.setup-end { border-top: 1px solid var(--line) !important; padding-top: 1.25rem !important; margin-top: 1.5rem; }
+.steps { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: var(--curve); overflow: hidden; }
+.workspace .steps { padding: 0; }
+.steps button { flex: 1 1 11rem; width: auto; align-items: center; text-align: left; border-radius: 0; color: var(--ink); }
+.years .steps button:focus-visible { outline-offset: -3px; }
+.steps button[aria-current] { background: var(--selection); color: var(--action); }
+.steps button > [aria-hidden] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-weight: bold;
+}
+.steps small { display: block; font-size: .875rem; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem 2rem; }
+.columns > section { display: grid; gap: .75rem; align-content: start; min-width: 0; }
+.columns h4 { margin: 0; }
+.years ul.holidays { list-style: none; padding: 0; }
+.holidays > li { border-bottom: 1px solid var(--line); padding: .5rem 0; }
+.calendar { display: grid; gap: .5rem; }
+.calendar p { margin: 0; color: var(--secondary); }
+.month-bar { display: flex; align-items: center; justify-content: space-between; }
+.month td:has(button) { padding: 0; }
+.month td button { width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.month td button:hover { background: var(--canvas); }
+.month td button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
+.years .month button:focus-visible { outline-offset: -3px; }
