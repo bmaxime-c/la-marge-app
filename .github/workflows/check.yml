@@ -1,6 +1,8 @@
 name: Vérifications
 on:
   pull_request:
+    # La sortie du brouillon relance ce contrôle, qui déclenche la revue Claude.
+    types: [opened, reopened, synchronize, ready_for_review]
 permissions:
   contents: read
 jobs:

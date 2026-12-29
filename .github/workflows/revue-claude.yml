@@ -1,26 +1,36 @@
 name: Revue Claude
 # Le workflow, les consignes et le script viennent de main, jamais de la PR.
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review]
-    branches: [main]
+  # Relire seulement un commit dont les vérifications passent, pour ménager le quota.
+  workflow_run:
+    workflows: [Vérifications]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      numero:
+        description: Numéro de la PR à relire
+        required: true
 permissions:
   contents: read
 concurrency:
-  group: revue-claude-${{ github.event.pull_request.number }}
+  group: revue-claude-${{ inputs.numero || github.event.workflow_run.pull_requests[0].number || github.run_id }}
   cancel-in-progress: true
 jobs:
   revue-claude:
     # Une PR externe ne doit ni consommer le quota ni approcher le jeton.
-    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.pull_requests[0])
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
       pull-requests: write
     env:
-      NUMERO: ${{ github.event.pull_request.number }}
-      SHA: ${{ github.event.pull_request.head.sha }}
+      NUMERO: ${{ inputs.numero || github.event.workflow_run.pull_requests[0].number }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,9 +40,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+      - name: Choisir le commit à relire
+        id: choix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA_ATTENDU: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/revue.mjs --choisir-revue "$NUMERO"
       # La PR est fournie comme des données à lire. Rien n’est installé ni exécuté.
       - name: Préparer la lecture de la PR
+        if: steps.choix.outputs.sha
         env:
+          SHA: ${{ steps.choix.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
         run: |
           git fetch --quiet origin "refs/pull/$NUMERO/head"
@@ -45,12 +63,13 @@ jobs:
           gh pr view "$NUMERO" --json title,body > pr/description.json
       - name: Relire
         id: claude
+        if: steps.choix.outputs.sha
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           prompt: |
-            Effectue la revue commune de la PR ${{ github.event.pull_request.number }}, en lecture seule et en français.
+            Effectue la revue commune de la PR décrite dans pr/, en lecture seule et en français.
 
             Applique la section « Review guidelines » de AGENTS.md et lis les références du dépôt utiles aux fichiers modifiés.
             La racine du dépôt contient la version de main. La PR se trouve dans pr/ :
@@ -69,7 +88,9 @@ jobs:
             --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent,Task,Read(//proc/**)"
             --json-schema '{"type":"object","additionalProperties":false,"required":["synthese","domaines","anomalies"],"properties":{"synthese":{"type":"string"},"domaines":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["domaine","verdict","analyse","preuves","restant"],"properties":{"domaine":{"type":"string","enum":["Qualité du code et tests","UX","Accessibilité","Sécurité","RGPD","Pérennité des données","Documentation"]},"verdict":{"type":"string","enum":["réussi","échec","non testé","sans objet"]},"analyse":{"type":"string"},"preuves":{"type":"string"},"restant":{"type":"string"}}}},"anomalies":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["bloquant","fichier","ligne","constat","scenario","correction","test"],"properties":{"bloquant":{"type":"boolean"},"fichier":{"type":"string"},"ligne":{"type":"integer"},"constat":{"type":"string"},"scenario":{"type":"string"},"correction":{"type":"string"},"test":{"type":"string"}}}}}}'
       - name: Publier la revue
+        if: steps.choix.outputs.sha
         env:
+          SHA: ${{ steps.choix.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
           RESULTAT: ${{ steps.claude.outputs.structured_output }}
         run: node scripts/revue.mjs --publier-revue "$NUMERO"

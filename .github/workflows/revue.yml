@@ -1,9 +1,7 @@
 name: Contrôle de fusion
+# GitHub bloque pull_request_target sur les dépôts publics. La fin des contrôles le remplace.
 # Tous ces événements utilisent le workflow et le script de main, jamais ceux de la PR.
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, edited, ready_for_review]
-    branches: [main]
   issue_comment:
     types: [created, edited, deleted]
   workflow_run:
