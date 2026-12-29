@@ -2,17 +2,37 @@ import { cheminUX, verifierUX } from './ux.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 
-const robot = 'chatgpt-codex-connector[bot]'
+const robot = 'github-actions[bot]'
+const domainesAttendus = ['Qualité du code et tests', 'UX', 'Accessibilité', 'Sécurité', 'RGPD', 'Pérennité des données', 'Documentation']
 
-// Le résumé natif peut être le seul résultat publié. Refuser un format inconnu.
-function resume(comment) {
-  if (comment.user.login !== robot || !comment.body.startsWith('<!-- codex-pull-request-review-summary -->')) return []
-  const line = comment.body.split('\n')[1]
-  const match = line?.match(/^<!-- codex-review-state:v1 (.+) -->$/)
-  if (!match) throw new Error('Résumé Codex non reconnu, vérifier la PR')
-  const state = JSON.parse(match[1]).code_review
-  if (!state?.commit_sha) throw new Error('Révision Codex inconnue')
-  return [state]
+// Nombre d’anomalies bloquantes de la revue, ou null si la marque manque.
+function lireMarque(review) {
+  if (review.user.login !== robot || review.state !== 'COMMENTED') return null
+  const marque = review.body?.split(/\r?\n/)[0].match(/^<!-- revue-claude:v1 \{"anomalies":(\d+)\} -->$/)
+  return marque ? Number(marque[1]) : null
+}
+
+// Le texte vient d’un modèle qui a lu la PR. Neutraliser mentions, balises et tableaux.
+const texte = valeur => String(valeur ?? '').replace(/\s+/g, ' ').replaceAll('<', '&lt;')
+  .replaceAll('|', '\\|').replaceAll('@', '@\u200b').trim()
+
+export function corpsRevue({ synthese, domaines, anomalies }) {
+  const manquants = domainesAttendus.filter(d => domaines.filter(x => x.domaine === d).length !== 1)
+  if (manquants.length) throw new Error('Revue incomplète : ' + manquants.join(', '))
+  const bloquantes = anomalies.filter(a => a.bloquant).length
+  const echecs = domaines.filter(d => d.verdict === 'échec').length
+  const corps = [
+    '<!-- revue-claude:v1 ' + JSON.stringify({ anomalies: Math.max(bloquantes, echecs) }) + ' -->',
+    '## Revue Claude', '', texte(synthese), '',
+    ...anomalies.flatMap(a => [
+      '### ' + (a.bloquant ? 'Bloquant' : 'À noter') + ' — ' + texte(a.fichier) + ':' + texte(a.ligne), '',
+      '- **Constat** — ' + texte(a.constat), '- **Scénario** — ' + texte(a.scenario),
+      '- **Correction** — ' + texte(a.correction), '- **Test de contrôle** — ' + texte(a.test), '']),
+    'Domaine | Verdict | Analyse | Preuves | Reste à vérifier', '--- | --- | --- | --- | ---',
+    ...domaines.map(d => [d.domaine, d.verdict, d.analyse, d.preuves, d.restant].map(texte).join(' | ')),
+  ].join('\n')
+  if (/sk-ant-|gh[opsu]_|github_pat_/.test(corps)) throw new Error('Un jeton apparaît dans la revue, publication refusée')
+  return corps
 }
 
 // Le premier point ouvert reste lisible dans la liste des contrôles de la PR.
@@ -26,35 +46,27 @@ export function bilan({ sha, check, codeql, reviews, comments, anomalies, altern
   const blocages = [...anomalies]
   if (ux) blocages.push(...verifierUX(sha, ux))
   const decisions = comments.filter(c => c.user.login === 'bmaxime-c').map(c => c.body.trim())
-  const revues = reviews.filter(r =>
-    r.user.login === robot && r.commit_id === sha && r.state !== 'PENDING')
-  const traces = comments.flatMap(resume)
-  const actuelles = traces.filter(t => t.commit_sha === sha)
-  let codex = 'absente'
-  if (revues.length > 1 || actuelles.length > 1) codex = 'doublon à examiner'
-  else if (actuelles.length && (actuelles[0].status !== 'completed' ||
-    actuelles[0].has_unresolved_findings !== false)) {
-    codex = 'inachevée ou anomalies à examiner'
-  } else if (revues.length === 1) {
-    codex = ['COMMENTED', 'APPROVED'].includes(revues[0].state) ? 'publiée' : 'à reprendre'
+  const revues = reviews.map(r => ({ sha: r.commit_id, anomalies: lireMarque(r) })).filter(r => r.anomalies !== null)
+  const actuelles = revues.filter(r => r.sha === sha)
+  let revue = revues.length ? 'périmée' : 'absente'
+  if (actuelles.some(r => r.anomalies > 0) && !decisions.includes('Anomalies écartées ' + sha)) {
+    revue = 'avec anomalies à traiter'
   } else if (actuelles.length) {
-    codex = 'publiée'
-  } else if (decisions.includes('Dérogation Codex ' + sha + ' quota épuisé')) {
-    codex = 'dispensée'
-  } else if (traces.length || reviews.some(r => r.user.login === robot)) {
-    codex = 'périmée'
+    revue = 'publiée'
+  } else if (decisions.includes('Dérogation Claude ' + sha + ' quota épuisé')) {
+    revue = 'dispensée'
   }
-  if (!['publiée', 'dispensée'].includes(codex)) blocages.push('Revue Codex ' + codex)
+  if (!['publiée', 'dispensée'].includes(revue)) blocages.push('Revue Claude ' + revue)
   if (check !== 'success') blocages.push('Vérifications GitHub manquantes ou non réussies')
   if (codeql !== 'success') blocages.push('Analyse CodeQL absente ou non réussie')
   if (alternativeTdd && !decisions.includes('Preuve TDD validée ' + sha)) {
     blocages.push('Preuve TDD alternative à examiner')
   }
   if (!decisions.includes('Accord de fusion ' + sha)) blocages.push('Accord de Maxime absent')
-  return { sha, check, codeql, codex, blocages, statut: resumer(blocages) }
+  return { sha, check, codeql, revue, blocages, statut: resumer(blocages) }
 }
 
-// Lecture seule. Seul publier() écrit, et uniquement le statut « revue » du commit.
+// Lecture seule. Seuls publier() et publierRevue() écrivent, un statut et une revue sans approbation.
 function pages(endpoint, ...args) {
   const output = execFileSync('gh', ['api', '--paginate', endpoint, ...args], { encoding: 'utf8' })
   return output.trim().split('\n').filter(Boolean).map(line => JSON.parse(line))
@@ -89,13 +101,13 @@ function examiner(numero) {
   if (base !== 'main' || state !== 'open') throw new Error('PR ouverte vers main requise')
   const message = pages(repo + 'commits/' + sha, '--jq', '.commit | {message}')[0].message
   const alternativeTdd = /^TDD-Motif:/m.test(message)
-  const reviews = pages(pr + '/reviews', '--jq', '.[] | {user:{login:.user.login},commit_id,state}')
+  const reviews = pages(pr + '/reviews', '--jq', '.[] | {user:{login:.user.login},commit_id,state,body}')
   const comments = pages(repo + 'issues/' + numero + '/comments', '--jq',
-    '.[] | select(.user.login=="bmaxime-c" or .user.login=="chatgpt-codex-connector[bot]") | {user:{login:.user.login},body}')
+    '.[] | select(.user.login=="bmaxime-c") | {user:{login:.user.login},body}')
   const controles = pages(repo + 'commits/' + sha + '/check-runs', '--jq',
     '.check_runs[] | {id,name,conclusion,app:.app.slug}')
-  // Le contrôle qui exécute ce script est encore en cours pendant l’évaluation.
-  const runs = controles.filter(r => r.app === 'github-actions' && r.name !== 'evaluer-revue')
+  // Le contrôle qui exécute ce script est en cours. La revue Claude est jugée sur son contenu publié.
+  const runs = controles.filter(r => r.app === 'github-actions' && !['evaluer-revue', 'revue-claude'].includes(r.name))
   const codeql = controles.filter(r => r.app === 'github-advanced-security' && r.name === 'CodeQL')
     .sort((a, b) => b.id - a.id)[0]?.conclusion
   const anomalies = pages('graphql', '-F', 'number=' + numero, '-f', 'query=' +
@@ -141,8 +153,19 @@ function publier() {
   }
 }
 
+// Le verdict est rattaché au commit relu, même si la PR a reçu un nouvel envoi entre-temps.
+function publierRevue(numero) {
+  if (!/^[1-9]\d*$/.test(numero ?? '')) throw new Error('Numéro de PR attendu')
+  if (!process.env.RESULTAT) throw new Error('Aucun résultat de revue à publier')
+  const body = corpsRevue(JSON.parse(process.env.RESULTAT))
+  execFileSync('gh', ['api', '-X', 'POST', repo + 'pulls/' + numero + '/reviews', '--silent', '--input', '-'],
+    { input: JSON.stringify({ commit_id: process.env.SHA, event: 'COMMENT', body }) })
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + '\n')
+}
+
 if (import.meta.main) {
   if (process.argv[2] === '--publier') publier()
+  else if (process.argv[2] === '--publier-revue') publierRevue(process.argv[3])
   else {
     const resultat = examiner(process.argv[2])
     console.log(JSON.stringify(resultat, null, 2))

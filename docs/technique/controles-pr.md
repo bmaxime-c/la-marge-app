@@ -10,7 +10,7 @@ Le [workflow actuel](../../.github/workflows/check.yml) exécute déjà `npm ci`
 
 ## Contrôles proposés
 
-Codex prépare les scénarios, vérifie les résultats des outils et joint les preuves. Maxime réalise ou fait réaliser les essais humains indiqués et décide de la fusion. Chaque ligne applicable est obligatoire. Une anomalie avérée, un résultat absent ou périmé bloque la fusion. Appliquer à chaque ligne la procédure de contestation ci-dessous.
+Claude Code prépare les scénarios, vérifie les résultats des outils et joint les preuves. Maxime réalise ou fait réaliser les essais humains indiqués et décide de la fusion. Chaque ligne applicable est obligatoire. Une anomalie avérée, un résultat absent ou périmé bloque la fusion. Appliquer à chaque ligne la procédure de contestation ci-dessous.
 
 | Quand | Contrôle reproductible et outil | Preuve attendue sur la PR | Vérification humaine |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ Codex prépare les scénarios, vérifie les résultats des outils et joint les p
 | RGPD, flux ou affichage modifié | Vitest et Playwright, tracer un marqueur fictif dans requêtes, journaux et projections, vérifier son effacement | Destinations contrôlées, absence de fuite et résultat après suppression | Examiner nécessité, droits, durée et destinataires avec LM-043 |
 | Pérennité, toute manipulation de données | Vitest sur chaque ancien format valide et le format actuel, export complet, restauration après panne, interruption et archive invalide | Comparaison avant/après des valeurs, historiques, documents et liens. Cahier intact en cas d’échec | Ouvrir la copie locale hors application après déchiffrement |
 | Toute PR | Vérifier les liens et commandes concernés, comparer le diff aux décisions | Références lues, fichiers actualisés ou justification | Vérifier la conformité réelle. Une décision structurante non documentée bloque |
-| Toute PR | Revue Codex native unique du dernier commit et statut `revue` (LM-053) | SHA, lien de revue, discussions et contrôles résolus | Maxime examine les preuves et donne son accord sur ce SHA |
+| Toute PR | Revue Claude du dernier commit et statut `revue` (LM-053) | SHA, lien de revue, discussions et contrôles résolus | Maxime examine les preuves et donne son accord sur ce SHA |
 
 ## Budget nul sur dépôt public
 
@@ -33,14 +33,14 @@ Codex prépare les scénarios, vérifie les résultats des outils et joint les p
 - [GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) est gratuit sur un dépôt public avec les runners standards. Choisir Linux standard et joindre des synthèses expurgées dans la PR. Les journaux et artefacts sont consultables par des tiers, n’y placer aucune donnée réelle.
 - [Snyk Free](https://snyk.io/plans/) sert uniquement aux dépendances. Vérifier dans le compte les limites effectives. Repli proposé avec `npm audit`. Ce repli a une couverture différente. Sans équivalence approuvée par Maxime en amont, attendre le renouvellement du contrôle requis.
 - CodeQL et la détection de secrets de GitHub sont gratuits sur un dépôt public. Un retour du dépôt en privé les désactiverait, ainsi que la protection de `main` sur le forfait gratuit.
-- Codex reste limité aux revues incluses. Seule la dérogation nominative pour quota épuisé de LM-053 est admise. Aucun essai temporaire, achat de crédits ou dépassement payant. Les soldes réels des comptes restent à vérifier.
+- La revue Claude utilise le quota de l’abonnement existant. Seule la dérogation nominative pour quota épuisé de LM-053 est admise. Aucun essai temporaire, achat de crédits ou dépassement payant.
 
 ## Décider et corriger
 
-Dans le [bilan unique](../../.github/pull_request_template.md), dater les résultats du SHA examiné. Pour chaque anomalie, reprendre le [diagnostic commun](../../AGENTS.md#bilan-commun), préciser le caractère bloquant et utiliser uniquement des données fictives. Codex corrige sur la branche dans le périmètre validé avant relecture, conserve le diagnostic et joint la correction et le nouvel essai. Relancer les contrôles sur le nouveau SHA. En cas de doute ou de changement de périmètre, demander l’arbitrage de Maxime.
+Dans le [bilan unique](../../.github/pull_request_template.md), dater les résultats du SHA examiné. Pour chaque anomalie, reprendre le [diagnostic commun](../../AGENTS.md#bilan-commun), préciser le caractère bloquant et utiliser uniquement des données fictives. Claude Code corrige sur la branche dans le périmètre validé avant relecture, conserve le diagnostic et joint la correction et le nouvel essai. Relancer les contrôles sur le nouveau SHA. En cas de doute ou de changement de périmètre, demander l’arbitrage de Maxime.
 
 Pour tout faux positif présumé, reproduire le cas, citer la règle, fournir une contre-preuve et faire trancher Maxime avant de lever le blocage. Conserver la décision motivée sur la PR. Aucune désactivation globale ni assimilation d’un test absent à une réussite.
 
-Les [règles appliquées à `main`](../organisation/validation.md#ce-que-github-impose) ne demandent aucune approbation formelle, car l’[auteur d’une PR ne peut pas approuver la sienne](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews) et les PR de Codex portent le compte de Maxime. Son commentaire d’accord, vérifié par le statut `revue`, en tient lieu. Une identité séparée pour l’agent permettra d’exiger une approbation native.
+Les [règles appliquées à `main`](../organisation/validation.md#ce-que-github-impose) ne demandent aucune approbation formelle, car l’[auteur d’une PR ne peut pas approuver la sienne](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews) et les PR de l’agent portent le compte de Maxime. Son commentaire d’accord, vérifié par le statut `revue`, en tient lieu. Une identité séparée pour l’agent permettra d’exiger une approbation native.
 
-Après accord de Maxime, réutiliser les cartes techniques existantes et prévoir une carte distincte par outil manquant, avec installation, configuration, essais et critères de validation. LM-057 précède LM-058. Aucun nouveau déclencheur Codex ni synchronisation avec Trello.
+Après accord de Maxime, réutiliser les cartes techniques existantes et prévoir une carte distincte par outil manquant, avec installation, configuration, essais et critères de validation. LM-057 précède LM-058. Aucune synchronisation avec Trello.

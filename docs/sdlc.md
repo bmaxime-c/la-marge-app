@@ -1,15 +1,15 @@
 # Cycle de développement de La Marge
 
-Dans une session Codex, l’agent effectue les transitions sur le [tableau La Marge](https://trello.com/b/vKFibZF1/la-marge) avec le connecteur Trello. Le déclenchement sans intervention humaine relève de la [carte 63](https://trello.com/c/Bi3NRnr6). Son déploiement ne conditionne pas le suivi manuel.
+Dans une session Claude Code, l’agent effectue les transitions sur le [tableau La Marge](https://trello.com/b/vKFibZF1/la-marge) avec le connecteur Trello. Le déclenchement sans intervention humaine relève de la [carte 63](https://trello.com/c/Bi3NRnr6). Son déploiement ne conditionne pas le suivi manuel.
 
 ## Étapes et conditions de passage
 
 | Étape visée | Quand et comment y passer |
 |---|---|
 | Backlog | La carte attend le début de l’affinage. |
-| En cours d’affinage | Sur demande d’affinage, suivre [`$affiner-carte`](../.agents/skills/affiner-carte/SKILL.md). Depuis « Backlog », déplacer la carte sans demander de confirmation. Si elle est déjà « En cours d’affinage », reprendre directement. Demander confirmation avant de rouvrir une carte déjà avancée. |
+| En cours d’affinage | Sur demande d’affinage, suivre [`/affiner-carte`](../.claude/skills/affiner-carte/SKILL.md). Depuis « Backlog », déplacer la carte sans demander de confirmation. Si elle est déjà « En cours d’affinage », reprendre directement. Demander confirmation avant de rouvrir une carte déjà avancée. |
 | Prête | Consigner le périmètre, les exclusions, les critères observables et l’impact sur la journée témoin. Résoudre toutes les questions et contradictions. Obtenir et consigner l’approbation explicite de Maxime sur cette version. |
-| En cours | Sur demande de réalisation, suivre [`$developper-carte`](../.agents/skills/developper-carte/SKILL.md) et vérifier les preuves de « Prête » et les dépendances. Déplacer la carte et vérifier la destination avant toute exécution. Pour un changement du dépôt, travailler sur une branche dédiée et la lier à la carte. |
+| En cours | Sur demande de réalisation, suivre [`/developper-carte`](../.claude/skills/developper-carte/SKILL.md) et vérifier les preuves de « Prête » et les dépendances. Déplacer la carte et vérifier la destination avant toute exécution. Pour un changement du dépôt, travailler sur une branche dédiée et la lier à la carte. |
 | En relecture | Relier la carte et la PR, vérifier les contrôles de livraison sur le dernier commit et joindre résultats, limites et recette. En cas de correction demandée, revenir en « En cours », corriger, rejouer les contrôles puis soumettre à nouveau. |
 | Validée | Appliquer les [contrôles avant fusion](organisation/validation.md#contrôle-avant-fusion-sur-main). Vérifier l’accord explicite de Maxime pour le dernier commit et la fusion effective sur GitHub avant de déplacer la carte. |
 
@@ -29,7 +29,7 @@ Expliquer sur la carte pourquoi les cases relatives à la branche, à la PR et �
 
 ## Suivi sur la carte
 
-En entretien manuel, seul le déplacement initial vers « En cours d’affinage » peut précéder les questions dans Codex. Si Maxime demande de poursuivre dans Trello, y reporter les questions ouvertes et appliquer « Réponse attendue » si disponible. Retirer cette étiquette après résolution. Dans le flux automatique, signaler directement le blocage sur la carte avec cette étiquette.
+En entretien manuel, seul le déplacement initial vers « En cours d’affinage » peut précéder les questions dans Claude Code. Si Maxime demande de poursuivre dans Trello, y reporter les questions ouvertes et appliquer « Réponse attendue » si disponible. Retirer cette étiquette après résolution. Dans le flux automatique, signaler directement le blocage sur la carte avec cette étiquette.
 
 La carte contient une checklist « SDLC » avec les preuves suivantes.
 
@@ -45,7 +45,7 @@ Réutiliser la checklist existante et cocher seulement les éléments prouvés. 
 
 ## Répondre depuis Trello ou le chat
 
-Dans le flux automatique cible, chaque question apparaît sur la carte avec un identifiant stable comme `Q-03`. Avec la commande manuelle `$affiner-carte`, le lot de questions est posé d’abord dans le chat Codex. Les décisions confirmées sont reportées sur la carte. Les questions ouvertes sont publiées en commentaire si l’utilisateur demande de poursuivre dans Trello. Une réponse peut arriver sous forme de commentaire Trello ou de message dans une conversation reliée à cette carte. Le pont chat doit transmettre au service l’identité du répondant, la carte, la question et la réponse. Si plusieurs questions correspondent au message, demander laquelle est visée.
+Dans le flux automatique cible, chaque question apparaît sur la carte avec un identifiant stable comme `Q-03`. Avec la commande manuelle `/affiner-carte`, le lot de questions est posé d’abord dans le chat Claude Code. Les décisions confirmées sont reportées sur la carte. Les questions ouvertes sont publiées en commentaire si l’utilisateur demande de poursuivre dans Trello. Une réponse peut arriver sous forme de commentaire Trello ou de message dans une conversation reliée à cette carte. Le pont chat doit transmettre au service l’identité du répondant, la carte, la question et la réponse. Si plusieurs questions correspondent au message, demander laquelle est visée.
 
 Les deux canaux utilisent la même opération d’enregistrement. La décision et sa source sont visibles sur la carte, avec un lien lorsque le canal le permet. L’agent reprend l’entretien à partir de cet état et intègre la réponse dans le ticket. Une réponse partielle laisse la question ouverte et précise ce qui manque. Deux réponses incompatibles rouvrent la question pour arbitrage. L’approbation du périmètre et l’accord de fusion restent deux décisions explicites.
 

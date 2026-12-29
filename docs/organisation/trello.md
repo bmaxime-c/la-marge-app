@@ -12,7 +12,7 @@ Si Trello est inaccessible, indiquer ce qui reste invérifiable. Pour une analys
 
 ## Cycle d’une carte
 
-Appliquer les [conditions de passage du cycle SDLC](../sdlc.md#étapes-et-conditions-de-passage) à chaque demande, même en langage courant. Codex effectue et vérifie les déplacements pendant la session. Le déclenchement automatique est suivi séparément.
+Appliquer les [conditions de passage du cycle SDLC](../sdlc.md#étapes-et-conditions-de-passage) à chaque demande, même en langage courant. Claude Code effectue et vérifie les déplacements pendant la session. Le déclenchement automatique est suivi séparément.
 
 Pour une [recette ou décision sans modification du dépôt](../sdlc.md#sans-modification-du-dépôt), joindre le bilan et la décision finale à la carte. Pour une modification documentaire du dépôt, relier la PR comme pour le code.
 

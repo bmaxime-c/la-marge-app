@@ -1,6 +1,6 @@
 # Examiner l’impact RGPD de chaque évolution
 
-À chaque PR et après chaque correction, Codex répond dans la rubrique RGPD de la [revue commune](../../AGENTS.md#bilan-commun) à cette question de [LM-043](https://trello.com/c/3ZpHNiZe) — une donnée d’élève ou d’enseignant devient-elle accessible à une nouvelle personne ou pour une nouvelle finalité ? Examiner aussi les changements indirects, comme un message d’erreur transmis à un prestataire.
+À chaque PR et après chaque correction, Claude Code répond dans la rubrique RGPD de la [revue commune](../../AGENTS.md#bilan-commun) à cette question de [LM-043](https://trello.com/c/3ZpHNiZe) — une donnée d’élève ou d’enseignant devient-elle accessible à une nouvelle personne ou pour une nouvelle finalité ? Examiner aussi les changements indirects, comme un message d’erreur transmis à un prestataire.
 
 ## Décisions pour la première version
 

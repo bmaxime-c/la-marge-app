@@ -15,6 +15,7 @@ on:
       - Vérification des migrations Supabase
       - Parcours e-mail Supabase
       - Sécurité CodeQL
+      - Revue Claude
     types: [completed]
   # Résultats de Snyk.
   status:
