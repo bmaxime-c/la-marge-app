@@ -40,7 +40,7 @@ Dans la même PR, relier chaque critère aux tests et aux commandes, fournir les
 - Une tâche, une branche dédiée, une PR limitée au périmètre convenu. Suivre [le travail en parallèle](docs/organisation/developpement.md). Aucun changement métier directement sur `main`.
 - Protéger l’historique des séances et la confidentialité. Utiliser uniquement des données fictives. Ne jamais copier de secrets ou de guide d’éditeur. La maquette sert à comprendre les parcours. Ne pas reproduire son interface ni importer son code dans le produit.
 - Ajouter les tests adaptés, lancer `npm run check` et suivre [la recette](docs/organisation/validation.md). Indiquer les échecs et les vérifications non effectuées.
-- Consigner les décisions durables dans les documents concernés dans la même PR. Relier la carte et la PR, donner les étapes de vérification. Ne pas fusionner ni marquer « Validée » sans accord explicite du responsable.
+- Consigner les décisions durables dans les documents concernés dans la même PR. Relier la carte et la PR, donner les étapes de vérification. Travailler avec le [compte de l’agent](docs/organisation/validation.md#compte-de-lagent). Ne jamais approuver une PR au nom de Maxime. Ne pas fusionner ni marquer « Validée » sans son accord explicite.
 
 ## Review guidelines
 
@@ -70,4 +70,4 @@ Donner une ligne par domaine, y compris pour une PR documentaire. Utiliser le fo
 
 Verdicts possibles — **réussi**, **échec**, **non testé** ou **sans objet** avec justification. Distinguer les commandes exécutées pendant la revue des résultats fournis par la PR. Si le canal de revue ne publie que des anomalies, joindre le bilan à la PR sans lancer une seconde revue.
 
-Un échec ou une preuve obligatoire manquante bloque la recommandation de fusion. Le silence de Claude ne vaut pas validation. Seul Maxime peut déroger à la revue Claude pour quota épuisé, pour un commit précis, avec motif et décision consignés dans la PR. Les autres contrôles et son accord final restent requis. Suivre la [recette de revue](docs/organisation/validation.md#essai-de-la-grille-de-revue).
+Un échec ou une preuve obligatoire manquante bloque la recommandation de fusion. Le silence de Claude ne vaut pas validation. Seul Maxime peut déroger à la revue Claude pour quota épuisé, pour un commit précis, avec motif et décision consignés dans la PR. Les autres contrôles et son approbation de la PR restent requis. Suivre la [recette de revue](docs/organisation/validation.md#essai-de-la-grille-de-revue).

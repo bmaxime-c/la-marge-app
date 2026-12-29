@@ -38,7 +38,7 @@ La carte contient une checklist « SDLC » avec les preuves suivantes.
 - [ ] Périmètre, exclusions et critères approuvés
 - [ ] Branche dédiée liée
 - [ ] PR liée et contrôles vérifiés
-- [ ] Accord explicite de fusion enregistré
+- [ ] PR approuvée par Maxime dans GitHub
 - [ ] Fusion confirmée
 
 Réutiliser la checklist existante et cocher seulement les éléments prouvés. Conserver la date, la version, la preuve et l’auteur de chaque décision. Le futur service vérifiera ces éléments et tiendra le journal des transitions.
@@ -47,13 +47,13 @@ Réutiliser la checklist existante et cocher seulement les éléments prouvés. 
 
 Dans le flux automatique cible, chaque question apparaît sur la carte avec un identifiant stable comme `Q-03`. Avec la commande manuelle `/affiner-carte`, le lot de questions est posé d’abord dans le chat Claude Code. Les décisions confirmées sont reportées sur la carte. Les questions ouvertes sont publiées en commentaire si l’utilisateur demande de poursuivre dans Trello. Une réponse peut arriver sous forme de commentaire Trello ou de message dans une conversation reliée à cette carte. Le pont chat doit transmettre au service l’identité du répondant, la carte, la question et la réponse. Si plusieurs questions correspondent au message, demander laquelle est visée.
 
-Les deux canaux utilisent la même opération d’enregistrement. La décision et sa source sont visibles sur la carte, avec un lien lorsque le canal le permet. L’agent reprend l’entretien à partir de cet état et intègre la réponse dans le ticket. Une réponse partielle laisse la question ouverte et précise ce qui manque. Deux réponses incompatibles rouvrent la question pour arbitrage. L’approbation du périmètre et l’accord de fusion restent deux décisions explicites.
+Les deux canaux utilisent la même opération d’enregistrement. La décision et sa source sont visibles sur la carte, avec un lien lorsque le canal le permet. L’agent reprend l’entretien à partir de cet état et intègre la réponse dans le ticket. Une réponse partielle laisse la question ouverte et précise ce qui manque. Deux réponses incompatibles rouvrent la question pour arbitrage. L’approbation du périmètre, sur la carte, et celle de la PR, dans GitHub, restent deux décisions explicites.
 
 ## Automatisation prévue
 
 Un service reçoit les événements Trello, notamment l’entrée dans une liste et l’ajout d’un commentaire. Il lit le dépôt au commit identifié, exécute le skill pour l’affinage et persiste l’état par identifiant de carte. Il reçoit aussi les réponses du pont chat et les preuves GitHub nécessaires aux étapes de développement.
 
-Avant toute transition, le service vérifie que l’étape précédente est terminée, que ses preuves correspondent à la version pertinente et qu’aucune question n’est ouverte. Une modification de fond du ticket invalide l’approbation du périmètre et impose une nouvelle validation. Une mise à jour de la PR après accord déclenche une nouvelle demande d’accord sur la version à fusionner.
+Avant toute transition, le service vérifie que l’étape précédente est terminée, que ses preuves correspondent à la version pertinente et qu’aucune question n’est ouverte. Une modification de fond du ticket invalide l’approbation du périmètre et impose une nouvelle validation. Une mise à jour de la PR après approbation impose une nouvelle approbation dans GitHub.
 
 Un membre Trello autorisé peut déplacer une carte manuellement. Le service doit refuser tout démarrage sur la seule foi de la liste et rétablir la dernière liste valide si un déplacement contourne les conditions. Pour éviter qu’un déplacement déclenche du travail avant sa correction, les automatisations qui lancent le développement doivent passer par le service. Côté GitHub, la [protection de `main` et le statut `revue`](organisation/validation.md#contrôle-avant-fusion-sur-main) contrôlent déjà les preuves de la PR. Ils ne vérifient ni la liste Trello ni l’accord sur le périmètre, qui reposent encore sur la discipline de l’agent.
 

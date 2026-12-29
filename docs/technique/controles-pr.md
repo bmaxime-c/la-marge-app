@@ -25,7 +25,7 @@ Claude Code prépare les scénarios, vérifie les résultats des outils et joint
 | RGPD, flux ou affichage modifié | Vitest et Playwright, tracer un marqueur fictif dans requêtes, journaux et projections, vérifier son effacement | Destinations contrôlées, absence de fuite et résultat après suppression | Examiner nécessité, droits, durée et destinataires avec LM-043 |
 | Pérennité, toute manipulation de données | Vitest sur chaque ancien format valide et le format actuel, export complet, restauration après panne, interruption et archive invalide | Comparaison avant/après des valeurs, historiques, documents et liens. Cahier intact en cas d’échec | Ouvrir la copie locale hors application après déchiffrement |
 | Toute PR | Vérifier les liens et commandes concernés, comparer le diff aux décisions | Références lues, fichiers actualisés ou justification | Vérifier la conformité réelle. Une décision structurante non documentée bloque |
-| Toute PR | Revue Claude du dernier commit et statut `revue` (LM-053) | SHA, lien de revue, discussions et contrôles résolus | Maxime examine les preuves et donne son accord sur ce SHA |
+| Toute PR | Revue Claude du dernier commit et statut `revue` (LM-053) | SHA, lien de revue, discussions et contrôles résolus | Maxime examine les preuves et approuve ce SHA dans GitHub |
 
 ## Budget nul sur dépôt public
 
@@ -41,6 +41,6 @@ Dans le [bilan unique](../../.github/pull_request_template.md), dater les résul
 
 Pour tout faux positif présumé, reproduire le cas, citer la règle, fournir une contre-preuve et faire trancher Maxime avant de lever le blocage. Conserver la décision motivée sur la PR. Aucune désactivation globale ni assimilation d’un test absent à une réussite.
 
-Les [règles appliquées à `main`](../organisation/validation.md#ce-que-github-impose) ne demandent aucune approbation formelle, car l’[auteur d’une PR ne peut pas approuver la sienne](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews) et les PR de l’agent portent le compte de Maxime. Son commentaire d’accord, vérifié par le statut `revue`, en tient lieu. Une identité séparée pour l’agent permettra d’exiger une approbation native.
+L’accord de Maxime est une approbation GitHub. Un [compte distinct pour l’agent](../organisation/validation.md#compte-de-lagent) la rend possible, car l’[auteur d’une PR ne peut pas approuver la sienne](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews).
 
 Après accord de Maxime, réutiliser les cartes techniques existantes et prévoir une carte distincte par outil manquant, avec installation, configuration, essais et critères de validation. LM-057 précède LM-058. Aucune synchronisation avec Trello.

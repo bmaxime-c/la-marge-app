@@ -5,15 +5,13 @@ const { bilan } = revue
 
 const sha = 'a'.repeat(40)
 const max = body => ({ user: { login: 'bmaxime-c' }, body })
-const accord = max('Accord de fusion ' + sha)
 const quota = max('Dérogation Claude ' + sha + ' quota épuisé')
 const marque = anomalies => '<!-- revue-claude:v1 {"anomalies":' + anomalies + '} -->\n## Revue'
 const review = { user: { login: 'github-actions[bot]' }, commit_id: sha, state: 'COMMENTED', body: marque(0) }
-const ok = { sha, check: 'success', codeql: 'success', reviews: [review], comments: [accord], anomalies: [] }
+const ok = { sha, check: 'success', codeql: 'success', reviews: [review], comments: [], anomalies: [] }
 
-test('revue unique et accord distinct sur la version courante', () => {
+test('le contrôle est vert sans commentaire d’accord, GitHub exigeant l’approbation', () => {
   expect(bilan(ok).blocages).toEqual([])
-  expect(bilan({ ...ok, comments: [] }).blocages).toContain('Accord de Maxime absent')
 })
 test('un test vert ne couvre pas une anomalie RGPD', () => {
   expect(bilan({ ...ok, anomalies: ['RGPD'] }).blocages).toContain('RGPD')
@@ -26,35 +24,33 @@ test('une revue absente, périmée ou sans marque reconnue bloque', () => {
 })
 test('dérogation de quota limitée au responsable et au commit, sans neutraliser les contrôles', () => {
   const absent = { ...ok, reviews: [] }
-  const derogation = { ...absent, comments: [quota, accord] }
+  const derogation = { ...absent, comments: [quota] }
   expect(bilan(derogation)).toMatchObject({ revue: 'dispensée', blocages: [] })
   for (const comment of [max('Dérogation Claude ancien quota épuisé'), { ...quota, user: { login: 'autre' } }]) {
-    expect(bilan({ ...absent, comments: [comment, accord] }).blocages.length).toBeGreaterThan(0)
+    expect(bilan({ ...absent, comments: [comment] }).blocages.length).toBeGreaterThan(0)
   }
   for (const check of ['failure', 'pending', null]) {
     expect(bilan({ ...derogation, check }).blocages.length).toBeGreaterThan(0)
   }
-  expect(bilan({ ...derogation, comments: [quota] }).blocages).toContain('Accord de Maxime absent')
   expect(bilan({ ...derogation, reviews: [{ ...review, body: marque(1) }] }).blocages.length).toBeGreaterThan(0)
 })
 
-test('une revue humaine ne remplace pas Claude et une dérogation ne vaut pas accord', () => {
+test('une revue humaine ne remplace pas la revue Claude', () => {
   const reviews = [{ ...review, user: { login: 'autre' } }]
   expect(bilan({ ...ok, reviews }).revue).toBe('absente')
-  expect(bilan({ ...ok, comments: [quota] }).blocages).toContain('Accord de Maxime absent')
 })
 
-test('après un nouvel envoi, accord et dispense sont caducs', () => {
-  const suite = bilan({ ...ok, sha: 'b'.repeat(40), comments: [quota, accord] })
-  expect(suite.blocages).toEqual(['Revue Claude périmée', 'Accord de Maxime absent'])
+test('après un nouvel envoi, la dispense est caduque', () => {
+  const suite = bilan({ ...ok, sha: 'b'.repeat(40), comments: [quota] })
+  expect(suite.blocages).toEqual(['Revue Claude périmée'])
 })
 
 test('une anomalie bloquante exige une correction ou une décision de Maxime sur ce commit', () => {
   const signalee = { ...ok, reviews: [{ ...review, body: marque(2) }] }
   expect(bilan(signalee).blocages).toEqual(['Revue Claude avec anomalies à traiter'])
-  expect(bilan({ ...signalee, comments: [accord, max('Anomalies écartées ' + sha)] }).blocages).toEqual([])
+  expect(bilan({ ...signalee, comments: [max('Anomalies écartées ' + sha)] }).blocages).toEqual([])
   for (const c of [max('Anomalies écartées ancien'), { user: { login: 'autre' }, body: 'Anomalies écartées ' + sha }]) {
-    expect(bilan({ ...signalee, comments: [accord, c] }).blocages.length).toBeGreaterThan(0)
+    expect(bilan({ ...signalee, comments: [c] }).blocages.length).toBeGreaterThan(0)
   }
 })
 
@@ -93,11 +89,10 @@ test('une preuve TDD alternative doit être validée séparément pour le bon co
   const dossier = { ...ok, alternativeTdd: true }
   const preuve = max('Preuve TDD validée ' + sha)
   for (const commentaire of [max('Preuve TDD validée ancien'), { ...preuve, user: { login: 'autre' } }]) {
-    expect(bilan({ ...dossier, comments: [accord, commentaire] }).blocages)
+    expect(bilan({ ...dossier, comments: [commentaire] }).blocages)
       .toContain('Preuve TDD alternative à examiner')
   }
-  expect(bilan({ ...dossier, comments: [accord, preuve] }).blocages).toEqual([])
-  expect(bilan({ ...dossier, comments: [preuve] }).blocages).toEqual(['Accord de Maxime absent'])
+  expect(bilan({ ...dossier, comments: [preuve] }).blocages).toEqual([])
 })
 
 test('l’analyse CodeQL du commit est exigée et doit réussir', () => {
@@ -109,8 +104,8 @@ test('l’analyse CodeQL du commit est exigée et doit réussir', () => {
 
 test('le statut publié reste bloquant tant qu’un point est ouvert', () => {
   expect(bilan(ok).statut).toEqual({ state: 'success', description: 'Toutes les conditions de fusion sont réunies' })
-  expect(bilan({ ...ok, comments: [] }).statut).toEqual({ state: 'pending', description: 'Accord de Maxime absent' })
-  const { statut } = bilan({ ...ok, comments: [], anomalies: ['x'.repeat(200)] })
+  expect(bilan({ ...ok, reviews: [] }).statut).toEqual({ state: 'pending', description: 'Revue Claude absente' })
+  const { statut } = bilan({ ...ok, reviews: [], anomalies: ['x'.repeat(200)] })
   expect(statut.state).toBe('pending')
   expect(statut.description).toMatch(/^2 points à régler/)
   expect(statut.description.length).toBeLessThanOrEqual(140)

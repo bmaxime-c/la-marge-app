@@ -72,7 +72,6 @@ export function bilan({ sha, check, codeql, reviews, comments, anomalies, altern
   if (alternativeTdd && !decisions.includes('Preuve TDD validée ' + sha)) {
     blocages.push('Preuve TDD alternative à examiner')
   }
-  if (!decisions.includes('Accord de fusion ' + sha)) blocages.push('Accord de Maxime absent')
   return { sha, check, codeql, revue, blocages, statut: resumer(blocages) }
 }
 
@@ -157,8 +156,7 @@ function publier() {
       '-f', 'state=' + state, '-f', 'description=' + description, '-f', 'target_url=' + process.env.LIEN_JOURNAL])
     const lignes = ['## PR ' + number + ' · ' + resultat.sha, '', description, '',
       ...(resultat.blocages ?? []).map(b => '- ' + b), '',
-      'Pour donner ton accord sur ce commit, publier ce commentaire seul sur la PR.', '',
-      '```text', 'Accord de fusion ' + resultat.sha, '```', '']
+      'L’accord de Maxime se donne sur la PR, dans **Files changed → Submit review → Approve**.', '']
     console.log(lignes.join('\n'))
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lignes.join('\n') + '\n')
   }
