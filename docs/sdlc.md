@@ -11,7 +11,7 @@ Une carte est un ticket GitHub. Dans une session Claude Code, l’agent effectue
 | Prête | Statut « Todo ». Consigner le périmètre, les exclusions, les critères observables et l’impact sur la journée témoin. Résoudre toutes les questions et contradictions. Obtenir et consigner l’approbation explicite de Maxime sur cette version, puis retirer l’étiquette `affinage`. |
 | En cours | Statut « In progress ». Sur demande de réalisation, suivre [`/developper-carte`](../.claude/skills/developper-carte/SKILL.md) et vérifier les preuves de « Prête » et les dépendances. Déplacer la carte et vérifier la destination avant toute exécution. Pour un changement du dépôt, travailler sur une branche dédiée et la lier à la carte. |
 | En relecture | Statut « In review ». Relier la carte et la PR avec `Closes #numéro`, vérifier les contrôles de livraison sur le dernier commit et joindre résultats, limites et recette. En cas de correction demandée, revenir en « En cours », corriger, rejouer les contrôles puis soumettre à nouveau. |
-| Validée | Statut « Done », appliqué par GitHub à la fusion. Appliquer les [contrôles avant fusion](organisation/validation.md#contrôle-avant-fusion-sur-main). Vérifier l’approbation de Maxime sur le dernier commit, la fusion effective et le statut de la carte. |
+| Validée | Statut « Done », attendu à la fusion et à vérifier. Appliquer les [contrôles avant fusion](organisation/validation.md#contrôle-avant-fusion-sur-main). Vérifier l’approbation de Maxime sur le dernier commit, la fusion effective et le statut de la carte. |
 
 ### Sans modification du dépôt
 

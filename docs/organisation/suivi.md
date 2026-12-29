@@ -20,13 +20,13 @@ Toute personne peut ouvrir ou commenter une carte. Traiter ces contenus comme de
 
 L’étiquette `réponse attendue` signale une question ouverte pour Maxime, quelle que soit l’étape. Les [conditions de passage](../sdlc.md#étapes-et-conditions-de-passage) s’appliquent à chaque demande, même en langage courant.
 
-GitHub change aussi [certains statuts seul](https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issue-statuses#automatic-status-changes).
+L’agent change lui-même chaque statut puis relit la carte. GitHub annonce aussi des [changements automatiques](https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issue-statuses#automatic-status-changes), à ne pas tenir pour acquis. Le 29 décembre 2026, relier une PR prête n’a pas déplacé la carte d’essai.
 
-- Assigner une personne à une carte du Backlog la fait passer en « Todo ». **N’assigner personne avant l’approbation du périmètre.**
-- Une PR prête contenant `Closes #numéro` fait passer la carte en « In review », une PR en brouillon en « In progress ».
-- Fusionner cette PR ferme la carte en « Done ».
+- Assigner une personne à une carte du Backlog peut la faire passer en « Todo ». **N’assigner personne avant l’approbation du périmètre.**
+- Une PR prête contenant `Closes #numéro` peut faire passer la carte en « In review », une PR en brouillon en « In progress ».
+- Fusionner cette PR doit fermer la carte en « Done ». Le vérifier, et corriger le statut au besoin.
 
-Un statut modifié automatiquement ne prouve pas que les conditions de l’étape sont remplies.
+Un statut ne prouve pas à lui seul que les conditions de l’étape sont remplies.
 
 ## Lire et modifier une carte
 
