@@ -46,7 +46,7 @@ Chaque année peut contenir `holidays`, une liste de vacances avec un nom et deu
 3. Un jour férié national ou des vacances ferment la journée.
 4. La semaine habituelle s’applique, mercredi matin compris si la classe l’a choisi.
 
-Les fériés nationaux sont calculés, fêtes mobiles comprises. Les particularités locales, par exemple en Alsace-Moselle, se saisissent en exception. Le ministère publie le jour de reprise, l’application enregistre la veille comme dernier jour sans classe. La même requête fournit les bornes de l’année et les vacances. Elle ne contient ni classe ni exception. Aucun de ces réglages ne modifie `grid`.
+Les fériés nationaux sont calculés, fêtes mobiles comprises. Les particularités locales, par exemple en Alsace-Moselle, se saisissent en exception. Le ministère publie le jour de reprise, l’application enregistre la veille comme dernier jour sans classe. Un pont d’un seul jour, publié avec deux dates identiques, est conservé. La même requête fournit les bornes de l’année et les vacances. Elle ne contient ni classe ni exception. Aucun de ces réglages ne modifie `grid`.
 
 ### Accès au dossier du cahier (ticket 68)
 

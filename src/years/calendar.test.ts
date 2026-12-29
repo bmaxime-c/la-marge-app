@@ -101,6 +101,13 @@ test('proposer les petites vacances des élèves sans doublon ni vacances d’é
   ])
 })
 
+test('garder un pont d’un seul jour publié avec deux dates identiques', () => {
+  const { proposeHolidays } = module()
+  const day = '2027-05-07T00:00:00+02:00'
+  expect(proposeHolidays([{ description: 'Pont de l\'Ascension', population: '-', start_date: day, end_date: day }], 2026))
+    .toEqual([{ name: 'Pont de l\'Ascension', start: '2027-05-07', end: '2027-05-07' }])
+})
+
 test('expliquer des vacances sans nom, inversées ou hors de l’année', () => {
   const { holidayError } = module()
   expect(holidayError(year, toussaint)).toBeUndefined()

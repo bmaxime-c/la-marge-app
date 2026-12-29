@@ -98,7 +98,9 @@ export function proposeHolidays(rows: EventRow[], year: number): Holiday[] {
     if (!start_date || !end_date || /enseignant/i.test(population ?? '')) continue
     if (!/vacances|pont/i.test(description) || /vacances.*[ée]t[ée]/i.test(description)) continue
     const start = start_date.slice(0, 10)
-    const end = addDays(end_date.slice(0, 10), -1)
+    const back = end_date.slice(0, 10)
+    // Un pont d’un seul jour est publié avec deux dates identiques.
+    const end = back === start ? start : addDays(back, -1)
     if (start > end || start < year + '-08-01' || end >= year + 1 + '-08-01') continue
     found.set(start + end, { name: description.trim(), start, end })
   }
