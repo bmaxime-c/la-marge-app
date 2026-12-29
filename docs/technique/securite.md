@@ -47,4 +47,4 @@ Tout accès indu, secret exposé, risque critique non résolu ou contrôle oblig
 
 - Ne pas distribuer de guide ni de visuels d’éditeur. Pour les essais d’import, inventer une leçon.
 - Garder l’IA facultative et déclenchée par l’enseignant. Appel côté serveur, aucune liste d’élèves, avertissement sur les textes libres, validation stricte de la réponse, relecture humaine et conservation du travail sur erreur.
-- Utiliser les paramètres sécurisés pour les secrets. Aucun jeton dans le code, la documentation, les cartes, les journaux ou les variables exposées au navigateur. Les vérifications de PR ne nécessitent aucun accès à Trello.
+- Utiliser les paramètres sécurisés pour les secrets. Aucun jeton dans le code, la documentation, les cartes, les journaux ou les variables exposées au navigateur. Ne pas décrire une faille non corrigée sur une carte, elle est publique.
