@@ -35,6 +35,6 @@ TDD-Motif: extraction à comportement constant
 TDD-Preuve: tests de caractérisation identiques avant et après, résultats joints à la PR
 ```
 
-Le contrôle signale alors le remplacement du rejeu. La suite complète reste exigée. Après examen, Maxime doit commenter `Preuve TDD validée <SHA complet>` sur la PR. Le [contrôle avant fusion](../organisation/validation.md#contrôle-avant-fusion-sur-main) vérifie cette décision distincte de l’accord de fusion. Renouveler la preuve sur tout nouveau commit concerné.
+Le contrôle signale alors le remplacement du rejeu. La suite complète reste exigée. Après examen, Maxime doit commenter `Preuve TDD validée <SHA complet>` sur la PR. Le [contrôle avant fusion](../organisation/validation.md#contrôle-avant-fusion-sur-main) vérifie cette décision, distincte de l’approbation de la PR dans GitHub. Renouveler la preuve sur tout nouveau commit concerné.
 
 Les tests d’intégration de l’outil lui-même (`npm test -- scripts/tdd.integration.mjs`) créent des dépôts Git temporaires et exercent le CLI avec deux commits fictifs. Ils font partie de la suite complète. Ils contrôlent directement le rejeu sans être injectés comme tests unitaires dans la référence.
