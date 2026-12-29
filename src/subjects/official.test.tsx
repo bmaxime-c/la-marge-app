@@ -63,12 +63,31 @@ test('en CE2-CM1, un créneau commun compte une fois par niveau et chaque niveau
 
 test('afficher les matières, les volumes, la source et la version du niveau choisi', () => {
   const html = screen({ level: 'CP', year: 2026 })
-  for (const text of ['Français', '360 h', '10 h', '1 h 10', '864 h', '24 h', 'Sciences et technologie',
+  for (const text of ['Français', '360\u00a0h', '10\u00a0h', '1\u00a0h\u00a010', '864\u00a0h', '24\u00a0h', 'Sciences et technologie',
     'Arrêté du 12 juin 2026', 'cycle-2-2026', 'https://www.legifrance.gouv.fr/']) expect(html).toContain(text)
   expect(html).not.toContain('Questionner le monde')
   const ce1 = screen({ level: 'CE1', year: 2026 })
   expect(ce1).toContain('Questionner le monde')
   expect(ce1).toContain('cycle-2-2015')
+})
+
+test('garder un vrai tableau, avec ses en-têtes et des vignettes décoratives', () => {
+  const html = screen({ level: 'CP', year: 2026 })
+  expect(html.match(/<th scope="col"/g)).toHaveLength(3)
+  expect(html.match(/<th scope="row"/g)).toHaveLength(8)
+  expect(html.match(/<th scope="row"><span class="subject"><span class="tile" aria-hidden="true">/g)).toHaveLength(7)
+  // Une image propre à chaque matière.
+  expect(new Set(html.match(/<tbody>.*<\/tbody>/s)?.[0].match(/<path d="[^"]*"/g)).size).toBe(7)
+})
+
+test('employer les conseils, les listes et la carte partagés', () => {
+  const empty = screen({ year: 2026 })
+  expect(empty.match(/class="note"/g)).toHaveLength(2)
+  expect(empty).toMatch(/<div class="note" role="status">.*Choisis un niveau/)
+  expect(empty.match(/<label class="select">/g)).toHaveLength(2)
+  const html = screen({ level: 'CP', year: 2026 })
+  expect(html).toMatch(/<div class="note good" role="status">.*Horaires du CP/)
+  expect(html).toMatch(/<div class="card">.*Arrêté du 12 juin 2026.*cycle-2-2026/)
 })
 
 test('proposer les cinq niveaux et demander un choix avant tout tableau', () => {
@@ -80,7 +99,7 @@ test('proposer les cinq niveaux et demander un choix avant tout tableau', () => 
 })
 
 test('présélectionner l’année scolaire du jour dans les limites couvertes', () => {
-  const start = screens['./Subjects.tsx']?.schoolYear
+  const start = screens['./Subjects.tsx']?.coveredYear
   assert.isDefined(start)
   expect(start('2026-12-29')).toBe(2026)
   expect(start('2027-07-31')).toBe(2026)

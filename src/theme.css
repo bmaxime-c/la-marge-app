@@ -162,7 +162,7 @@ main :focus-visible, .choices label:has(:focus-visible) {
   overflow-wrap: anywhere;
 }
 .years legend { font-weight: bold; margin-bottom: 1rem; }
-.years select {
+.select select {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -266,7 +266,7 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .years .icon-button:disabled { color: var(--secondary); opacity: .45; cursor: default; }
 .icon-button .bubble { right: 0; width: max-content; max-width: 14rem; text-align: left; font-weight: normal; }
 .month-bar .icon-button:first-child .bubble { right: auto; left: 0; }
-.years .note {
+.note {
   display: flex;
   gap: .6rem;
   align-items: flex-start;
@@ -325,22 +325,17 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .publics svg { flex: none; }
 
 /* Matières */
-.subjects select {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  padding-inline: .5rem;
-  font: inherit;
-  color: inherit;
-  background: var(--paper);
-  border: 1px solid var(--secondary);
-  border-radius: var(--curve);
-}
-.subjects table { width: 100%; border-collapse: collapse; }
+.subjects table { width: 100%; border-collapse: collapse; overflow-wrap: normal; }
 .subjects caption { font-weight: bold; text-align: left; margin-bottom: .75rem; }
-.subjects :is(th, td) { padding: .6rem .5rem; text-align: right; vertical-align: top; border-bottom: 1px solid var(--line); }
+.subjects :is(th, td) { padding: .6rem .4rem; text-align: right; border-bottom: 1px solid var(--line); }
 .subjects :is(th, td):first-child { text-align: left; padding-left: 0; }
 .subjects tbody th { font-weight: normal; }
 .subjects tfoot { font-weight: bold; }
-.subjects td { white-space: nowrap; }
+.subject { display: flex; align-items: center; gap: .75rem; }
 .subjects a { color: var(--action); display: inline-block; padding-block: .65rem; }
+/* Le nom de la matière garde toute la place sur un écran très étroit. */
+@media (max-width: 24em) {
+  .subject .tile { display: none; }
+  .subjects :is(th, td) { padding-inline: .3rem; }
+  .subjects thead { font-size: .875rem; }
+}

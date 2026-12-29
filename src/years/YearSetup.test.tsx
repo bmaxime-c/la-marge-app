@@ -52,6 +52,10 @@ test('applique le contour de focus partagé aux champs de saisie', () => {
   expect(setup(1).match(/<input\b[^>]*\bmantine-focus-always\b/g) ?? []).toHaveLength(2)
 })
 
+test('employer la liste déroulante partagée pour l’année et l’académie', () => {
+  expect(setup(1).match(/<label class="select">/g)).toHaveLength(2)
+})
+
 test('régler vacances, mercredi et jours particuliers sur la seule étape Jours d’école', () => {
   const html = setup(2, { classes: [], activeClass: undefined })
   for (const text of [

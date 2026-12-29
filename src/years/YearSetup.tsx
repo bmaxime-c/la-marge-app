@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Tile } from '../ui/Card'
 import { Icon, IconButton, type IconName } from '../ui/Icon'
 import { Note } from '../ui/Note'
+import { Select } from '../ui/Select'
 import {
   breakError, longDate, proposeHolidays, short, status, toBreak, toggleDay, toHoliday, type Break,
 } from './calendar'
@@ -279,19 +280,15 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
           <>
             {title('Quelle année, et où ?')}
             <div className="pair">
-            <label>
-              Année scolaire
-              <select value={number} onChange={(e) => suggest(draft.academy, Number(e.target.value))}>
+              <Select label="Année scolaire" value={number} onChange={(e) => suggest(draft.academy, Number(e.target.value))}>
                 {Array.from({ length: 31 }, (_, i) => new Date().getFullYear() - 15 + i).map((n) => (
                   <option key={n} value={n}>
                     {schoolYear(n)}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label>
-              Académie
-              <select
+              </Select>
+              <Select
+                label="Académie"
                 required
                 data-focus="academy"
                 aria-invalid={wrong?.field === 'academy' || undefined}
@@ -303,8 +300,7 @@ export function YearSetup({ year, step: initial = 1, busy, onCreate, onCancel }:
                 {academies.map((a) => (
                   <option key={a}>{a}</option>
                 ))}
-              </select>
-            </label>
+              </Select>
             </div>
             {wrong?.field === 'academy' && (
               <p role="alert" id="academy-error">

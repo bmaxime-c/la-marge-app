@@ -1,41 +1,51 @@
 import { useState } from 'react'
+import { Card, Tile } from '../ui/Card'
+import { duration } from '../ui/duration'
+import type { IconName } from '../ui/Icon'
+import { Note } from '../ui/Note'
+import { Select } from '../ui/Select'
+import { schoolYear } from '../years/ministry'
 import { levels, reference, references, type Level } from './reference'
 
 const years = [...new Set(references.flatMap((r) => Object.values(r.applies).flat()))].sort()
-// L’année scolaire change le 1er août. Hors des années couvertes, proposer la plus proche.
-export function schoolYear(day: string) {
+// Année de rentrée du jour, qui change le 1er août. Hors des années couvertes, proposer la plus proche.
+export function coveredYear(day: string) {
   const year = Number(day.slice(0, 4)) - (day.slice(5, 7) < '08' ? 1 : 0)
   return Math.min(Math.max(year, years[0]!), years.at(-1)!)
 }
-const duration = (minutes: number) =>
-  Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + String(minutes % 60).padStart(2, '0') : '')
+const pictures: Record<string, IconName> = {
+  francais: 'guide',
+  mathematiques: 'calculator',
+  langues: 'speech',
+  eps: 'ball',
+  arts: 'palette',
+  sciences: 'flask',
+  'histoire-geographie-emc': 'globe',
+  'monde-emc': 'globe',
+}
 
 export function Subjects({ level: initial, year: start }: { level?: Level; year?: number }) {
   const [level, setLevel] = useState(initial)
-  const [year, setYear] = useState(() => start ?? schoolYear(new Date().toLocaleDateString('sv-SE')))
+  const [year, setYear] = useState(() => start ?? coveredYear(new Date().toLocaleDateString('sv-SE')))
   const official = level && reference(level, year)
   const total = (key: 'annual' | 'weekly') => official!.subjects.reduce((n, s) => n + s[key], 0)
   return (
     <div className="auth-form subjects">
-      <p>Consulte les matières officielles et leurs horaires nationaux. Tes choix ici ne modifient pas ton cahier.</p>
-      <label>
-        Niveau
-        <select value={level ?? ''} onChange={(e) => setLevel(levels.find((l) => l === e.target.value))}>
+      <Note>Consulte les matières officielles et leurs horaires nationaux. Tes choix ici ne modifient pas ton cahier.</Note>
+      <div className="pair">
+        <Select label="Niveau" value={level ?? ''} onChange={(e) => setLevel(levels.find((l) => l === e.target.value))}>
           <option value="">Choisir un niveau</option>
           {levels.map((l) => <option key={l}>{l}</option>)}
-        </select>
-      </label>
-      <label>
-        Année scolaire
-        <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
-          {years.map((y) => <option key={y} value={y}>{y + '-' + (y + 1)}</option>)}
-        </select>
-      </label>
-      <p role="status">
+        </Select>
+        <Select label="Année scolaire" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          {years.map((y) => <option key={y} value={y}>{schoolYear(y)}</option>)}
+        </Select>
+      </div>
+      <Note role="status" good={!!official} icon={official ? 'check' : 'subject'}>
         {official
-          ? 'Horaires du ' + level + ' affichés pour ' + year + '-' + (year + 1) + '.'
+          ? 'Horaires du ' + level + ' affichés pour ' + schoolYear(year) + '.'
           : 'Choisis un niveau pour afficher ses matières.'}
-      </p>
+      </Note>
       {official && (
         <>
           <table>
@@ -45,21 +55,26 @@ export function Subjects({ level: initial, year: start }: { level?: Level; year?
             </thead>
             <tbody>
               {official.subjects.map((s) => (
-                <tr key={s.id}><th scope="row">{s.name}</th><td>{s.annual} h</td><td>{duration(s.weekly)}</td></tr>
+                <tr key={s.id}>
+                  <th scope="row"><span className="subject"><Tile icon={pictures[s.id] ?? 'subject'} />{s.name}</span></th>
+                  <td>{duration(s.annual * 60)}</td>
+                  <td>{duration(s.weekly)}</td>
+                </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr><th scope="row">Total</th><td>{total('annual')} h</td><td>{duration(total('weekly'))}</td></tr>
+              <tr><th scope="row">Total</th><td>{duration(total('annual') * 60)}</td><td>{duration(total('weekly'))}</td></tr>
             </tfoot>
           </table>
-          <p>
-            Source :{' '}
-            <a href={official.source.url} target="_blank" rel="noreferrer">
-              {official.source.title} (nouvel onglet)
-            </a>
-            <br />
-            Version du référentiel : {official.version}
-          </p>
+          <Card
+            icon="flag"
+            title={
+              <a href={official.source.url} target="_blank" rel="noreferrer">
+                {official.source.title} (nouvel onglet)
+              </a>
+            }
+            details={['Source officielle des horaires', 'Version du référentiel : ' + official.version]}
+          />
         </>
       )}
     </div>
