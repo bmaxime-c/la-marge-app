@@ -1,7 +1,7 @@
 import { Button, TextInput } from '@mantine/core'
 import { Classes, ClassEditor } from './Classes'
 import { useImperativeHandle, useState, type Ref } from 'react'
-import { current, dates, filename, outside, read, removable, save, SaveConflict, warnings, type Classroom, type Year } from './model'
+import { current, dates, outside, read, removable, save, SaveConflict, warnings, type Classroom, type Year } from './model'
 
 const academies = [
   'Aix-Marseille',
@@ -199,15 +199,21 @@ export function Editor({
 }
 
 type Change = { years: Year[]; active?: number }
-type Picker = Window & {
+export type Picker = Window & {
   showDirectoryPicker?: (options: { mode: string }) => Promise<FileSystemDirectoryHandle>
 }
-export type YearStatus = { unsaved: boolean; pending: boolean }
+export type YearStatus = { unsaved: boolean; pending: boolean; years: Year[] }
 
-export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> }) {
-  const [folder, open] = useState<FileSystemDirectoryHandle>()
-  const [years, replace] = useState<Year[]>([])
-  const [active, select] = useState<number>()
+export function Years({ owner, folder, initial, onMove, onFailure, ref }: {
+  owner: string
+  folder: FileSystemDirectoryHandle
+  initial: Year[]
+  onMove: (folder: FileSystemDirectoryHandle) => Promise<string>
+  onFailure: () => void
+  ref?: Ref<YearStatus>
+}) {
+  const [years, replace] = useState(initial)
+  const [active, select] = useState(() => current(initial, new Date().toLocaleDateString('sv-SE')))
   const [edit, show] = useState<Year>()
   const [classDraft, draftClass] = useState<Classroom>()
   const [pending, lock] = useState(false)
@@ -215,33 +221,12 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
   const [conflict, setConflict] = useState(false)
   const [status, tell] = useState('')
   const [archives, toggle] = useState(false)
-  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || failed), pending }), [edit, classDraft, failed, pending])
+  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || failed), pending, years }), [
+    edit, classDraft, failed, pending, years,
+  ])
   const selected = years.find((y) => y.id === active)
   const list = years.filter((y) => y.archived === archives)
-  if (typeof window === 'undefined' || !(window as Picker).showDirectoryPicker)
-    return (
-      <p>Pour enregistrer les années dans un dossier local, utilise Chrome ou Edge sur ordinateur.</p>
-    )
-  async function pick() {
-    if (!owner) return
-    lock(true)
-    try {
-      const handle = await (window as Picker).showDirectoryPicker!({ mode: 'readwrite' })
-      const loaded = await read(handle, owner)
-      open(handle)
-      replace(loaded)
-      select(current(loaded, new Date().toLocaleDateString('sv-SE')))
-      tell('')
-    } catch {
-      tell(
-        'Dossier non ouvert. Vérifie les droits, le compte et le fichier ou choisis un autre dossier.',
-      )
-    } finally {
-      lock(false)
-    }
-  }
-  function display(handle: FileSystemDirectoryHandle, change: Change) {
-    open(handle)
+  function display(change: Change) {
     replace(change.years)
     select(change.active)
     show(undefined)
@@ -251,7 +236,7 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
     toggle(false)
   }
   async function recover(copy: boolean) {
-    if (!folder || !owner || !failed || pending) return
+    if (!failed || pending) return
     if (!copy && !confirm('Abandonner les modifications non enregistrées et recharger le dossier ?')) return
     lock(true)
     try {
@@ -260,28 +245,29 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
         if (await target.isSameEntry(folder)) throw Error('Même dossier')
         tell('Enregistrement de la copie en cours…')
         await save(target, owner, failed.years, null)
-        display(target, failed)
-        tell('Copie enregistrée. Tu travailles dans le nouveau dossier.')
+        display(failed)
+        tell('Copie enregistrée. Tu travailles dans le nouveau dossier. ' + (await onMove(target)))
       } else {
         const loaded = await read(folder, owner)
-        display(folder, { years: loaded, active: current(loaded, new Date().toLocaleDateString('sv-SE')) })
+        display({ years: loaded, active: current(loaded, new Date().toLocaleDateString('sv-SE')) })
         tell('Version du disque rechargée.')
       }
     } catch {
       tell(copy
         ? 'Copie non enregistrée. Choisis un autre dossier vide. Ta saisie reste dans cet onglet.'
         : 'Rechargement impossible. Ta saisie reste dans cet onglet.')
+      onFailure()
     } finally {
       lock(false)
     }
   }
   async function write(change: Change) {
-    if (!owner || !folder || pending) return
+    if (pending) return
     lock(true)
     tell('Enregistrement en cours…')
     try {
       await save(folder, owner, change.years, years)
-      display(folder, change)
+      display(change)
       tell('Enregistré')
     } catch (error) {
       retry(change)
@@ -293,6 +279,7 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
       tell(
         'Échec de l’enregistrement. Modifications conservées dans cet onglet. Vérifie le dossier puis réessaie.',
       )
+      onFailure()
     } finally {
       lock(false)
     }
@@ -312,144 +299,129 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
   return (
     <section className="years" aria-label="Années scolaires">
       <h3>Années scolaires</h3>
-      {!folder ? (
-        <>
-          <p>
-            Sur ton ordinateur personnel, choisis un dossier privé. Les années y seront enregistrées dans
-            {filename} en clair.
-          </p>
-          <Button disabled={pending} onClick={pick}>
-            Choisir mon dossier
-          </Button>
-        </>
+      {selected && (
+        <p>
+          Année active · <strong>{selected.name}</strong>
+          <br />
+          Classe active ·{' '}
+          <strong>{selected.classes.find((c) => c.id === selected.activeClass)?.name ?? 'aucune'}</strong>
+        </p>
+      )}
+      {selected && classDraft ? (
+        <ClassEditor
+          year={selected}
+          draft={classDraft}
+          busy={pending || !!failed}
+          onSave={updateClasses}
+          onCancel={() => draftClass(undefined)}
+        />
+      ) : edit ? (
+        <Editor
+          year={edit}
+          busy={pending || !!failed}
+          onSave={update}
+          onCancel={() => show(undefined)}
+        />
       ) : (
-        <>
-          <p>Dossier · {folder.name}</p>
-          {selected && (
-            <p>
-              Année active · <strong>{selected.name}</strong>
-              <br />
-              Classe active ·{' '}
-              <strong>{selected.classes.find((c) => c.id === selected.activeClass)?.name ?? 'aucune'}</strong>
-            </p>
+        <fieldset disabled={pending || !!failed} className="auth-form">
+          <legend>
+            {archives
+              ? 'Archives'
+              : selected
+                ? 'Année active'
+                : list.length
+                  ? 'Choisis une année'
+                  : 'Aucune année active'}
+          </legend>
+          {!archives && selected && (
+            <>
+              <Details year={selected} />
+              <Button
+                variant="outline"
+                onClick={() => {
+                  tell('')
+                  show(selected)
+                }}
+              >
+                Modifier l’année
+              </Button>
+            </>
           )}
-          {selected && classDraft ? (
-            <ClassEditor
-              year={selected}
-              draft={classDraft}
-              busy={pending || !!failed}
-              onSave={updateClasses}
-              onCancel={() => draftClass(undefined)}
-            />
-          ) : edit ? (
-            <Editor
-              year={edit}
-              busy={pending || !!failed}
-              onSave={update}
-              onCancel={() => show(undefined)}
-            />
-          ) : (
-            <fieldset disabled={pending || !!failed} className="auth-form">
-              <legend>
-                {archives
-                  ? 'Archives'
-                  : selected
-                    ? 'Année active'
-                    : list.length
-                      ? 'Choisis une année'
-                      : 'Aucune année active'}
-              </legend>
-              {!archives && selected && (
-                <>
-                  <Details year={selected} />
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      tell('')
-                      show(selected)
-                    }}
-                  >
-                    Modifier l’année
-                  </Button>
-                </>
-              )}
-              {!archives && (
-                <Button
-                  onClick={() => {
-                    tell('')
-                    show(blank(years))
-                  }}
-                >
-                  Créer une année
-                </Button>
-              )}
-              {list
-                .filter((y) => y.id !== active || archives)
-                .map((y) => (
-                  <div key={y.id}>
-                    <Details year={y} />
-                    {archives ? (
-                      <Button variant="outline" onClick={() => update({ ...y, archived: false })}>
-                        Restaurer le n° {y.id}
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          select(y.id)
-                          tell('')
-                        }}
-                      >
-                        Activer le n° {y.id}
-                      </Button>
-                    )}
-                  </div>
-                ))}
-              {(archives || years.some((y) => y.archived)) && (
-                <Button
-                  variant="subtle"
-                  onClick={() => {
-                    toggle(!archives)
-                    tell('')
-                  }}
-                >
-                  {archives ? 'Retour aux années' : 'Archives'}
-                </Button>
-              )}
-              {!archives &&
-                selected &&
-                (removable(selected) ? (
-                  <Button color="red" variant="subtle" onClick={() => remove(selected)}>
-                    Supprimer cette année vide
+          {!archives && (
+            <Button
+              onClick={() => {
+                tell('')
+                show(blank(years))
+              }}
+            >
+              Créer une année
+            </Button>
+          )}
+          {list
+            .filter((y) => y.id !== active || archives)
+            .map((y) => (
+              <div key={y.id}>
+                <Details year={y} />
+                {archives ? (
+                  <Button variant="outline" onClick={() => update({ ...y, archived: false })}>
+                    Restaurer le n° {y.id}
                   </Button>
                 ) : (
                   <Button
-                    variant="subtle"
-                    onClick={() =>
-                      write({
-                        years: years.map((y) => (y.id === active ? { ...y, archived: true } : y)),
-                      })
-                    }
+                    variant="outline"
+                    onClick={() => {
+                      select(y.id)
+                      tell('')
+                    }}
                   >
-                    Archiver cette année
+                    Activer le n° {y.id}
                   </Button>
-                ))}
-            </fieldset>
-          )}
-          {selected && !edit && !archives && (
-            <Classes
-              key={selected.id}
-              year={selected}
-              hidden={Boolean(classDraft)}
-              busy={pending || !!failed}
-              onEdit={(c) => {
+                )}
+              </div>
+            ))}
+          {(archives || years.some((y) => y.archived)) && (
+            <Button
+              variant="subtle"
+              onClick={() => {
+                toggle(!archives)
                 tell('')
-                draftClass(c)
               }}
-              onChange={updateClasses}
-            />
+            >
+              {archives ? 'Retour aux années' : 'Archives'}
+            </Button>
           )}
-        </>
+          {!archives &&
+            selected &&
+            (removable(selected) ? (
+              <Button color="red" variant="subtle" onClick={() => remove(selected)}>
+                Supprimer cette année vide
+              </Button>
+            ) : (
+              <Button
+                variant="subtle"
+                onClick={() =>
+                  write({
+                    years: years.map((y) => (y.id === active ? { ...y, archived: true } : y)),
+                  })
+                }
+              >
+                Archiver cette année
+              </Button>
+            ))}
+        </fieldset>
+      )}
+      {selected && !edit && !archives && (
+        <Classes
+          key={selected.id}
+          year={selected}
+          hidden={Boolean(classDraft)}
+          busy={pending || !!failed}
+          onEdit={(c) => {
+            tell('')
+            draftClass(c)
+          }}
+          onChange={updateClasses}
+        />
       )}
       <p role="status">{status}</p>
       {conflict ? (

@@ -1,4 +1,5 @@
-import { Years, type YearStatus } from '../years/Years'
+import { Notebook } from '../years/Notebook'
+import type { YearStatus } from '../years/Years'
 import { Workspace } from '../Workspace'
 import { Button, TextInput } from '@mantine/core'
 import type { FormEvent } from 'react'
@@ -92,16 +93,33 @@ export function AuthPanel({ auth }: { auth: Auth | null }) {
     setScreen(next)
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function logout() {
     if (!auth || pending) return
-    if (screen === 'account' && yearStatus.current) {
+    if (yearStatus.current) {
       if (yearStatus.current.pending) {
         setNotice('Une opération sur le dossier est en cours. Attends sa fin avant de te déconnecter.')
         return
       }
       if (!allowLogout(yearStatus.current.unsaved, message => window.confirm(message))) return
     }
+    setPending(true)
+    setError('')
+    setNotice('')
+    try {
+      const { error: logoutError } = await auth.signOut({ scope: 'local' })
+      if (logoutError) throw logoutError
+      navigate('login')
+    } catch {
+      setError('L’action a échoué. Vérifie ta connexion et réessaie.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!auth || pending) return
+    if (screen === 'account') return logout()
     const form = event.currentTarget
     const values = new FormData(form)
     const email = String(values.get('email') ?? '').trim()
@@ -134,15 +152,11 @@ export function AuthPanel({ auth }: { auth: Auth | null }) {
         const { error: resetError } = await auth.resetPasswordForEmail(email, { redirectTo: callback.href })
         if (resetError) throw resetError
         setNotice('Si un compte correspond à cette adresse, tu recevras un lien. Ouvre-le dans ce navigateur.')
-      } else if (screen === 'reset') {
+      } else {
         const { error: updateError } = await auth.updateUser({ password })
         if (updateError) throw updateError
         navigate('account')
         setNotice('Mot de passe modifié.')
-      } else {
-        const { error: logoutError } = await auth.signOut({ scope: 'local' })
-        if (logoutError) throw logoutError
-        navigate('login')
       }
     } catch {
       setError('L’action a échoué. Vérifie ta connexion et réessaie.')
@@ -190,5 +204,12 @@ export function AuthPanel({ auth }: { auth: Auth | null }) {
       )}
     </section>
   )
-  return screen === 'account' ? <Workspace settings={owner && <Years ref={yearStatus} key={owner} owner={owner} />}>{panel}</Workspace> : panel
+  if (screen !== 'account') return panel
+  if (!owner) return <Workspace settings={null}>{panel}</Workspace>
+  return (
+    <Notebook key={owner} owner={owner} status={yearStatus} heading={heading} busy={pending}
+      notice={notice} error={error} onLogout={logout}>
+      {panel}
+    </Notebook>
+  )
 }

@@ -17,6 +17,7 @@ async function ouvrir(page: Page, years: object[]) {
     if (sessionStorage.getItem('disque') === null) sessionStorage.setItem('disque', initial)
     Object.defineProperty(window, 'showDirectoryPicker', { value: async () => ({
       name: 'Essai',
+      keys: async function* () {},
       getFileHandle: async () => ({
         getFile: async () => new Blob([sessionStorage.getItem('disque')!]),
         createWritable: async () => {
@@ -34,8 +35,8 @@ async function ouvrir(page: Page, years: object[]) {
 }
 async function rouvrir(page: Page) {
   await page.goto(app)
-  await menu(page, 'Année et classes')
   await bouton(page, 'Choisir mon dossier').click()
+  await menu(page, 'Année et classes')
 }
 async function menu(page: Page, name: string) {
   const bascule = page.getByRole('button', { name: 'Menu' })

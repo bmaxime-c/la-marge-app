@@ -34,3 +34,19 @@ Chaque année contient ses `classes` et le numéro facultatif `activeClass` de l
 Le format reste en version 1. Un fichier antérieur sans `activeClass` se rouvre et demande un choix. Une ancienne classe réduite à son nom est convertie à la lecture, puis réécrite à la prochaine sauvegarde. Un numéro en double, un nom vide ou une classe active absente ou archivée font refuser le fichier, qui reste intact.
 
 Les noms sont comparés sans tenir compte des majuscules ni des espaces extérieurs. Le nom d’une classe archivée redevient libre. Un nom de classe reste dans le fichier local et ne part dans aucune requête.
+
+### Accès au dossier du cahier (ticket 68)
+
+`Notebook` se place entre la connexion et l’espace de travail. Sans dossier ouvert, seuls le choix du dossier et la déconnexion sont proposés. Un navigateur sans accès aux dossiers locaux, dont les téléphones, ne permet donc pas d’utiliser l’application. Un rechargement compte comme une nouvelle ouverture.
+
+**Mémoire.** Si l’enseignant coche « Se souvenir de ce dossier sur cet ordinateur », IndexedDB conserve l’accès dans la base `la-marge`, avec l’identifiant technique du compte comme clé. `localStorage` n’accepte que du texte et ne peut pas porter cet accès. Le navigateur sépare déjà ces données par domaine. Aucun contenu du cahier n’y est copié et rien n’est envoyé au serveur. Le nom du dossier reste lisible par une personne ayant accès au profil du navigateur. La case est décochée par défaut pour le poste partagé. La déconnexion conserve la mémoire du compte. Décocher la case dans Mon compte l’efface sans modifier les fichiers.
+
+**Réouverture.** Un dossier encore autorisé s’ouvre sans question. Sinon, le navigateur n’accepte de demander l’accord qu’après une action récente. La demande suit donc la connexion, ou un clic sur « Rouvrir » après un rechargement. L’application vérifie que le dossier existe, puis contrôle le compte et le format avant tout affichage. Un dossier absent n’est jamais recréé.
+
+**Perte.** L’accès est contrôlé après un échec d’écriture, au retour sur la fenêtre et toutes les cinq secondes quand l’onglet est visible. L’espace de travail est alors masqué sans être démonté, ce qui conserve la saisie. Le dossier choisi ensuite est comparé au cahier ouvert :
+
+- contenu identique : le travail reprend, par exemple après un changement de lettre de lecteur
+- aucune année : le cahier ouvert y est enregistré après confirmation, puis le travail reprend
+- autre cahier du même compte : il s’ouvre, après confirmation si une saisie serait perdue
+
+Une écriture refusée dans un dossier encore lisible garde son propre message. La preuve de propriété et la recherche d’un dossier déplacé relèvent de LM-051.
