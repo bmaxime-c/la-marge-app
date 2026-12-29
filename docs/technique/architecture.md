@@ -21,8 +21,16 @@ La section 5 de la [spécification](../produit/cahier-des-charges.md) décrit le
 
 ## Brouillon local des années scolaires (LM-062)
 
-Après connexion, le dossier privé choisi sur ordinateur contient `la-marge-annees.json` en clair. Le format 1 contient `version`, `owner` (identifiant du compte) et `years`. Chaque année a un numéro local, une académie, un intitulé, deux dates civiles incluses, un état d’archive et des listes de classes et périodes. Ces deux listes servent aux essais de protection en attendant LM-063 et LM-067. Ne pas y placer de données élèves réelles. Le contrôle de compte à la lecture ne protège pas le fichier contre un autre utilisateur du système.
+Après connexion, le dossier privé choisi sur ordinateur contient `la-marge-annees.json` en clair. Le format 1 contient `version`, `owner` (identifiant du compte) et `years`. Chaque année a un numéro local, une académie, un intitulé, deux dates civiles incluses, un état d’archive et des listes de classes et périodes. La liste des périodes sert aux essais de protection en attendant LM-067. Ne pas y placer de données élèves réelles. Le contrôle de compte à la lecture ne protège pas le fichier contre un autre utilisateur du système.
 
 La fermeture réussie du flux valide la sauvegarde. Relire le contenu avant chaque écriture réduit les risques de remplacement d’une version différente. Utiliser un seul onglet à la fois. La copie du JSON reste lisible hors application. Pour la restaurer, ouvrir sa copie dans un dossier privé avec le même compte. La requête au ministère se limite au lieu, aux années scolaires et aux paramètres techniques.
 
 Après un refus de première écriture, un fichier de zéro octet se rouvre comme un dossier neuf. Un contenu non vide invalide reste refusé. Si la liste sur disque diffère de celle ouverte, l’application suspend la sauvegarde. L’enseignant peut enregistrer sa version dans un autre dossier privé vide et y poursuivre son travail, ou confirmer l’abandon des changements locaux pour relire le disque. La copie inclut l’ensemble des années du brouillon. Aucune fusion automatique des deux versions.
+
+### Classes d’une année (LM-063)
+
+Chaque année contient ses `classes` et le numéro facultatif `activeClass` de la dernière classe choisie. Une classe a un numéro local à l’année, un nom, un état d’archive et une liste `grid` réservée à la future grille. Une classe dont `grid` est vide peut être supprimée. Dès qu’une donnée y figure, le retrait l’archive sans rien effacer. L’année active reste déterminée par la date du jour à la réouverture, puis `activeClass` s’applique.
+
+Le format reste en version 1. Un fichier antérieur sans `activeClass` se rouvre et demande un choix. Une ancienne classe réduite à son nom est convertie à la lecture, puis réécrite à la prochaine sauvegarde. Un numéro en double, un nom vide ou une classe active absente ou archivée font refuser le fichier, qui reste intact.
+
+Les noms sont comparés sans tenir compte des majuscules ni des espaces extérieurs. Le nom d’une classe archivée redevient libre. Un nom de classe reste dans le fichier local et ne part dans aucune requête.

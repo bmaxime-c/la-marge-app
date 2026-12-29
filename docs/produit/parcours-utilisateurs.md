@@ -4,6 +4,8 @@
 
 Sur son compte, l’enseignant choisit un dossier privé. Il crée 2026-2027 puis 2027-2028 pour Lyon, vérifie les dates proposées ou les saisit si le calendrier manque. Après « Enregistré », il rouvre le dossier et vérifie l’année active. Si plusieurs années ou aucune couvrent la date du jour, il choisit la bonne avec son numéro, son académie et ses dates. En cas de refus d’écriture, il garde l’onglet ouvert et réessaie avant de changer d’année. S’il demande à se déconnecter, il peut annuler pour reprendre sa saisie ou confirmer son abandon. Si le fichier a changé ailleurs, il conserve une copie dans un autre dossier ou confirme l’abandon de sa saisie pour recharger la version du disque.
 
+Sous l’année, il crée CP A puis CP B et choisit CP A. L’année et la classe actives restent affichées, y compris pendant une saisie. Il rouvre le dossier et retrouve CP A. S’il change d’année, chacune garde sa propre classe. Un nom déjà pris est refusé, même écrit « cp a ». Il peut renommer une classe, supprimer une classe vide après confirmation ou archiver une classe qui contient une grille. Il choisit ensuite lui-même la classe à utiliser. Pour restaurer une classe dont le nom a été réutilisé, il lui en donne un autre. En cas de refus d’écriture, sa saisie reste affichée et il réessaie avant de changer de classe.
+
 L’enseignant règle sa période et ses pauses, crée la matière Lecture puis les séances A, B et C. Il rattache un support fictif à A. La journée suivante doit montrer le créneau de lecture, la séance A, ses horaires et le document. Il doit pouvoir corriger uniquement ce jour et laisser intacte la semaine type.
 
 ## En classe sur le poste partagé
@@ -37,8 +39,8 @@ Journée et revenir à Menu avec Maj+Tab. L’aide reste visible jusqu’au dép
 du pointeur. Échap permet aussi de fermer l’aide sans changer de page.
 Réduire le menu puis le rouvrir. Sur téléphone, ouvrir Menu et toucher Matières
 pour lire la même information. Les destinations en attente ne contiennent aucune
-donnée d’exemple. La création d’année et de classe reste liée aux cartes LM-062
-et LM-063.
+donnée d’exemple. La création d’année et de classe se fait pour l’instant
+dans Mon compte.
 
 Dans Apparence, choisir Sombre et recharger dans le même navigateur. Vérifier
 que le choix persiste, passer à Clair puis à Automatique et changer le thème

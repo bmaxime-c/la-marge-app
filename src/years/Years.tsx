@@ -1,6 +1,7 @@
 import { Button, TextInput } from '@mantine/core'
+import { Classes, ClassEditor } from './Classes'
 import { useImperativeHandle, useState, type Ref } from 'react'
-import { current, dates, filename, outside, read, removable, save, SaveConflict, warnings, type Year } from './model'
+import { current, dates, filename, outside, read, removable, save, SaveConflict, warnings, type Classroom, type Year } from './model'
 
 const academies = [
   'Aix-Marseille',
@@ -208,12 +209,13 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
   const [years, replace] = useState<Year[]>([])
   const [active, select] = useState<number>()
   const [edit, show] = useState<Year>()
+  const [classDraft, draftClass] = useState<Classroom>()
   const [pending, lock] = useState(false)
   const [failed, retry] = useState<Change>()
   const [conflict, setConflict] = useState(false)
   const [status, tell] = useState('')
   const [archives, toggle] = useState(false)
-  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || failed), pending }), [edit, failed, pending])
+  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || failed), pending }), [edit, classDraft, failed, pending])
   const selected = years.find((y) => y.id === active)
   const list = years.filter((y) => y.archived === archives)
   if (typeof window === 'undefined' || !(window as Picker).showDirectoryPicker)
@@ -243,6 +245,7 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
     replace(change.years)
     select(change.active)
     show(undefined)
+    draftClass(undefined)
     retry(undefined)
     setConflict(false)
     toggle(false)
@@ -299,6 +302,9 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
     if (alerts.length && !confirm(alerts.join(' ') + ' Continuer ?')) return
     void write({ years: [...years.filter((o) => o.id !== y.id), y], active: y.id })
   }
+  function updateClasses(y: Year) {
+    void write({ years: years.map((o) => (o.id === y.id ? y : o)), active: y.id })
+  }
   function remove(y: Year) {
     if (!confirm('Supprimer définitivement « ' + y.name + ' » n° ' + y.id + ' ?')) return
     void write({ years: years.filter((o) => o.id !== y.id) })
@@ -319,7 +325,23 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
       ) : (
         <>
           <p>Dossier · {folder.name}</p>
-          {edit ? (
+          {selected && (
+            <p>
+              Année active · <strong>{selected.name}</strong>
+              <br />
+              Classe active ·{' '}
+              <strong>{selected.classes.find((c) => c.id === selected.activeClass)?.name ?? 'aucune'}</strong>
+            </p>
+          )}
+          {selected && classDraft ? (
+            <ClassEditor
+              year={selected}
+              draft={classDraft}
+              busy={pending || !!failed}
+              onSave={updateClasses}
+              onCancel={() => draftClass(undefined)}
+            />
+          ) : edit ? (
             <Editor
               year={edit}
               busy={pending || !!failed}
@@ -413,6 +435,19 @@ export function Years({ owner, ref }: { owner?: string; ref?: Ref<YearStatus> })
                   </Button>
                 ))}
             </fieldset>
+          )}
+          {selected && !edit && !archives && (
+            <Classes
+              key={selected.id}
+              year={selected}
+              hidden={Boolean(classDraft)}
+              busy={pending || !!failed}
+              onEdit={(c) => {
+                tell('')
+                draftClass(c)
+              }}
+              onChange={updateClasses}
+            />
           )}
         </>
       )}

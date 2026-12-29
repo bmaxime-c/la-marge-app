@@ -1,10 +1,18 @@
 type Period = { start: string; end: string }
+export type Classroom = {
+  id: number
+  name: string
+  archived: boolean
+  // Contenu lié à la classe. L’éditeur de grille n’existe pas encore.
+  grid: unknown[]
+}
 export type Year = Period & {
   id: number
   name: string
   academy: string
   archived: boolean
-  classes: unknown[]
+  classes: Classroom[]
+  activeClass?: number
   periods: Period[]
 }
 export function current(years: Year[], day: string) {
@@ -41,6 +49,55 @@ export function warnings(years: Year[], y: Year) {
   return messages
 }
 export const removable = (y: Year) => !y.classes.length && !y.periods.length
+
+const sameName = (name: string) => name.trim().normalize('NFC').toLocaleLowerCase('fr')
+export const newClass = (y: Year): Classroom => ({
+  id: y.classes.reduce((n, c) => Math.max(n, c.id + 1), 1),
+  name: '',
+  archived: false,
+  grid: [],
+})
+export function classError(y: Year, { id, name }: Classroom) {
+  if (!name.trim()) return 'Indique un nom de classe.'
+  if (y.classes.some((c) => c.id !== id && !c.archived && sameName(c.name) === sameName(name)))
+    return 'Ce nom existe déjà dans cette année. Choisis un autre nom.'
+}
+// Ajoute et active une nouvelle classe, ou remplace celle de même numéro sans changer la sélection.
+export function putClass(y: Year, draft: Classroom): Year {
+  const saved = { ...draft, name: draft.name.trim() }
+  return y.classes.some((c) => c.id === saved.id)
+    ? { ...y, classes: y.classes.map((c) => (c.id === saved.id ? saved : c)) }
+    : { ...y, classes: [...y.classes, saved], activeClass: saved.id }
+}
+export const removableClass = (c: Classroom) => !c.grid.length
+// Supprime une classe vide. Une classe liée à des données est toujours archivée.
+export function retireClass(y: Year, id: number): Year {
+  return {
+    ...y,
+    classes: y.classes.flatMap((c) =>
+      c.id !== id ? c : removableClass(c) ? [] : { ...c, archived: true },
+    ),
+    activeClass: y.activeClass === id ? undefined : y.activeClass,
+  }
+}
+// Le format initial acceptait des classes réduites à leur nom.
+const upgradeClass = (c: unknown, i: number) =>
+  typeof c === 'string' ? { id: i + 1, name: c, archived: false, grid: [] } : (c as Classroom)
+function validClasses({ classes, activeClass }: Year) {
+  return (
+    new Set(classes.map((c) => c?.id)).size === classes.length &&
+    classes.every(
+      (c) =>
+        Number.isSafeInteger(c?.id) &&
+        c.id > 0 &&
+        typeof c.name === 'string' &&
+        c.name.trim() &&
+        typeof c.archived === 'boolean' &&
+        Array.isArray(c.grid),
+    ) &&
+    (activeClass === undefined || classes.some((c) => c.id === activeClass && !c.archived))
+  )
+}
 function validPeriod(p: Period) {
   return (
     [p.start, p.end].every(
@@ -51,7 +108,11 @@ function validPeriod(p: Period) {
 }
 export function decode(raw: string, owner: string): Year[] {
   const data = JSON.parse(raw)
-  const years: Year[] = data.years
+  const years: Year[] = Array.isArray(data.years)
+    ? data.years.map((y: Year) =>
+        Array.isArray(y?.classes) ? { ...y, classes: y.classes.map(upgradeClass) } : y,
+      )
+    : data.years
   if (
     !owner ||
     data.owner !== owner ||
@@ -68,6 +129,7 @@ export function decode(raw: string, owner: string): Year[] {
         typeof y.archived === 'boolean' &&
         validPeriod(y) &&
         Array.isArray(y.classes) &&
+        validClasses(y) &&
         Array.isArray(y.periods) &&
         y.periods.every(validPeriod),
     )
