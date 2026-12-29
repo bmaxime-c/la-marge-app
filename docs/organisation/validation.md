@@ -51,7 +51,7 @@ Le statut `revue` réunit les conditions que ces contrôles ne couvrent pas, don
 
 ### Fonctionnement attendu
 
-Le workflow [Revue Claude](../../.github/workflows/revue-claude.yml) relit chaque PR à son ouverture, puis à chaque envoi, sur le dernier commit. Il ignore les brouillons et les PR externes. Aucune revue automatique sur une branche sans PR ouverte.
+Le workflow [Revue Claude](../../.github/workflows/revue-claude.yml) relit le dernier commit de chaque PR dès que le contrôle `check` réussit, à l’ouverture puis à chaque envoi. Un commit déjà relu ne l’est pas une seconde fois. Il ignore les brouillons et les PR externes. Aucune revue automatique sur une branche sans PR ouverte.
 
 Claude applique la [grille commune](../../AGENTS.md#review-guidelines) avec les consignes de `main`. Il lit le diff et les fichiers de la PR sans les exécuter et n’a aucun outil d’écriture. Un script vérifie que les sept domaines ont un verdict, puis publie la revue sur la PR, rattachée au commit relu.
 
@@ -59,11 +59,11 @@ La revue consomme le quota de l’abonnement Claude de Maxime, partagé avec ses
 
 ### Si la revue manque
 
-Ouvrir **Actions → Revue Claude** et lire l’erreur. Vérifier le secret, son expiration et le quota. Après correction, choisir **Re-run jobs** une seule fois. Si plusieurs revues portent sur le même commit, une anomalie signalée par l’une d’elles reste bloquante.
+Ouvrir **Actions → Revue Claude** et lire l’erreur. Vérifier le secret, son expiration et le quota. Le workflow ne démarre pas si `check` a échoué. Après correction, choisir **Run workflow** et saisir le numéro de la PR. Une panne de cette revue n’apparaît pas dans les contrôles de la PR, seul le statut `revue` indique qu’elle manque. Si plusieurs revues portent sur le même commit, une anomalie signalée par l’une d’elles reste bloquante.
 
 ### Statut « revue »
 
-Le [contrôle de fusion](../../.github/workflows/revue.yml) exécute `node scripts/revue.mjs --publier` à chaque envoi, modification de description, commentaire, fin de contrôle ou résultat Snyk. Il utilise toujours le workflow et le script de `main`, jamais ceux de la PR, et réévalue toutes les PR ouvertes. Une PR qui modifie ce script est donc jugée par l’ancienne version. Résoudre une discussion ne le relance pas. Au besoin, utiliser **Actions → Contrôle de fusion → Run workflow**.
+Le [contrôle de fusion](../../.github/workflows/revue.yml) exécute `node scripts/revue.mjs --publier` à chaque envoi, modification de description, commentaire, fin de contrôle ou résultat Snyk. GitHub [bloque `pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) sur les dépôts publics. Conserver cette protection et s’appuyer sur la fin des autres workflows. Il utilise toujours le workflow et le script de `main`, jamais ceux de la PR, et réévalue toutes les PR ouvertes. Une PR qui modifie ce script est donc jugée par l’ancienne version. Résoudre une discussion ne le relance pas. Au besoin, utiliser **Actions → Contrôle de fusion → Run workflow**.
 
 Pour une vérification manuelle sans écriture, exécuter `node scripts/revue.mjs 43` depuis une copie de confiance dans le cloud (Node 24 et GitHub CLI authentifié avec lecture du dépôt, des contrôles, PR et commentaires) en remplaçant 43 par le numéro de PR. Ne jamais exécuter le script d’une branche non vérifiée avec des droits privilégiés.
 

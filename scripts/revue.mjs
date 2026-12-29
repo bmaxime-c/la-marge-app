@@ -12,6 +12,16 @@ function lireMarque(review) {
   return marque ? Number(marque[1]) : null
 }
 
+// Une seule revue par commit. Un motif renvoyé dispense de consommer le quota.
+export function motifSansRevue({ pr, sha, reviews }) {
+  if (pr.state !== 'open') return 'PR fermée'
+  if (pr.base !== 'main') return 'PR qui ne vise pas main'
+  if (pr.draft) return 'PR en brouillon'
+  if (sha && sha !== pr.sha) return 'Commit remplacé par un nouvel envoi'
+  if (reviews.some(r => r.commit_id === pr.sha && lireMarque(r) !== null)) return 'Commit déjà relu'
+  return null
+}
+
 // Le texte vient d’un modèle qui a lu la PR. Neutraliser mentions, balises et tableaux.
 const texte = valeur => String(valeur ?? '').replace(/\s+/g, ' ').replaceAll('<', '&lt;')
   .replaceAll('|', '\\|').replaceAll('@', '@\u200b').trim()
@@ -115,7 +125,8 @@ function examiner(numero) {
     '{pullRequest(number:$number){reviewThreads(first:100,after:$endCursor)' +
     '{nodes{isResolved} pageInfo{hasNextPage endCursor}}}}}', '--jq',
     '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved==false) | {isResolved}').map(() => "Discussion non résolue")
-  const checks = runs.filter(r => r.name === 'check')
+  // La sortie du brouillon relance ce contrôle sur le même commit. Le plus récent fait foi.
+  const check = runs.filter(r => r.name === 'check').sort((a, b) => b.id - a.id)[0]?.conclusion
   const statuts = pages(repo + 'commits/' + sha + '/status', '--jq',
     '.statuses[] | {context,state,target_url}')
   for (const name of controlesSnyk(statuts)) anomalies.push('Contrôle absent ou à vérifier : ' + name)
@@ -127,7 +138,7 @@ function examiner(numero) {
   const ux = { guide: Buffer.from(fichier.content, 'base64').toString('utf8'), body, controles: runs }
   const last = head()
   if (sha !== last.sha || state !== last.state || base !== last.base || body !== last.body) throw new Error('PR modifiée, relancer')
-  return bilan({ sha, codeql, ux, alternativeTdd, check: checks.length === 1 ? checks[0].conclusion : null, reviews, comments, anomalies })
+  return bilan({ sha, codeql, ux, alternativeTdd, check, reviews, comments, anomalies })
 }
 
 // Appelé par le workflow de main. Une erreur d’évaluation bloque aussi la fusion.
@@ -153,6 +164,18 @@ function publier() {
   }
 }
 
+// Désigne au workflow le commit à relire, uniquement s’il doit l’être.
+function choisirRevue(numero) {
+  if (!/^[1-9]\d*$/.test(numero ?? '')) throw new Error('Numéro de PR attendu')
+  const chemin = repo + 'pulls/' + numero
+  const pr = pages(chemin, '--jq', '{sha:.head.sha,base:.base.ref,state,draft,depot:.head.repo.full_name}')[0]
+  if ('repos/' + pr.depot + '/' !== repo) throw new Error('PR externe, revue refusée')
+  const reviews = pages(chemin + '/reviews', '--jq', '.[] | {user:{login:.user.login},commit_id,state,body}')
+  const motif = motifSansRevue({ pr, sha: process.env.SHA_ATTENDU, reviews })
+  console.log(motif ? 'Aucune revue — ' + motif : 'Commit à relire — ' + pr.sha)
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'sha=' + (motif ? '' : pr.sha) + '\n')
+}
+
 // Le verdict est rattaché au commit relu, même si la PR a reçu un nouvel envoi entre-temps.
 function publierRevue(numero) {
   if (!/^[1-9]\d*$/.test(numero ?? '')) throw new Error('Numéro de PR attendu')
@@ -165,6 +188,7 @@ function publierRevue(numero) {
 
 if (import.meta.main) {
   if (process.argv[2] === '--publier') publier()
+  else if (process.argv[2] === '--choisir-revue') choisirRevue(process.argv[3])
   else if (process.argv[2] === '--publier-revue') publierRevue(process.argv[3])
   else {
     const resultat = examiner(process.argv[2])

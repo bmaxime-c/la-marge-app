@@ -115,3 +115,16 @@ test('le statut publié reste bloquant tant qu’un point est ouvert', () => {
   expect(statut.description).toMatch(/^2 points à régler/)
   expect(statut.description.length).toBeLessThanOrEqual(140)
 })
+
+test('la revue Claude ne relit qu’une PR prête, à jour et pas encore relue', () => {
+  const pr = { sha, base: 'main', state: 'open', draft: false }
+  const motif = (changement, reviews = [], attendu = sha) =>
+    revue.motifSansRevue?.({ pr: { ...pr, ...changement }, sha: attendu, reviews }) ?? 'à relire'
+  expect(motif({ draft: true })).toMatch(/brouillon/)
+  expect(motif({ state: 'closed' })).toMatch(/fermée/)
+  expect(motif({ base: 'autre' })).toMatch(/main/)
+  expect(motif({}, [], 'ancien')).toMatch(/nouvel envoi/)
+  expect(motif({}, [review])).toMatch(/déjà relu/)
+  expect(motif({}, [{ ...review, commit_id: 'ancien' }, { ...review, user: { login: 'autre' } }])).toBe('à relire')
+  expect(motif({}, [], '')).toBe('à relire')
+})
