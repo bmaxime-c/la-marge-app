@@ -40,7 +40,7 @@ Dans la même PR, relier chaque critère aux tests et aux commandes, fournir les
 - Une tâche, une branche dédiée, une PR limitée au périmètre convenu. Suivre [le travail en parallèle](docs/organisation/developpement.md). Aucun changement métier directement sur `main`.
 - Protéger l’historique des séances et la confidentialité. Utiliser uniquement des données fictives. Ne jamais copier de secrets ou de guide d’éditeur. La maquette sert à comprendre les parcours. Ne pas reproduire son interface ni importer son code dans le produit.
 - Ajouter les tests adaptés, lancer `npm run check` et suivre [la recette](docs/organisation/validation.md). Indiquer les échecs et les vérifications non effectuées.
-- Consigner les décisions durables dans les documents concernés dans la même PR. Relier la carte et la PR, donner les étapes de vérification. Ne pas fusionner ni marquer « Validée » sans accord explicite du responsable.
+- Consigner les décisions durables dans les documents concernés dans la même PR. Relier la carte et la PR, donner les étapes de vérification. Travailler avec le [compte de l’agent](docs/organisation/validation.md#compte-de-lagent). Ne jamais approuver une PR au nom de Maxime. Ne pas fusionner ni marquer « Validée » sans son accord explicite.
 
 ## Review guidelines
 

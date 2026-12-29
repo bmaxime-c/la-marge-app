@@ -38,7 +38,7 @@ La carte contient une checklist « SDLC » avec les preuves suivantes.
 - [ ] Périmètre, exclusions et critères approuvés
 - [ ] Branche dédiée liée
 - [ ] PR liée et contrôles vérifiés
-- [ ] Accord explicite de fusion enregistré
+- [ ] PR approuvée par Maxime dans GitHub
 - [ ] Fusion confirmée
 
 Réutiliser la checklist existante et cocher seulement les éléments prouvés. Conserver la date, la version, la preuve et l’auteur de chaque décision. Le futur service vérifiera ces éléments et tiendra le journal des transitions.

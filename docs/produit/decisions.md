@@ -18,6 +18,7 @@ Ce registre reprend le cadrage avec le responsable et précise la section 12 du 
 | D10 | 29 décembre 2026 · Dépôt public sous licence « Tous droits réservés » | Obtenir gratuitement la protection de `main`, CodeQL et la détection de secrets, en conservant le budget nul de D09. Le code est consultable mais non réutilisable, voir la [licence](../../LICENSE). L’ancien dépôt reste privé avec l’historique et les tickets initiaux. Vercel est conservé pour ses aperçus par PR. |
 | D11 | 29 décembre 2026 · CodeQL remplace Snyk Code | Éviter un doublon et couvrir aussi les workflows. Snyk Open Source reste requis pour les dépendances. Précise LM-042 et ajoute à D09 une analyse de `main` hors PR. |
 | D12 | 29 décembre 2026 · Claude Code remplace Codex | La [revue de chaque PR](../organisation/validation.md#fonctionnement-attendu) passe par un workflow GitHub qui utilise l’abonnement Claude existant. Les skills sont dans `.claude/skills`. Remplace les mentions de Codex dans D08 et les documents antérieurs. |
+| D13 | 29 décembre 2026 · Approbation native et compte séparé pour l’agent | L’agent ouvre les PR avec un [compte machine](../organisation/validation.md#compte-de-lagent) sans droit d’administration. Maxime les approuve dans GitHub. Remplace le commentaire « Accord de fusion ». |
 
 ## À trancher avant les travaux concernés
 

@@ -54,6 +54,6 @@ Inclure le résultat de `npm run check` et des tests adaptés. Pour une interfac
 
 ## Avant fusion
 
-Suspendre la fusion si un contrôle obligatoire manque ou échoue. Attendre l’accord explicite de Maxime sur le dernier commit.
+Suspendre la fusion si un contrôle obligatoire manque ou échoue. Attendre l’approbation GitHub de Maxime sur le dernier commit.
 
 Appliquer le [contrôle du dernier commit](https://github.com/bmaxime-c/la-marge-app/blob/main/docs/organisation/validation.md#contrôle-avant-fusion-sur-main). Joindre le SHA et les liens vers la revue et les vérifications. Si Maxime accorde une dérogation pour quota épuisé, distinguer sa décision de son accord final.

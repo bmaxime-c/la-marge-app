@@ -44,10 +44,22 @@ Une seule [revue commune](../../AGENTS.md#review-guidelines) par PR et par commi
 Le dépôt est public depuis le 29 décembre 2026. La règle « Protection de main » s’applique à tous, y compris à Maxime, sans contournement.
 
 - Passer par une PR à jour avec `main`, toutes discussions résolues. Suppression et réécriture de `main` interdites.
-- Obtenir les contrôles `check`, `clavier`, `ux`, `preview` et `supabase-local` au vert, et une analyse CodeQL sans alerte de sécurité haute ou critique ni erreur.
+- Obtenir les contrôles `check`, `clavier`, `ux`, `preview`, `supabase-local` et `revue` au vert, et une analyse CodeQL sans alerte de sécurité haute ou critique ni erreur.
+- Obtenir l’approbation de Maxime, [propriétaire du code](../../.github/CODEOWNERS), sur le dernier commit. Un nouvel envoi l’annule. Cette exigence s’active avec le [compte de l’agent](#compte-de-lagent).
 - Fusionner avec **Squash and merge**, l’historique de `main` étant linéaire.
 
-Le statut `revue` réunit les conditions que ces contrôles ne couvrent pas, dont l’accord de Maxime. Il est publié sur chaque PR par le [contrôle de fusion](../../.github/workflows/revue.yml). **Il ne bloque la fusion qu’une fois ajouté aux contrôles obligatoires** de la règle, après la première exécution réussie sur `main` et la première revue Claude publiée. D’ici là, le lire avant de fusionner.
+Le statut `revue` réunit les conditions que les autres contrôles ne couvrent pas, dont la revue Claude, Snyk et les discussions. Il est publié sur chaque PR par le [contrôle de fusion](../../.github/workflows/revue.yml).
+
+### Compte de l’agent
+
+L’agent travaille avec un [compte machine GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#3-account-requirements) distinct, invité comme collaborateur sans droit d’administration. Il ouvre les PR et ne peut pas approuver les siennes. Maxime garde son compte personnel, seul administrateur, et approuve depuis GitHub.
+
+1. Créer le compte machine avec une adresse dédiée et la double authentification, puis l’inviter sur le dépôt.
+2. Relier Claude à ce compte et démarrer une nouvelle session. Une session liée au compte de Maxime garde ses droits et pourrait approuver à sa place.
+3. Ouvrir une PR d’essai avec ce compte. Vérifier l’auteur, la revue Claude et la prévisualisation Vercel.
+4. Dans la règle de `main`, exiger une approbation et celle des propriétaires du code.
+
+Conséquence : une PR ouverte par Maxime ne peut plus être fusionnée, car [son auteur ne peut pas l’approuver](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews). Demander à l’agent de l’ouvrir. D’ici l’étape 4, la fusion effectuée par Maxime vaut accord.
 
 ### Fonctionnement attendu
 
@@ -68,8 +80,8 @@ Le [contrôle de fusion](../../.github/workflows/revue.yml) exécute `node scrip
 Pour une vérification manuelle sans écriture, exécuter `node scripts/revue.mjs 43` depuis une copie de confiance dans le cloud (Node 24 et GitHub CLI authentifié avec lecture du dépôt, des contrôles, PR et commentaires) en remplaçant 43 par le numéro de PR. Ne jamais exécuter le script d’une branche non vérifiée avec des droits privilégiés.
 
 - Le script vérifie le dernier commit d’une PR ouverte vers main, le contrôle Actions `check`, l’analyse [CodeQL](../technique/securite.md#analyse-codeql) du code, le [statut natif de Snyk](../technique/securite.md#intégration-native-snyk) pour les dépendances, les verdicts UX, les autres tâches Actions visibles, les discussions non résolues et la revue Claude. Celle-ci doit porter sur le SHA et ne contenir aucune anomalie bloquante. Il n’écrit que le statut `revue`, en attente tant qu’un point reste ouvert et en erreur si l’évaluation échoue. Une réaction ou un commentaire isolé ne prouve pas quelle révision a été analysée.
-- Lire les conclusions de la revue et les résultats de chaque domaine. « publiée » indique la présence d’une revue, pas son approbation. Vérifier manuellement les retours hors discussions, les contrôles absents, les preuves et toute révocation d’accord. Si un résultat manque, est périmé ou signale un défaut, suspendre la fusion, corriger puis contrôler le nouveau commit.
-- Pour chaque décision, Maxime publie un commentaire GitHub distinct contenant uniquement la formule indiquée, avec le SHA complet à la place de SHA. Le lien **Details** du statut `revue` ouvre un résumé avec la formule d’accord prête à copier. Uniquement si le quota est épuisé, `Dérogation Claude SHA quota épuisé` dispense de cette revue sans la déclarer réussie. Pour un faux positif, motiver d’abord la décision dans un commentaire, puis publier `Anomalies écartées SHA`. Après relecture, `Accord de fusion SHA` consigne séparément son accord final. Vérifier l’auteur et le contexte. **Limite connue** — Un agent qui travaille avec le compte de Maxime pourrait techniquement publier cet accord, et un workflow modifié dans une PR pourrait imiter un statut ou une revue. Examiner toute modification de `.github/` et de `scripts/`. Une identité séparée pour l’agent reste à mettre en place. Un agent ne publie jamais ces formules.
+- Lire les conclusions de la revue et les résultats de chaque domaine. « publiée » indique la présence d’une revue, pas son approbation. Vérifier manuellement les retours hors discussions, les contrôles absents et les preuves. Si un résultat manque, est périmé ou signale un défaut, suspendre la fusion, corriger puis contrôler le nouveau commit.
+- Maxime donne son accord avec **Approve**, sans commentaire particulier. Pour une exception seulement, il publie un commentaire GitHub distinct contenant uniquement la formule indiquée, avec le SHA complet à la place de SHA. Uniquement si le quota est épuisé, `Dérogation Claude SHA quota épuisé` dispense de cette revue sans la déclarer réussie. Pour un faux positif, motiver d’abord la décision dans un commentaire, puis publier `Anomalies écartées SHA`. `Preuve TDD validée SHA` accepte une preuve TDD alternative. Aucune formule ne remplace l’approbation. Vérifier l’auteur et le contexte. **Limite connue** — Un workflow modifié dans une PR pourrait imiter un statut ou une revue. Examiner toute modification de `.github/` et de `scripts/` avant d’approuver. Un agent n’approuve jamais et ne publie jamais ces formules.
 - Toute erreur, sortie non nulle ou ambiguïté suspend la fusion. Un statut vert ne juge pas la qualité des preuves. Vérifier à nouveau le SHA et les décisions dans GitHub juste avant de fusionner. Aucun outil ne fusionne automatiquement.
 
 Pour rejouer les simulations sans compte ni réseau, lancer `npm test -- scripts/revue.test.mjs`. Reprendre ces scénarios lors du bilan périodique LM-045.
