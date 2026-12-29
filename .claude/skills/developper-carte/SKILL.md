@@ -5,7 +5,7 @@ description: Démarrer, reprendre ou corriger la réalisation d’une carte Trel
 
 # Développer une carte de La Marge
 
-Accepter `$developper-carte 62`, `$developper-carte <URL Trello>` ou « Lance le développement de LM-001 ». Une approbation de périmètre seule ne lance rien. Pour une consultation ou une simulation, rester en lecture seule.
+Accepter `/developper-carte 62`, `/developper-carte <URL Trello>` ou « Lance le développement de LM-001 ». Une approbation de périmètre seule ne lance rien. Pour une consultation ou une simulation, rester en lecture seule.
 
 Appliquer [AGENTS.md](../../../AGENTS.md) et le [cycle SDLC](../../../docs/sdlc.md) courants. À **chaque transition**, suivre [les vérifications](../../../docs/sdlc.md#vérifier-chaque-transition) avant et après le déplacement. Réutiliser la checklist SDLC ou la créer selon le modèle si elle manque. Cocher uniquement ce qui est prouvé. Après une erreur, relire avant de réessayer. Si une preuve ou la destination est invérifiable, suspendre le travail dépendant et donner la dernière liste confirmée.
 
@@ -38,7 +38,7 @@ Appliquer [AGENTS.md](../../../AGENTS.md) et le [cycle SDLC](../../../docs/sdlc.
 ## 4. Livrer une PR et vérifier la décision
 
 1. Ouvrir ou actualiser une seule PR selon le [modèle](../../../.github/pull_request_template.md). Relier carte et PR dans les deux sens. Joindre base, SHA courant, recette reproductible, résultats, limites et essais humains restants. Vérifier les contrôles de livraison de ce SHA avant « En relecture ».
-2. Appliquer la [validation](../../../docs/organisation/validation.md). Consulter le bilan existant pour éviter une deuxième revue Codex du même commit. Après correction, reprendre à la section 2 et renouveler les preuves sur le nouveau SHA.
+2. Appliquer la [validation](../../../docs/organisation/validation.md). Consulter le bilan existant pour éviter une deuxième revue Claude du même commit. Après correction, reprendre à la section 2 et renouveler les preuves sur le nouveau SHA.
 3. Suspendre la fusion si un contrôle obligatoire échoue ou manque. Appliquer le [contrôle avant fusion](../../../docs/organisation/validation.md#contrôle-avant-fusion-sur-main). Exiger l’accord explicite de Maxime sur le dernier commit avant fusion. Vérifier ensuite la fusion effective sur GitHub avant « Validée ».
 
 À chaque arrêt ou livraison, restituer le lien de la carte, les transitions confirmées, la liste réelle, la branche et la PR éventuelles, les résultats et le prochain point à résoudre.

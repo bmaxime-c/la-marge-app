@@ -1,59 +1,79 @@
 import { cheminUX, verifierUX } from './ux.mjs'
 import { execFileSync } from 'node:child_process'
+import { appendFileSync } from 'node:fs'
 
-const robot = 'chatgpt-codex-connector[bot]'
+const robot = 'github-actions[bot]'
+const domainesAttendus = ['Qualité du code et tests', 'UX', 'Accessibilité', 'Sécurité', 'RGPD', 'Pérennité des données', 'Documentation']
 
-// Le résumé natif peut être le seul résultat publié. Refuser un format inconnu.
-function resume(comment) {
-  if (comment.user.login !== robot || !comment.body.startsWith('<!-- codex-pull-request-review-summary -->')) return []
-  const line = comment.body.split('\n')[1]
-  const match = line?.match(/^<!-- codex-review-state:v1 (.+) -->$/)
-  if (!match) throw new Error('Résumé Codex non reconnu, vérifier la PR')
-  const state = JSON.parse(match[1]).code_review
-  if (!state?.commit_sha) throw new Error('Révision Codex inconnue')
-  return [state]
+// Nombre d’anomalies bloquantes de la revue, ou null si la marque manque.
+function lireMarque(review) {
+  if (review.user.login !== robot || review.state !== 'COMMENTED') return null
+  const marque = review.body?.split(/\r?\n/)[0].match(/^<!-- revue-claude:v1 \{"anomalies":(\d+)\} -->$/)
+  return marque ? Number(marque[1]) : null
 }
 
-export function bilan({ sha, check, reviews, comments, anomalies, alternativeTdd, ux }) {
+// Le texte vient d’un modèle qui a lu la PR. Neutraliser mentions, balises et tableaux.
+const texte = valeur => String(valeur ?? '').replace(/\s+/g, ' ').replaceAll('<', '&lt;')
+  .replaceAll('|', '\\|').replaceAll('@', '@\u200b').trim()
+
+export function corpsRevue({ synthese, domaines, anomalies }) {
+  const manquants = domainesAttendus.filter(d => domaines.filter(x => x.domaine === d).length !== 1)
+  if (manquants.length) throw new Error('Revue incomplète : ' + manquants.join(', '))
+  const bloquantes = anomalies.filter(a => a.bloquant).length
+  const echecs = domaines.filter(d => d.verdict === 'échec').length
+  const corps = [
+    '<!-- revue-claude:v1 ' + JSON.stringify({ anomalies: Math.max(bloquantes, echecs) }) + ' -->',
+    '## Revue Claude', '', texte(synthese), '',
+    ...anomalies.flatMap(a => [
+      '### ' + (a.bloquant ? 'Bloquant' : 'À noter') + ' — ' + texte(a.fichier) + ':' + texte(a.ligne), '',
+      '- **Constat** — ' + texte(a.constat), '- **Scénario** — ' + texte(a.scenario),
+      '- **Correction** — ' + texte(a.correction), '- **Test de contrôle** — ' + texte(a.test), '']),
+    'Domaine | Verdict | Analyse | Preuves | Reste à vérifier', '--- | --- | --- | --- | ---',
+    ...domaines.map(d => [d.domaine, d.verdict, d.analyse, d.preuves, d.restant].map(texte).join(' | ')),
+  ].join('\n')
+  if (/sk-ant-|gh[opsu]_|github_pat_/.test(corps)) throw new Error('Un jeton apparaît dans la revue, publication refusée')
+  return corps
+}
+
+// Le premier point ouvert reste lisible dans la liste des contrôles de la PR.
+function resumer(blocages) {
+  if (!blocages.length) return { state: 'success', description: 'Toutes les conditions de fusion sont réunies' }
+  const texte = blocages.length === 1 ? blocages[0] : blocages.length + ' points à régler, dont ' + blocages[0]
+  return { state: 'pending', description: texte.length > 140 ? texte.slice(0, 139) + '…' : texte }
+}
+
+export function bilan({ sha, check, codeql, reviews, comments, anomalies, alternativeTdd, ux }) {
   const blocages = [...anomalies]
   if (ux) blocages.push(...verifierUX(sha, ux))
   const decisions = comments.filter(c => c.user.login === 'bmaxime-c').map(c => c.body.trim())
-  const revues = reviews.filter(r =>
-    r.user.login === robot && r.commit_id === sha && r.state !== 'PENDING')
-  const traces = comments.flatMap(resume)
-  const actuelles = traces.filter(t => t.commit_sha === sha)
-  let codex = 'absente'
-  if (revues.length > 1 || actuelles.length > 1) codex = 'doublon à examiner'
-  else if (actuelles.length && (actuelles[0].status !== 'completed' ||
-    actuelles[0].has_unresolved_findings !== false)) {
-    codex = 'inachevée ou anomalies à examiner'
-  } else if (revues.length === 1) {
-    codex = ['COMMENTED', 'APPROVED'].includes(revues[0].state) ? 'publiée' : 'à reprendre'
+  const revues = reviews.map(r => ({ sha: r.commit_id, anomalies: lireMarque(r) })).filter(r => r.anomalies !== null)
+  const actuelles = revues.filter(r => r.sha === sha)
+  let revue = revues.length ? 'périmée' : 'absente'
+  if (actuelles.some(r => r.anomalies > 0) && !decisions.includes('Anomalies écartées ' + sha)) {
+    revue = 'avec anomalies à traiter'
   } else if (actuelles.length) {
-    codex = 'publiée'
-  } else if (decisions.includes('Dérogation Codex ' + sha + ' quota épuisé')) {
-    codex = 'dispensée'
-  } else if (traces.length || reviews.some(r => r.user.login === robot)) {
-    codex = 'périmée'
+    revue = 'publiée'
+  } else if (decisions.includes('Dérogation Claude ' + sha + ' quota épuisé')) {
+    revue = 'dispensée'
   }
-  if (!['publiée', 'dispensée'].includes(codex)) blocages.push('Revue Codex ' + codex)
+  if (!['publiée', 'dispensée'].includes(revue)) blocages.push('Revue Claude ' + revue)
   if (check !== 'success') blocages.push('Vérifications GitHub manquantes ou non réussies')
+  if (codeql !== 'success') blocages.push('Analyse CodeQL absente ou non réussie')
   if (alternativeTdd && !decisions.includes('Preuve TDD validée ' + sha)) {
     blocages.push('Preuve TDD alternative à examiner')
   }
   if (!decisions.includes('Accord de fusion ' + sha)) blocages.push('Accord de Maxime absent')
-  return { sha, check, codex, blocages }
+  return { sha, check, codeql, revue, blocages, statut: resumer(blocages) }
 }
 
-// Lecture seule. Aucun commentaire, déclenchement de revue ou appel de fusion.
+// Lecture seule. Seuls publier() et publierRevue() écrivent, un statut et une revue sans approbation.
 function pages(endpoint, ...args) {
   const output = execFileSync('gh', ['api', '--paginate', endpoint, ...args], { encoding: 'utf8' })
   return output.trim().split('\n').filter(Boolean).map(line => JSON.parse(line))
 }
 
 const rapportsSnyk = {
-  'security/snyk (bmaxime-c)': 'pr-checks/',
-  'code/snyk (bmaxime-c)': 'project/f1e5df66-7c3e-4683-94f5-22ad54d94369/pr-check/'
+  'security/snyk (bmaxime-c)': 'pr-checks/'
 }
 
 // Le statut combiné de GitHub fournit le dernier état de chaque contexte du SHA.
@@ -71,20 +91,25 @@ export function clavierValide(runs) {
   return clavier.length === 1 && clavier[0].conclusion === "success"
 }
 
+const repo = 'repos/bmaxime-c/la-marge-app/'
+
 function examiner(numero) {
   if (!/^[1-9]\d*$/.test(numero ?? '')) throw new Error('Numéro de PR attendu')
-  const repo = 'repos/bmaxime-c/la-marge-app/'
   const pr = repo + 'pulls/' + numero
   const head = () => pages(pr, '--jq', '. | {sha:.head.sha, base:.base.ref, state:.state, body:.body}')[0]
   const { sha, base, state, body } = head()
   if (base !== 'main' || state !== 'open') throw new Error('PR ouverte vers main requise')
   const message = pages(repo + 'commits/' + sha, '--jq', '.commit | {message}')[0].message
   const alternativeTdd = /^TDD-Motif:/m.test(message)
-  const reviews = pages(pr + '/reviews', '--jq', '.[] | {user:{login:.user.login},commit_id,state}')
+  const reviews = pages(pr + '/reviews', '--jq', '.[] | {user:{login:.user.login},commit_id,state,body}')
   const comments = pages(repo + 'issues/' + numero + '/comments', '--jq',
-    '.[] | select(.user.login=="bmaxime-c" or .user.login=="chatgpt-codex-connector[bot]") | {user:{login:.user.login},body}')
-  const runs = pages(repo + 'commits/' + sha + '/check-runs', '--jq',
-    '.check_runs[] | select(.app.slug=="github-actions") | {id,name,conclusion}')
+    '.[] | select(.user.login=="bmaxime-c") | {user:{login:.user.login},body}')
+  const controles = pages(repo + 'commits/' + sha + '/check-runs', '--jq',
+    '.check_runs[] | {id,name,conclusion,app:.app.slug}')
+  // Le contrôle qui exécute ce script est en cours. La revue Claude est jugée sur son contenu publié.
+  const runs = controles.filter(r => r.app === 'github-actions' && !['evaluer-revue', 'revue-claude'].includes(r.name))
+  const codeql = controles.filter(r => r.app === 'github-advanced-security' && r.name === 'CodeQL')
+    .sort((a, b) => b.id - a.id)[0]?.conclusion
   const anomalies = pages('graphql', '-F', 'number=' + numero, '-f', 'query=' +
     'query($number:Int!,$endCursor:String){repository(owner:"bmaxime-c",name:"la-marge-app")' +
     '{pullRequest(number:$number){reviewThreads(first:100,after:$endCursor)' +
@@ -102,12 +127,49 @@ function examiner(numero) {
   const ux = { guide: Buffer.from(fichier.content, 'base64').toString('utf8'), body, controles: runs }
   const last = head()
   if (sha !== last.sha || state !== last.state || base !== last.base || body !== last.body) throw new Error('PR modifiée, relancer')
-  return bilan({ sha, ux, alternativeTdd, check: checks.length === 1 ? checks[0].conclusion : null, reviews, comments, anomalies })
+  return bilan({ sha, codeql, ux, alternativeTdd, check: checks.length === 1 ? checks[0].conclusion : null, reviews, comments, anomalies })
+}
+
+// Appelé par le workflow de main. Une erreur d’évaluation bloque aussi la fusion.
+function publier() {
+  const ouvertes = pages(repo + 'pulls?state=open&base=main&per_page=100', '--jq', '.[] | {number,sha:.head.sha}')
+  for (const { number, sha } of ouvertes) {
+    let resultat = { sha, statut: { state: 'error', description: 'Évaluation impossible, consulter le journal' } }
+    try {
+      resultat = examiner(String(number))
+    } catch (erreur) {
+      console.error('PR ' + number + ' — ' + erreur.message)
+      process.exitCode = 1
+    }
+    const { state, description } = resultat.statut
+    execFileSync('gh', ['api', '-X', 'POST', repo + 'statuses/' + resultat.sha, '-f', 'context=revue',
+      '-f', 'state=' + state, '-f', 'description=' + description, '-f', 'target_url=' + process.env.LIEN_JOURNAL])
+    const lignes = ['## PR ' + number + ' · ' + resultat.sha, '', description, '',
+      ...(resultat.blocages ?? []).map(b => '- ' + b), '',
+      'Pour donner ton accord sur ce commit, publier ce commentaire seul sur la PR.', '',
+      '```text', 'Accord de fusion ' + resultat.sha, '```', '']
+    console.log(lignes.join('\n'))
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lignes.join('\n') + '\n')
+  }
+}
+
+// Le verdict est rattaché au commit relu, même si la PR a reçu un nouvel envoi entre-temps.
+function publierRevue(numero) {
+  if (!/^[1-9]\d*$/.test(numero ?? '')) throw new Error('Numéro de PR attendu')
+  if (!process.env.RESULTAT) throw new Error('Aucun résultat de revue à publier')
+  const body = corpsRevue(JSON.parse(process.env.RESULTAT))
+  execFileSync('gh', ['api', '-X', 'POST', repo + 'pulls/' + numero + '/reviews', '--silent', '--input', '-'],
+    { input: JSON.stringify({ commit_id: process.env.SHA, event: 'COMMENT', body }) })
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + '\n')
 }
 
 if (import.meta.main) {
-  const resultat = examiner(process.argv[2])
-  console.log(JSON.stringify(resultat, null, 2))
-  console.log('Contrôle indicatif. Relire le bilan, les décisions et les preuves avant toute fusion.')
-  if (resultat.blocages.length) process.exitCode = 1
+  if (process.argv[2] === '--publier') publier()
+  else if (process.argv[2] === '--publier-revue') publierRevue(process.argv[3])
+  else {
+    const resultat = examiner(process.argv[2])
+    console.log(JSON.stringify(resultat, null, 2))
+    console.log('Lecture seule. Relire le bilan, les décisions et les preuves avant toute fusion.')
+    if (resultat.blocages.length) process.exitCode = 1
+  }
 }

@@ -51,7 +51,7 @@ jobs:
           archive: false
           retention-days: 7
           if-no-files-found: error
-      - name: Liens privés
+      - name: Liens de téléchargement
         env:
           APP: ${{ steps.app.outputs.artifact-url }}
           RECETTE: ${{ steps.recette.outputs.artifact-url }}

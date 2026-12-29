@@ -13,10 +13,10 @@ La Marge génère le cahier journal des enseignants du primaire. Répondre en fr
 
 ## Piloter une carte Trello
 
-Dès qu’une demande concerne une carte, Codex assure son suivi avec le connecteur Trello, même sans commande de skill ni automatisation. Appliquer le [cycle SDLC](docs/sdlc.md). Une consultation, une question de statut ou une revue en lecture seule ne déclenche aucun déplacement.
+Dès qu’une demande concerne une carte, Claude Code assure son suivi avec le connecteur Trello, même sans commande de skill ni automatisation. Appliquer le [cycle SDLC](docs/sdlc.md). Une consultation, une question de statut ou une revue en lecture seule ne déclenche aucun déplacement.
 
-- **Affiner** — Suivre [`$affiner-carte`](.agents/skills/affiner-carte/SKILL.md) jusqu’à « Prête » après accord explicite de Maxime sur la version courante.
-- **Réaliser** — Suivre [`$developper-carte`](.agents/skills/developper-carte/SKILL.md) pour démarrer, reprendre ou corriger une carte.
+- **Affiner** — Suivre [`/affiner-carte`](.claude/skills/affiner-carte/SKILL.md) jusqu’à « Prête » après accord explicite de Maxime sur la version courante.
+- **Réaliser** — Suivre [`/developper-carte`](.claude/skills/developper-carte/SKILL.md) pour démarrer, reprendre ou corriger une carte.
 - **Livrer** — Passer en « En relecture » après vérification des preuves. Pour une correction demandée, revenir en « En cours » avant de corriger. Passer en « Validée » après accord explicite de Maxime et vérification de la fusion, ou selon le [parcours sans modification du dépôt](docs/sdlc.md#sans-modification-du-dépôt).
 
 Relire la carte avant et après chaque déplacement. En cas de blocage, suspendre l’étape concernée. Dans le bilan, donner le lien, les transitions vérifiées, la liste réelle et les éventuels blocages.
@@ -44,7 +44,7 @@ Dans la même PR, relier chaque critère aux tests et aux commandes, fournir les
 
 ## Review guidelines
 
-Effectuer **une seule revue Codex par PR et par commit de tête**. Regrouper les domaines ci-dessous dans le même bilan. Les tests spécialisés fournissent des preuves indépendantes. Ne pas déclencher une revue par outil ou par domaine.
+Effectuer **une seule revue Claude par PR et par commit de tête**, avec le [workflow dédié](docs/organisation/validation.md#fonctionnement-attendu). Regrouper les domaines ci-dessous dans le même bilan. Les tests spécialisés fournissent des preuves indépendantes. Ne pas déclencher une revue par outil ou par domaine.
 
 Avant toute modification ou revue, suivre « Reprendre une tâche ». Comparer le diff à la base de la PR, au périmètre approuvé et aux décisions applicables. Lire aussi les appels et tests concernés. Signaler les sources indisponibles et les contradictions. Après correction, réexaminer les impacts et les preuves sur le nouveau commit.
 
@@ -70,4 +70,4 @@ Donner une ligne par domaine, y compris pour une PR documentaire. Utiliser le fo
 
 Verdicts possibles — **réussi**, **échec**, **non testé** ou **sans objet** avec justification. Distinguer les commandes exécutées pendant la revue des résultats fournis par la PR. Si le canal de revue ne publie que des anomalies, joindre le bilan à la PR sans lancer une seconde revue.
 
-Un échec ou une preuve obligatoire manquante bloque la recommandation de fusion. Le silence de Codex ne vaut pas validation. Seul Maxime peut déroger à la revue Codex pour quota épuisé, pour un commit précis, avec motif et décision consignés dans la PR. Les autres contrôles et son accord final restent requis. Suivre la [recette de revue](docs/organisation/validation.md#essai-de-la-grille-de-revue).
+Un échec ou une preuve obligatoire manquante bloque la recommandation de fusion. Le silence de Claude ne vaut pas validation. Seul Maxime peut déroger à la revue Claude pour quota épuisé, pour un commit précis, avec motif et décision consignés dans la PR. Les autres contrôles et son accord final restent requis. Suivre la [recette de revue](docs/organisation/validation.md#essai-de-la-grille-de-revue).

@@ -12,7 +12,7 @@ Comparer le diff au périmètre approuvé. Vérifier les critères un à un et l
 
 ## Dans la PR
 
-Indiquer la carte ou la demande documentaire, le commit de départ, le comportement attendu, les étapes de reproduction et les résultats obtenus. Distinguer tests réussis, échecs et essais non exécutés. Joindre le lien du résumé de la [prévisualisation privée](#prévisualisation-privée) du dernier commit et préciser ses limites.
+Indiquer la carte ou la demande documentaire, le commit de départ, le comportement attendu, les étapes de reproduction et les résultats obtenus. Distinguer tests réussis, échecs et essais non exécutés. Joindre le lien du résumé de la [prévisualisation](#prévisualisation) du dernier commit et préciser ses limites.
 
 Compléter le [bilan de la PR](../../.github/pull_request_template.md) sur le dernier commit. Pour chaque domaine, joindre une preuve expurgée ou un lien vers le résultat. Réserver « sans objet » aux domaines sans impact et expliquer pourquoi. Un essai applicable impossible à exécuter reste « non testé ». Si un contrôle obligatoire échoue ou manque, préciser le blocage et suspendre la fusion, même si la compilation réussit.
 
@@ -37,33 +37,47 @@ Dans les deux cas, attendre un avis bloquant avec emplacement et preuve tirée d
 
 ## Contrôle avant fusion sur main
 
-Une seule [revue commune](../../AGENTS.md#review-guidelines) par PR et par commit de tête. Le contrôle ci-dessous ne déclenche aucune analyse. Le dépôt privé ne dispose pas des règles de branche sur le forfait observé (réponse GitHub 403 demandant une mise à niveau). Le bouton de fusion peut donc rester utilisable malgré un échec. Maxime garde la décision finale.
+Une seule [revue commune](../../AGENTS.md#review-guidelines) par PR et par commit de tête. Le contrôle ci-dessous ne déclenche aucune analyse.
+
+### Ce que GitHub impose
+
+Le dépôt est public depuis le 29 décembre 2026. La règle « Protection de main » s’applique à tous, y compris à Maxime, sans contournement.
+
+- Passer par une PR à jour avec `main`, toutes discussions résolues. Suppression et réécriture de `main` interdites.
+- Obtenir les contrôles `check`, `clavier`, `ux`, `preview` et `supabase-local` au vert, et une analyse CodeQL sans alerte de sécurité haute ou critique ni erreur.
+- Fusionner avec **Squash and merge**, l’historique de `main` étant linéaire.
+
+Le statut `revue` réunit les conditions que ces contrôles ne couvrent pas, dont l’accord de Maxime. Il est publié sur chaque PR par le [contrôle de fusion](../../.github/workflows/revue.yml). **Il ne bloque la fusion qu’une fois ajouté aux contrôles obligatoires** de la règle, après la première exécution réussie sur `main` et la première revue Claude publiée. D’ici là, le lire avant de fusionner.
 
 ### Fonctionnement attendu
 
-Codex lance une seule revue à l’ouverture de chaque PR, puis une seule revue de la nouvelle version à chaque mise à jour du code de cette PR, quel que soit l’auteur. Si un envoi contient plusieurs commits, la revue porte sur le dernier. Aucune revue automatique sur une branche sans PR ouverte.
+Le workflow [Revue Claude](../../.github/workflows/revue-claude.yml) relit chaque PR à son ouverture, puis à chaque envoi, sur le dernier commit. Il ignore les brouillons et les PR externes. Aucune revue automatique sur une branche sans PR ouverte.
 
-Utiliser uniquement l’[intégration native de Codex](https://developers.openai.com/codex/integrations/github), limitée au dépôt autorisé, sans données réelles ni secrets. Rester dans les quotas inclus et garder les dépenses supplémentaires désactivées.
+Claude applique la [grille commune](../../AGENTS.md#review-guidelines) avec les consignes de `main`. Il lit le diff et les fichiers de la PR sans les exécuter et n’a aucun outil d’écriture. Un script vérifie que les sept domaines ont un verdict, puis publie la revue sur la PR, rattachée au commit relu.
+
+La revue consomme le quota de l’abonnement Claude de Maxime, partagé avec ses autres usages. Le jeton se trouve dans le secret Actions `CLAUDE_CODE_OAUTH_TOKEN`. Le créer avec `claude setup-token` sur un poste où Claude Code est installé et ne jamais le coller dans une conversation. Garder les dépenses supplémentaires désactivées et ne pas définir de clé d’API, qui serait facturée à l’usage.
 
 ### Si la revue manque
 
-Vérifier le dernier commit de la PR, la file d’attente, les permissions et le quota. Si une revue est en attente, en cours ou déjà terminée pour cette version, ne pas la relancer. Sinon, après avoir corrigé la cause, demander au besoin une seule revue manuelle dans la limite du quota disponible.
+Ouvrir **Actions → Revue Claude** et lire l’erreur. Vérifier le secret, son expiration et le quota. Après correction, choisir **Re-run jobs** une seule fois. Si plusieurs revues portent sur le même commit, une anomalie signalée par l’une d’elles reste bloquante.
 
-### Vérification en lecture seule
+### Statut « revue »
 
-Depuis une copie de confiance dans le cloud (Node 24 et GitHub CLI authentifié avec lecture du dépôt, des contrôles, PR et commentaires), exécuter `node scripts/revue.mjs 43` en remplaçant 43 par le numéro de PR. Ne jamais exécuter le script d’une branche non vérifiée avec des droits privilégiés.
+Le [contrôle de fusion](../../.github/workflows/revue.yml) exécute `node scripts/revue.mjs --publier` à chaque envoi, modification de description, commentaire, fin de contrôle ou résultat Snyk. Il utilise toujours le workflow et le script de `main`, jamais ceux de la PR, et réévalue toutes les PR ouvertes. Une PR qui modifie ce script est donc jugée par l’ancienne version. Résoudre une discussion ne le relance pas. Au besoin, utiliser **Actions → Contrôle de fusion → Run workflow**.
 
-- La commande vérifie le dernier commit d’une PR ouverte vers main, le contrôle Actions `check`, les [statuts natifs obligatoires de Snyk](../technique/securite.md#intégration-native-snyk) pour les dépendances et le code, les autres tâches Actions visibles, les discussions non résolues et les revues formelles et le résumé structuré v1 du robot Codex. Un résumé seul doit être terminé, lié au SHA et sans anomalie ouverte. Son format peut évoluer, vérifier le résultat directement dans GitHub en cas de doute. Elle n’écrit rien sur GitHub. Une réaction ou un commentaire isolé ne prouve pas quelle révision a été analysée.
+Pour une vérification manuelle sans écriture, exécuter `node scripts/revue.mjs 43` depuis une copie de confiance dans le cloud (Node 24 et GitHub CLI authentifié avec lecture du dépôt, des contrôles, PR et commentaires) en remplaçant 43 par le numéro de PR. Ne jamais exécuter le script d’une branche non vérifiée avec des droits privilégiés.
+
+- Le script vérifie le dernier commit d’une PR ouverte vers main, le contrôle Actions `check`, l’analyse [CodeQL](../technique/securite.md#analyse-codeql) du code, le [statut natif de Snyk](../technique/securite.md#intégration-native-snyk) pour les dépendances, les verdicts UX, les autres tâches Actions visibles, les discussions non résolues et la revue Claude. Celle-ci doit porter sur le SHA et ne contenir aucune anomalie bloquante. Il n’écrit que le statut `revue`, en attente tant qu’un point reste ouvert et en erreur si l’évaluation échoue. Une réaction ou un commentaire isolé ne prouve pas quelle révision a été analysée.
 - Lire les conclusions de la revue et les résultats de chaque domaine. « publiée » indique la présence d’une revue, pas son approbation. Vérifier manuellement les retours hors discussions, les contrôles absents, les preuves et toute révocation d’accord. Si un résultat manque, est périmé ou signale un défaut, suspendre la fusion, corriger puis contrôler le nouveau commit.
-- Pour chaque décision, Maxime publie un commentaire GitHub distinct contenant uniquement la formule indiquée, avec le SHA complet à la place de SHA. Uniquement si le quota est épuisé, `Dérogation Codex SHA quota épuisé` dispense de cette revue sans la déclarer réussie. Après relecture, `Accord de fusion SHA` consigne séparément son accord final. Vérifier l’auteur et le contexte, en particulier si un outil peut publier en son nom.
-- Toute erreur, sortie non nulle ou ambiguïté suspend la fusion. Une sortie zéro reste indicative. Vérifier à nouveau le SHA et les décisions dans GitHub juste avant de fusionner. Aucun outil ne fusionne automatiquement.
+- Pour chaque décision, Maxime publie un commentaire GitHub distinct contenant uniquement la formule indiquée, avec le SHA complet à la place de SHA. Le lien **Details** du statut `revue` ouvre un résumé avec la formule d’accord prête à copier. Uniquement si le quota est épuisé, `Dérogation Claude SHA quota épuisé` dispense de cette revue sans la déclarer réussie. Pour un faux positif, motiver d’abord la décision dans un commentaire, puis publier `Anomalies écartées SHA`. Après relecture, `Accord de fusion SHA` consigne séparément son accord final. Vérifier l’auteur et le contexte. **Limite connue** — Un agent qui travaille avec le compte de Maxime pourrait techniquement publier cet accord, et un workflow modifié dans une PR pourrait imiter un statut ou une revue. Examiner toute modification de `.github/` et de `scripts/`. Une identité séparée pour l’agent reste à mettre en place. Un agent ne publie jamais ces formules.
+- Toute erreur, sortie non nulle ou ambiguïté suspend la fusion. Un statut vert ne juge pas la qualité des preuves. Vérifier à nouveau le SHA et les décisions dans GitHub juste avant de fusionner. Aucun outil ne fusionne automatiquement.
 
 Pour rejouer les simulations sans compte ni réseau, lancer `npm test -- scripts/revue.test.mjs`. Reprendre ces scénarios lors du bilan périodique LM-045.
 
-## Prévisualisation privée
+## Prévisualisation
 
 Dans la PR, ouvrir **Checks → Prévisualisation → preview**, puis le résumé de l’exécution. Vérifier le SHA, télécharger **Application** et ouvrir le fichier HTML dans Chrome ou Edge. Si la branche contient la page fictive, **Recette** donne un second fichier indépendant. Pour un nouvel envoi, reprendre les liens du dernier commit. Après expiration, relancer le workflow sur cette révision. Une ancienne PR doit d’abord intégrer la version du dépôt contenant le workflow.
 
-Le [workflow](../../.github/workflows/preview.yml) s’exécute à l’ouverture, à la réouverture et à chaque nouvel envoi sur la PR. GitHub conserve les fichiers sept jours et en réserve le téléchargement aux personnes ayant accès au dépôt. Une copie téléchargée peut subsister au-delà de cette période. Ouvrir uniquement une révision de confiance, employer des données fictives et ne jamais connecter une prévisualisation à un dossier de travail réel. Surveiller les quotas gratuits de calcul et de stockage.
+Le [workflow](../../.github/workflows/preview.yml) s’exécute à l’ouverture, à la réouverture et à chaque nouvel envoi sur la PR. GitHub conserve les fichiers sept jours. Le dépôt étant public, tout utilisateur connecté à GitHub peut les télécharger. Une copie téléchargée peut subsister au-delà de cette période. Ouvrir uniquement une révision de confiance, employer des données fictives et ne jamais connecter une prévisualisation à un dossier de travail réel. Surveiller les quotas gratuits de calcul et de stockage.
 
 Pour reproduire, utiliser Node 24, `npm ci` et `npm run preview`. Les fichiers de `dist-preview` embarquent scripts et styles. Les ressources externes, les fichiers de `public`, l’authentification distante et les fonctions qui exigent un serveur HTTPS ne sont pas garantis en local. Vérifier ces besoins à chaque évolution. La compilation de production et ses mesures de performance restent distinctes. Les liens GitHub servent au téléchargement et ne publient aucun site public.

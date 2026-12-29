@@ -6,7 +6,7 @@ Par exemple, une séance de lecture commencée lundi peut se terminer mardi. Ava
 
 **État du projet** — Le dépôt contient le socle technique et une page de démarrage. Le suivi fonctionnel est prévu dans Trello. Les [tickets initiaux](https://github.com/bmaxime-c/la-marge/issues) de l’ancien dépôt privé restent disponibles pour la migration.
 
-## Reprendre le projet dans Codex
+## Reprendre le projet dans Claude Code
 
 Lire les [consignes communes](AGENTS.md), puis la [mémoire du projet](docs/README.md). Pour une première visite, commencer par les [décisions](docs/produit/decisions.md) et la [journée témoin](docs/produit/parcours-utilisateurs.md).
 
@@ -22,7 +22,7 @@ Le service pourra accueillir plusieurs enseignants. Un abonnement est envisagé.
 
 Aucun compte, service externe ou secret n’est nécessaire pour démarrer.
 
-## Démarrer dans Codex Cloud
+## Démarrer dans une session cloud
 
 Dans le terminal cloud, depuis la racine du dépôt avec Node.js 24 et npm, exécuter les commandes suivantes. Le responsable peut travailler depuis son navigateur sans installation sur son ordinateur.
 

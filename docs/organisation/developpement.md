@@ -1,4 +1,4 @@
-# Travailler en parallèle dans Codex Cloud
+# Travailler en parallèle dans Claude Code
 
 Le responsable utilise le navigateur. Les commandes ci-dessous s’exécutent dans le dépôt de la tâche cloud. Chaque conversation possède son propre contexte. Une branche publiée rend une modification consultable avant fusion, mais seule la version intégrée à la base de travail sera commune aux nouvelles tâches.
 
