@@ -9,6 +9,12 @@ Accepter `/developper-carte 62`, `/developper-carte <URL du ticket>` ou « Lance
 
 Appliquer [AGENTS.md](../../../AGENTS.md) et le [cycle SDLC](../../../docs/sdlc.md) courants. À **chaque transition**, suivre [les vérifications](../../../docs/sdlc.md#vérifier-chaque-transition) avant et après le déplacement. Réutiliser la checklist SDLC ou la créer selon le modèle si elle manque. Cocher uniquement ce qui est prouvé. Après une erreur, relire avant de réessayer. Si une preuve ou la destination est invérifiable, suspendre le travail dépendant et donner la dernière étape confirmée.
 
+## Première action : nommer la conversation
+
+Avant toute autre action, lire uniquement le titre du ticket demandé, puis renommer la conversation Claude courante : `LM-064 · Nom de la carte`. L’identifiant LM et le nom de la carte ouvrent le titre, sans préfixe comme « Affinage » ou « Développement ». Sans identifiant LM, écrire `#62 · Nom de la carte`.
+
+Dans une session cloud, obtenir l’identifiant de la session courante avec `get_session` (sans `session_id`), puis appeler `set_session_title` (outils `claude-code-remote`). Ce renommage ne demande pas de confirmation et ne modifie pas la carte. Si ces outils sont absents ou échouent, donner à l’utilisateur la commande `/rename` suivie du titre, puis poursuivre sans bloquer.
+
 ## 1. Vérifier la demande en lecture seule
 
 1. Identifier un seul ticket du dépôt `bmaxime-c/la-marge-app`, qui ne soit pas une PR. Chercher un numéro GitHub exact ou le préfixe LM exact du titre selon la demande. Ne pas déduire l’un de l’autre. En cas d’ambiguïté, demander le lien.
