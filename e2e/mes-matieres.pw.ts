@@ -68,8 +68,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: 320, height: 800 })
       expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
       // L’aide du crayon, ouverte au focus, se ferme avec Échap.
+      await crayon.focus()
+      await expect(crayon.locator('.bubble')).toBeVisible()
       await page.keyboard.press('Escape')
-      await expect(page.getByRole('tooltip')).toHaveCount(0)
+      await expect(page.locator('.bubble')).toHaveCount(0)
       await analyser(page, 'Matières personnalisées à 320 px')
       for (const cible of [creerMatiere(page), crayon, bouton(page, 'Modifier Jardin'), bouton(page, 'Supprimer Jardin')])
         expect((await cible.boundingBox())?.height).toBeGreaterThanOrEqual(44)
@@ -83,6 +85,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
     })
   })
 }
+
+test('garder l’aide du crayon tant que le survol ou le focus la demande', async ({ page }) => {
+  await ouvrir(page)
+  await page.getByRole('combobox', { name: 'Niveau' }).selectOption('CP')
+  const crayon = page.getByRole('button', { name: 'Personnaliser Français' })
+  const aide = crayon.locator('.bubble')
+  // Le focus reste quand le pointeur part, et inversement.
+  await crayon.focus()
+  await crayon.hover()
+  await page.mouse.move(0, 0)
+  await expect(aide).toHaveText('Couleur et abréviation')
+  await crayon.hover()
+  await aide.hover()
+  await crayon.blur()
+  await expect(aide).toBeVisible()
+  await crayon.focus()
+  await page.keyboard.press('Escape')
+  await expect(aide).toHaveCount(0)
+  await expect(crayon).toBeFocused()
+})
 
 test('renommer puis supprimer après une confirmation qui nomme la matière', async ({ page }) => {
   await ouvrir(page)

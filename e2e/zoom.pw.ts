@@ -73,6 +73,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await tient(page)
     })
 
+    test('créer et personnaliser une matière', async ({ page }) => {
+      await page.goto(app)
+      await page.getByRole('button', { name: 'Menu' }).click()
+      await page.getByRole('link', { name: 'Matières' }).click()
+      await page.getByRole('combobox', { name: 'Niveau' }).selectOption('CP')
+      const crayon = bouton(page, 'Personnaliser Éducation physique et sportive')
+      await tient(page, crayon, bouton(page, 'Créer une matière'))
+      await bouton(page, 'Créer une matière').click()
+      await tient(page, bouton(page, 'Créer la matière'), bouton(page, 'Annuler'))
+      await couper(page, 'refus')
+      await page.getByRole('textbox', { name: 'Nom de la matière' }).fill('Jardin')
+      await bouton(page, 'Créer la matière').click()
+      await tient(page, bouton(page, 'Réessayer l’enregistrement'))
+      await analyser(page, 'Matières à 200 %, échec')
+    })
+
     test('lever un blocage au démarrage', async ({ page }) => {
       await page.goto(app)
       await expect(titre(page, 'Mon compte')).toBeVisible()
