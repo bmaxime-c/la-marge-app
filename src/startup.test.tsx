@@ -34,6 +34,7 @@ test('interroger la base sur la dernière migration du dépôt', async () => {
   const calls: unknown[] = []
   await checkSchema(async (...args) => { calls.push(args); return { data: true, error: null } }, '20261230000000')
   expect(calls).toEqual([['schema_ready', { migration: '20261230000000' }]])
+  assert.isString(import.meta.env.LM_MIGRATION)
   expect(import.meta.env.LM_MIGRATION).toMatch(/^\d{14}$/)
 })
 

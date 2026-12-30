@@ -163,6 +163,7 @@ test('préparer chaque nouvelle année avec sa propre clé, avant tout enregistr
   const blank = setups['./YearSetup.tsx']?.blank
   assert.isDefined(blank)
   const first = blank([])
+  assert.isString(first.key)
   expect(first.key).toMatch(/^[0-9a-f-]{36}$/)
   expect(first.version).toBeUndefined()
   expect(blank([]).key).not.toBe(first.key)
