@@ -57,3 +57,12 @@ test('ne viser que la base de test, en session, jamais la production', () => {
     `postgresql://postgres.${test}:x@evil.example:5432/postgres`, pooler(test) + '?host=db.' + production + '.supabase.co', '', 'bonjour'])
     expect(allowed(url), url).toBe(false)
 })
+
+const sources = import.meta.glob(['../.github/workflows/base-preview*.yml', './base-preview.mjs'],
+  { eager: true, query: '?raw', import: 'default' })
+
+test('lire le secret sous le nom choisi dans GitHub, dans les deux workflows et les messages', () => {
+  const found = Object.entries(sources)
+  expect(found).toHaveLength(3)
+  for (const [path, source] of found) expect(source, path).toContain('SUPABASE_PREVIEW_DB_PASSWORD')
+})

@@ -30,6 +30,6 @@ jobs:
       - name: Vider la base de test, réinstaller main et relancer les contrôles
         env:
           GH_TOKEN: ${{ github.token }}
-          PREVIEW_DB_URL: ${{ secrets.PREVIEW_DB_URL }}
+          PREVIEW_DB_URL: ${{ secrets.SUPABASE_PREVIEW_DB_PASSWORD }}
           PR: ${{ inputs.pr }}
         run: node scripts/base-preview.mjs --remise-a-zero "$PR"

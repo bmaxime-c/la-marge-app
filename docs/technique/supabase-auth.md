@@ -39,7 +39,7 @@ Sans nouvelle migration, il réussit sans joindre la base. Sinon, il compare la 
 à l’historique de la base : il installe, ou bloque en nommant la PR qui l’occupe.
 Les installations passent l’une après l’autre.
 
-Il lit le secret Actions `PREVIEW_DB_URL` : l’adresse **Session pooler** (port 5432) du projet
+Il lit le secret Actions `SUPABASE_PREVIEW_DB_PASSWORD`. Malgré son nom, il contient toute l’adresse de connexion : l’adresse **Session pooler** (port 5432) du projet
 `la-marge-preview`, dans Supabase → **Connect**, mot de passe inclus. La saisir dans GitHub →
 **Settings → Secrets and variables → Actions**. Ne jamais l’écrire dans le dépôt, une carte ou une conversation.
 Le script refuse toute autre base. Une PR venant d’une copie externe n’a pas accès au secret.

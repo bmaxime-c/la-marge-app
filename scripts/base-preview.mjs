@@ -94,8 +94,8 @@ function report(message) {
 
 function target() {
   const url = process.env.PREVIEW_DB_URL
-  if (!url) throw new Error('Secret PREVIEW_DB_URL absent. Voir docs/technique/supabase-auth.md.')
-  if (!allowed(url)) throw new Error('PREVIEW_DB_URL ne désigne pas la base de test en mode « session » (port 5432).')
+  if (!url) throw new Error('Secret SUPABASE_PREVIEW_DB_PASSWORD absent. Voir docs/technique/supabase-auth.md.')
+  if (!allowed(url)) throw new Error('Le secret SUPABASE_PREVIEW_DB_PASSWORD doit contenir l’adresse « Session pooler » (port 5432) de la base de test.')
   return url
 }
 
