@@ -43,6 +43,17 @@ test('C4 · montrer l’abréviation et la couleur d’une matière officielle s
   expect(html).toContain('aria-labelledby="matiere-eps"')
 })
 
+test('garder le crayon dans une colonne dédiée, en fin de ligne', () => {
+  const html = screen({ level: 'CP', store, initial: mine })
+  expect(html.match(/<th scope="col"/g)).toHaveLength(4)
+  const rows = html.match(/<tbody>.*<\/tbody>/s)?.[0].split('</tr>').slice(0, -1) ?? []
+  expect(rows).toHaveLength(7)
+  for (const row of rows) {
+    expect(row).toMatch(/<td class="row-actions"><button[^>]*>.*Personnaliser .*<\/button><\/td>$/s)
+    expect(row.split('</th>')[0]).not.toContain('<button')
+  }
+})
+
 test('C11 · tant que les matières chargent, consulter sans créer ni personnaliser', () => {
   const html = screen({ level: 'CP', store })
   expect(html).toContain('Chargement de tes matières')

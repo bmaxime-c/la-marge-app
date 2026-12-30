@@ -43,7 +43,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.keyboard.type('CP')
       await expect(niveau(page)).toHaveValue('CP')
       await expect(etat).toHaveText('Horaires du CP affichés pour 2026-2027.')
-      await expect(page.getByRole('columnheader')).toHaveText(['Matière', 'Par an', 'Par semaine, en moyenne'])
+      await expect(page.getByRole('columnheader')).toHaveText(['Matière', 'Par an', 'Par semaine, en moyenne', 'Actions'])
       await expect(page.getByRole('rowheader', { name: 'Français', exact: true })).toBeVisible()
       await expect(ligne(page, 'Français')).toContainText('360 h')
       await expect(ligne(page, 'Sciences et technologie')).toContainText('1 h 10')

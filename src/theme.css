@@ -349,10 +349,8 @@ main .icon-button:disabled { color: var(--secondary); opacity: .45; cursor: defa
 .subject { display: flex; align-items: center; gap: .75rem; }
 .subjects a { color: var(--action); display: inline-block; padding-block: .65rem; }
 .subjects tbody .subject { display: inline-flex; vertical-align: middle; }
-.subjects .subject-tools { display: inline-flex; align-items: center; gap: .25rem .5rem; margin-left: .5rem; vertical-align: middle; }
+.subjects .subject-tools { display: inline-block; margin-left: .5rem; vertical-align: middle; }
 .subjects fieldset.classes { margin-top: .75rem; }
-/* Le crayon est à gauche de l’écran : son aide s’ouvre vers la droite. */
-.subject-tools .icon-button .bubble { right: auto; left: 0; }
 .badge { display: inline-block; padding: .1rem .45rem; border-radius: 6px; font-size: .875rem; font-weight: bold; }
 .swatch { display: inline-block; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid currentColor; }
 :is(.tile, .badge, .swatch)[data-color="bleu"] { background: var(--bleu); color: var(--bleu-ink); }
@@ -364,6 +362,17 @@ main .icon-button:disabled { color: var(--secondary); opacity: .45; cursor: defa
 :is(.tile, .badge, .swatch)[data-color="turquoise"] { background: var(--turquoise); color: var(--turquoise-ink); }
 :is(.tile, .badge, .swatch)[data-color="brun"] { background: var(--brun); color: var(--brun-ink); }
 :is(.tile, .badge, .swatch)[data-color="ardoise"] { background: var(--ardoise); color: var(--ardoise-ink); }
+
+/* Actions d’une ligne : dernière colonne, juste assez large pour une cible de 44 px. */
+table :is(th, td).row-actions { width: 44px; padding-inline: 0; text-align: right; }
+
+/* Sur téléphone, le tableau et sa colonne d’actions tiennent sans défilement. */
+@media (max-width: 30em) {
+  .account:has(.subjects table) { width: calc(100% - 1rem); padding-inline: .75rem; }
+  .subjects table { font-size: .875rem; }
+  .subjects :is(th, td):not(.row-actions) { padding-inline: .2rem; }
+  .subjects :is(th, td):first-child { padding-left: 0; }
+}
 
 /* Le nom de la matière garde toute la place sur un écran très étroit. */
 @media (max-width: 24em) {

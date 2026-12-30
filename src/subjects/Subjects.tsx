@@ -6,6 +6,7 @@ import { LoadProblem, SaveFeedback } from '../ui/Feedback'
 import { IconButton, type IconName } from '../ui/Icon'
 import { Note } from '../ui/Note'
 import { Select } from '../ui/Select'
+import { ActionsCell, ActionsHeader } from '../ui/Table'
 import { schoolYear } from '../years/ministry'
 import type { YearStatus } from '../years/Years'
 import {
@@ -163,7 +164,7 @@ export function Subjects({ level: first, year: start, store, years: readYears, i
           <table>
             <caption>Matières du {level}</caption>
             <thead>
-              <tr><th scope="col">Matière</th><th scope="col">Par an</th><th scope="col">Par semaine, en moyenne</th></tr>
+              <tr><th scope="col">Matière</th><th scope="col">Par an</th><th scope="col">Par semaine, en moyenne</th>{saved && <ActionsHeader />}</tr>
             </thead>
             <tbody>
               {official.subjects.map((s) => (
@@ -173,34 +174,34 @@ export function Subjects({ level: first, year: start, store, years: readYears, i
                       <Tile icon={pictures[s.id] ?? 'subject'} color={saved && appearance(saved.data, s.id).color} />
                       {s.name}
                     </span>
-                    {saved && (
+                    {saved && appearance(saved.data, s.id).abbreviation && (
                       <span className="subject-tools">
-                        {appearance(saved.data, s.id).abbreviation && (
-                          <Badge color={appearance(saved.data, s.id).color}>
-                            {appearance(saved.data, s.id).abbreviation}
-                          </Badge>
-                        )}
-                        <IconButton
-                          icon="pencil"
-                          hint="Couleur et abréviation"
-                          label={'Personnaliser ' + s.name}
-                          disabled={locked}
-                          onClick={() =>
-                            open({
-                              official: true,
-                              subject: { id: s.id, name: s.name, archived: false, ...appearance(saved.data, s.id) },
-                            })}
-                        />
+                        <Badge color={appearance(saved.data, s.id).color}>{appearance(saved.data, s.id).abbreviation}</Badge>
                       </span>
                     )}
                   </th>
                   <td>{duration(s.annual * 60)}</td>
                   <td>{duration(s.weekly)}</td>
+                  {saved && (
+                    <ActionsCell>
+                      <IconButton
+                        icon="pencil"
+                        hint="Couleur et abréviation"
+                        label={'Personnaliser ' + s.name}
+                        disabled={locked}
+                        onClick={() =>
+                          open({
+                            official: true,
+                            subject: { id: s.id, name: s.name, archived: false, ...appearance(saved.data, s.id) },
+                          })}
+                      />
+                    </ActionsCell>
+                  )}
                 </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr><th scope="row">Total</th><td>{duration(total('annual') * 60)}</td><td>{duration(total('weekly'))}</td></tr>
+              <tr><th scope="row">Total</th><td>{duration(total('annual') * 60)}</td><td>{duration(total('weekly'))}</td>{saved && <ActionsCell />}</tr>
             </tfoot>
           </table>
           <Card
