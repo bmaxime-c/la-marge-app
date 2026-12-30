@@ -75,4 +75,15 @@ Modifier `hours` ne change ni `grid` ni les `periods` de l’année. LM-067 copi
 | `cycle-2-2026` | CP dès 2026-2027, CE1 et CE2 en 2027-2028 |
 | `cycle-3-2015` | CM1 et CM2, les deux années |
 
-Une mise à jour ajoute une version à la fin de la liste, sans modifier ni retirer les précédentes. `reference` donne la dernière version applicable à un niveau et une année. La validation d’une période (LM-075) devra enregistrer l’identifiant de version par niveau, que `version` retrouvera ensuite. `compare` calcule durées et parts d’un niveau. La grille (LM-071 à LM-074) lui fournira les créneaux. Une matière officielle absente du niveau, comme « Questionner le monde » pour les CM1 d’un créneau CE2-CM1, compte sans cible nationale. LM-074 doit encore arbitrer cet affichage.
+Les volumes et les noms officiels ne se modifient pas. Une mise à jour ajoute une version à la fin de la liste, sans modifier ni retirer les précédentes. `reference` donne la dernière version applicable à un niveau et une année. La validation d’une période (LM-075) devra enregistrer l’identifiant de version par niveau, que `version` retrouvera ensuite. `compare` calcule durées et parts d’un niveau. La grille (LM-071 à LM-074) lui fournira les créneaux. Une matière officielle absente du niveau, comme « Questionner le monde » pour les CM1 d’un créneau CE2-CM1, compte sans cible nationale. LM-074 doit encore arbitrer cet affichage.
+
+### Matières de l’enseignant (LM-066)
+
+La table `subject_settings` porte une ligne par compte, commune à toutes les classes et années : une version, un format et un JSON (`data`). La [migration](../../supabase/migrations/20261230120000_subject_settings.sql) fait foi.
+
+- `custom` : les matières créées, avec un identifiant permanent `perso-…`, un nom, une couleur, une abréviation facultative de 8 caractères au plus et l’état archivé.
+- `official` : la couleur et l’abréviation choisies pour une matière officielle, sous son identifiant du référentiel.
+
+Les couleurs sont des identifiants d’une palette fermée, leurs teintes restant dans `theme.css`. La première écriture crée la ligne ; les suivantes exigent la version lue, comme pour les années. Deux saisies concurrentes sur des matières différentes entrent donc aussi en conflit.
+
+Un créneau désigne sa matière par `subject`. `used` cherche cet identifiant dans les grilles de toutes les classes et années, lues juste avant un retrait : une matière utilisée est archivée, les autres supprimées. `choices` donne les matières proposables, `compare` reçoit aussi les archivées pour les lire dans leurs créneaux. **LM-071** devra tenir compte d’un créneau ajouté au même moment dans un autre onglet, ce que ce contrôle ne couvre pas. `SubjectForm` est le formulaire à réutiliser depuis un créneau.

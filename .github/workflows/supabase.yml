@@ -31,7 +31,10 @@ jobs:
 
       - name: Vérifier les droits d’accès avec deux comptes fictifs
         if: steps.migrations.outputs.present == 'true'
-        run: docker exec -i supabase_db_la-marge psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/school_years.sql
+        run: |
+          for essai in school_years subject_settings; do
+            docker exec -i supabase_db_la-marge psql -U postgres -v ON_ERROR_STOP=1 < "supabase/tests/$essai.sql"
+          done
 
       - name: Vérifier une migration fictive et son rejeu
         run: |

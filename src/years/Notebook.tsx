@@ -1,23 +1,19 @@
-import { Button } from '@mantine/core'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { LoadProblem as Failure } from '../ui/Feedback'
 import type { YearStore } from './store'
 import type { Year } from './model'
 import { Years, type YearStatus } from './Years'
 
 type Problem = 'unreachable' | 'invalid'
 
-export function LoadProblem({ problem, retry }: { problem: Problem; retry: () => void }) {
-  return (
-    <>
-      <p role="alert">
-        {problem === 'invalid'
-          ? 'Une de tes années est illisible. Rien n’a été modifié. Réessaie ou signale le problème.'
-          : 'Chargement impossible. Vérifie ta connexion Internet, puis réessaie.'}
-      </p>
-      <Button onClick={retry}>Réessayer</Button>
-    </>
-  )
-}
+export const LoadProblem = ({ problem, retry }: { problem: Problem; retry: () => void }) => (
+  <Failure
+    message={problem === 'invalid'
+      ? 'Une de tes années est illisible. Rien n’a été modifié. Réessaie ou signale le problème.'
+      : 'Chargement impossible. Vérifie ta connexion Internet, puis réessaie.'}
+    retry={retry}
+  />
+)
 
 // Les années ne s’affichent qu’une fois lues : un échec ne ressemble jamais à un compte vide.
 export function Notebook({ store, status }: { store: YearStore; status: RefObject<YearStatus | null> }) {

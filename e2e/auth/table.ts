@@ -1,3 +1,4 @@
+import type { SettingsRow, SettingsTable } from '../../src/subjects/store'
 import type { Row, Table } from '../../src/years/store'
 
 // Base fictive dans le navigateur : les onglets la partagent et elle survit au rechargement.
@@ -41,5 +42,31 @@ export const table: Table = {
     if (left.length === rows().length) return false
     keep(left)
     return true
+  },
+}
+
+// Matières fictives : une ligne par compte, avec les mêmes coupures.
+const lignes = (): Record<string, SettingsRow> => JSON.parse(localStorage.getItem('matieres') ?? '{}')
+const garder = (owner: string, row: SettingsRow) => {
+  localStorage.setItem('matieres', JSON.stringify({ ...lignes(), [owner]: row }))
+  localStorage.setItem('ecritures', String(Number(localStorage.getItem('ecritures')) + 1))
+}
+export const matieres: SettingsTable = {
+  async get(owner) {
+    cut('panne')
+    return lignes()[owner]
+  },
+  async insert(owner, data) {
+    cut('refus')
+    if (lignes()[owner]) return false
+    garder(owner, { version: 1, format: 1, data })
+    return true
+  },
+  async update(owner, version, data) {
+    cut('refus')
+    if (lignes()[owner]?.version !== version) return
+    const next = { version: version + 1, format: 1, data }
+    garder(owner, next)
+    return next
   },
 }

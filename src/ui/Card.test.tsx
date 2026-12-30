@@ -29,3 +29,10 @@ test('appliquer le contour de focus et l’annonce d’erreur à tout champ, san
   expect(html).toMatch(/<input[^>]*mantine-focus-always/)
   expect(html).toMatch(/role="alert"[^>]*>Indique un nom\./)
 })
+
+test('teinter la vignette et l’abréviation sans que la couleur porte seule le sens', async () => {
+  const { Tile, Badge } = await import('./Card')
+  assert.isFunction(Badge)
+  expect(render(<Tile icon="subject" color="vert" />)).toContain('aria-hidden="true" data-color="vert"')
+  expect(render(<Badge color="brun">EPS</Badge>)).toBe('<span class="badge" data-color="brun">EPS</span>')
+})

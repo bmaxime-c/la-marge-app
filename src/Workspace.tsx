@@ -1,5 +1,6 @@
 import { useMantineColorScheme } from '@mantine/core'
 import { useMediaQuery, useWindowEvent } from '@mantine/hooks'
+import { Choices } from './ui/Choices'
 import { updateHelp } from './ui/help'
 import { Icon } from './ui/Icon'
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -81,17 +82,8 @@ function Navigation({ screen }: { screen?: Screen }) {
 
 function Appearance() {
   const { colorScheme, setColorScheme } = useMantineColorScheme()
-  return <fieldset>
-    <legend>Apparence</legend>
-    <div className="choices">
-      {([['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']] as const).map(([value, label]) =>
-        <label key={value}>
-          <input type="radio" name="appearance" value={value} checked={value === colorScheme}
-            onChange={() => setColorScheme(value)} />
-          {label}
-        </label>)}
-    </div>
-  </fieldset>
+  return <Choices legend="Apparence" name="appearance" value={colorScheme} onChange={setColorScheme}
+    options={[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']]} />
 }
 
 export function Workspace({ children, settings, subjects }: {

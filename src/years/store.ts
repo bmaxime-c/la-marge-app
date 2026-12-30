@@ -20,7 +20,7 @@ export class InvalidData extends Error {
 }
 
 // La base ne conserve pas l’ordre des clés.
-const canonical = (value: unknown) =>
+export const canonical = (value: unknown) =>
   JSON.stringify(value, (_, item) =>
     item && typeof item === 'object' && !Array.isArray(item)
       ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)))

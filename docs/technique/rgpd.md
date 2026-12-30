@@ -22,6 +22,10 @@ Les données d’élèves restent locales. Exclure toute transmission par l’ap
 
 Données fictives uniquement jusqu’à la validation de LM-003.
 
+## Matières de l’enseignant · LM-066
+
+Nom, abréviation et couleur des matières sont enregistrés dans Supabase et liés au compte, pour les retrouver depuis tout ordinateur. Ces champs sont libres : l’écran demande de n’y mettre aucun nom de personne. Aucune donnée d’élève n’est attendue, aucun nouveau destinataire ni journal. Supprimer le compte efface la ligne. Une matière supprimée quitte la ligne ; les sauvegardes du prestataire suivent sa propre durée. Les points ouverts du paramétrage (LM-003) valent aussi ici.
+
 ## Analyse avant modification
 
 Comparer les flux avant et après, de la saisie à l’effacement. Pour chaque changement de collecte, d’affichage, de stockage, de journalisation, d’export ou de prestataire, consigner dans la documentation concernée les éléments suivants.
