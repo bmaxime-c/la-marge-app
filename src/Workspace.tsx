@@ -12,14 +12,14 @@ const groups = [
 export { updateHelp } from './ui/help'
 
 // Les destinations absentes de cette liste sont annoncées « À venir ».
-const screens = { settings: '#annee-et-classes', subject: '#matieres' } as const
+const screens = { settings: '#annee-et-classes', subject: '#matieres', grid: '#semaine-type' } as const
 type Screen = keyof typeof screens
 function onHashChange(update: () => void) {
   window.addEventListener('hashchange', update)
   return () => window.removeEventListener('hashchange', update)
 }
 // L’adresse porte l’écran affiché. Les boutons Précédent et Suivant du navigateur fonctionnent.
-const useScreen = () =>
+export const useScreen = () =>
   useSyncExternalStore(
     onHashChange,
     () => (Object.keys(screens) as Screen[]).find((name) => screens[name] === window.location.hash),
@@ -108,6 +108,8 @@ export function Workspace({ children, settings, subjects }: {
   }, [screen])
   // Après déconnexion, la prochaine connexion s’ouvre sur Mon compte.
   useEffect(() => () => window.history.replaceState(null, '', window.location.pathname + window.location.search), [])
+  // « Année et classes » et « Semaine type » partagent les années chargées, donc le même panneau.
+  const notebook = screen === 'grid' ? 'grid' : 'settings'
 
   // Les écrans restent montés pour conserver la saisie en cours.
   return <div className="workspace">
@@ -116,8 +118,11 @@ export function Workspace({ children, settings, subjects }: {
       {children}
       <Appearance />
     </div>
-    {([['settings', 'Année et classes', settings], ['subject', 'Matières', subjects]] as const).map(
-      ([name, title, content]) => <div key={name} className="account" hidden={screen !== name}>
+    {([
+      ['notebook', notebook, notebook === 'grid' ? 'Semaine type' : 'Année et classes', settings],
+      ['subject', 'subject', 'Matières', subjects],
+    ] as const).map(
+      ([key, name, title, content]) => <div key={key} className="account" hidden={screen !== name}>
         <section className="auth-panel" aria-labelledby={name + '-heading'}>
           <h2 id={name + '-heading'} tabIndex={-1}>{title}</h2>
           {content}

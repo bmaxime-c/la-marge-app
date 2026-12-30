@@ -2,6 +2,7 @@ import { Button, TextInput, VisuallyHidden } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
 import { Card } from '../ui/Card'
 import { duration } from '../ui/duration'
+import { FormActions } from '../ui/FormActions'
 import { Icon, IconButton } from '../ui/Icon'
 import { Note } from '../ui/Note'
 import { weekMinutes } from './hours'
@@ -66,14 +67,10 @@ export function ClassEditor({
             report(undefined)
           }}
         />
-        <div className="actions">
-          <Button type="submit" leftSection={<Icon name="check" />}>
-            {!stored ? 'Créer la classe' : stored.archived ? 'Restaurer sous ce nom' : 'Enregistrer le nom'}
-          </Button>
-          <Button type="button" variant="subtle" onClick={onCancel}>
-            Annuler
-          </Button>
-        </div>
+        <FormActions
+          submit={!stored ? 'Créer la classe' : stored.archived ? 'Restaurer sous ce nom' : 'Enregistrer le nom'}
+          onCancel={onCancel}
+        />
       </fieldset>
     </form>
   )

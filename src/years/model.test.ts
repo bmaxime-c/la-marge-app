@@ -118,3 +118,18 @@ test('accepter la sélection de chaque année et refuser des classes incohérent
   ]
   for (const change of broken) expect(valid({ ...a, ...change }), JSON.stringify(change)).toBe(false)
 })
+
+test('C10 · archiver au lieu de supprimer une classe qui a une période', () => {
+  const periods = [{ id: 1, name: 'Période 1', start: a.start, end: a.end }]
+  const year = { ...a, classes: [{ id: 1, name: 'CP A', archived: false, grid: [], periods }] }
+  expect(retireClass(year, 1).classes).toEqual([{ ...year.classes[0], archived: true }])
+})
+
+test.each([
+  ['sans nom', [{ id: 1, name: ' ', start: a.start, end: a.end }]],
+  ['dates inversées', [{ id: 1, name: 'Période 1', start: a.end, end: a.start }]],
+  ['numéros en double', [1, 1].map((id) => ({ id, name: 'Période', start: a.start, end: a.end }))],
+  ['pas une liste', {}],
+])('C11 · tenir pour illisible une période de classe %s', (_, periods) => {
+  expect(valid({ ...a, classes: [{ id: 1, name: 'CP A', archived: false, grid: [], periods }] })).toBe(false)
+})

@@ -95,3 +95,9 @@ test('afficher le total sur la carte de la classe, après la création de l’an
   expect(show(cp(week), () => {})).toContain('Régler les horaires de CP A')
   expect(show(cp())).not.toMatch(/horaires/i)
 })
+
+test('annoncer que les périodes suivent les horaires de la classe', () => {
+  const html = text(render(cp(week)))
+  expect(html).toContain('Les périodes de cette classe suivent ces horaires')
+  expect(html).not.toContain('ne changent pas')
+})

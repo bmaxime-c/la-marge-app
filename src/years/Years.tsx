@@ -6,9 +6,13 @@ import { longDate, short as fr } from './calendar'
 import { ClassAdvice, Classes, ClassEditor } from './Classes'
 import { ClassHours, type HoursForm } from './ClassHours'
 import { DaysOff } from './YearCalendar'
+import { Periods } from './Periods'
+import { useScreen } from '../Workspace'
 import { blank, Steps, YearSetup } from './YearSetup'
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
-import { current, outside, removable, putClass, removableClass, warnings, type Classroom, type Year } from './model'
+import {
+  current, outside, removable, putClass, removableClass, warnings, type Classroom, type ClassPeriod, type Year,
+} from './model'
 import { SaveConflict, type YearStore } from './store'
 
 const toFix = (year: Year) => outside(year).map((p) => 'Période à corriger du ' + fr(p.start) + ' au ' + fr(p.end))
@@ -53,7 +57,8 @@ function Facts({ year: y }: { year: Year }) {
 }
 
 // Une modification porte sur une seule année.
-type Change = { save: Year } | { remove: Year }
+// `closes` désigne la saisie de période que l’enregistrement termine.
+type Change = { save: Year; closes?: string } | { remove: Year }
 export type YearStatus = { unsaved: boolean; pending: boolean }
 
 const today = () => new Date().toLocaleDateString('sv-SE')
@@ -79,13 +84,39 @@ export function Years({ store, initial, tab: first = 3, ref }: {
   const [conflict, setConflict] = useState(false)
   const [status, tell] = useState('')
   const [archives, toggle] = useState(false)
-  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || hours?.form || failed), pending }), [
-    edit, classDraft, hours, failed, pending,
+  // Périodes en cours de saisie, une par classe.
+  const [periodDrafts, draftPeriods] = useState<Record<string, ClassPeriod>>({})
+  const drafting = Object.keys(periodDrafts).length > 0
+  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || hours?.form || failed || drafting), pending }), [
+    edit, classDraft, hours, failed, pending, drafting,
   ])
+  const screen = useScreen()
+  const grid = screen === 'grid'
+  // Un succès appartient à l’écran où il a eu lieu.
+  useEffect(() => tell((message) => (message === 'Enregistré' ? '' : message)), [grid])
+  const toHours = useRef(false)
+  useEffect(() => {
+    if (screen !== 'settings' || !toHours.current) return
+    toHours.current = false
+    // Après le titre de l’écran, rejoindre celui des horaires.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('section[aria-label^="Horaires de"] h4')?.focus())
+  }, [screen])
   const selected = years.find((y) => y.id === active)
   const classroom = selected?.classes.find((c) => c.id === selected.activeClass)
   const scheduled = selected?.classes.find((c) => c.id === hours?.id)
   const list = years.filter((y) => y.archived === archives)
+  const periodKey = selected && classroom ? selected.id + ':' + classroom.id : ''
+  function draftPeriod(period?: ClassPeriod) {
+    tell('')
+    draftPeriods(({ [periodKey]: _, ...others }) => (period ? { ...others, [periodKey]: period } : others))
+  }
+  // Retire la saisie enregistrée et celles des classes disparues.
+  function keepDrafts(next: Year[], closes?: string) {
+    const known = new Set(next.flatMap((y) => y.classes.map((c) => y.id + ':' + c.id)))
+    draftPeriods((drafts) =>
+      Object.fromEntries(Object.entries(drafts).filter(([key]) => key !== closes && known.has(key))),
+    )
+  }
   function display(next: Year[], selection?: number) {
     replace(next)
     select(selection)
@@ -109,6 +140,7 @@ export function Years({ store, initial, tab: first = 3, ref }: {
     try {
       const loaded = await store.load()
       openHours(undefined)
+      draftPeriods({})
       display(loaded, current(loaded, today()))
       tell('Version enregistrée affichée.')
       reloaded.current = true
@@ -131,14 +163,15 @@ export function Years({ store, initial, tab: first = 3, ref }: {
     try {
       if ('remove' in change) {
         await store.remove(change.remove)
-        display(years.filter((y) => y.key !== change.remove.key))
+        const left = years.filter((y) => y.key !== change.remove.key)
+        display(left)
+        keepDrafts(left)
       } else {
         const saved = await store.save(change.save)
         const known = years.some((y) => y.key === saved.key)
-        display(
-          known ? years.map((y) => (y.key === saved.key ? saved : y)) : [...years, saved],
-          saved.archived ? undefined : saved.id,
-        )
+        const next = known ? years.map((y) => (y.key === saved.key ? saved : y)) : [...years, saved]
+        display(next, saved.archived ? undefined : saved.id)
+        keepDrafts(next, change.closes)
       }
       tell('Enregistré')
     } catch (error) {
@@ -176,6 +209,28 @@ export function Years({ store, initial, tab: first = 3, ref }: {
           Classe active · <strong>{classroom?.name ?? 'aucune'}</strong>
         </p>
       )}
+      <div hidden={!grid}>
+        <Periods
+          year={edit ? undefined : selected}
+          classroom={edit ? undefined : classroom}
+          draft={periodDrafts[periodKey]}
+          today={today()}
+          busy={locked}
+          onDraft={draftPeriod}
+          onChange={(c, saved) =>
+            void write({ save: putClass(selected!, c), closes: saved ? periodKey : undefined })
+          }
+          onHours={(c) => {
+            tell('')
+            go(3)
+            // Ne pas remplacer une saisie d’horaires en cours.
+            openHours((open) => (open?.form ? open : { id: c.id }))
+            toHours.current = true
+            window.location.hash = '#annee-et-classes'
+          }}
+        />
+      </div>
+      <div hidden={grid}>
       {edit ? (
         <YearSetup
           year={edit}
@@ -351,6 +406,7 @@ export function Years({ store, initial, tab: first = 3, ref }: {
           )}
         </>
       )}
+      </div>
       <p role="status">{status}</p>
       {conflict ? (
         <ConflictActions busy={pending} reload={reload} />

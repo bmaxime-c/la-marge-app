@@ -38,7 +38,7 @@ export function Notebook({ store, status }: { store: YearStore; status: RefObjec
   useEffect(() => {
     if (!retried.current || !(loaded.years || loaded.problem)) return
     retried.current = false
-    document.getElementById('settings-heading')?.focus()
+    document.getElementById(window.location.hash === '#semaine-type' ? 'grid-heading' : 'settings-heading')?.focus()
   }, [loaded])
 
   if (loaded.years) return <Years ref={status} store={store} initial={loaded.years} />

@@ -12,11 +12,11 @@ Les données d’élèves restent locales. Exclure toute transmission par l’ap
 
 | Élément | Constat |
 | --- | --- |
-| Données | Académie, dates et calendrier, noms de classe, horaires, liés au compte de l’enseignant. Aucune donnée d’élève |
+| Données | Académie, dates et calendrier, noms de classe, horaires, noms et dates de période, liés au compte de l’enseignant. Aucune donnée d’élève |
 | Finalité et nécessité | Retrouver le paramétrage depuis tout ordinateur. L’alternative locale est écartée par D21 |
 | Destinataire | Supabase, sous-traitant. La requête au ministère reste inchangée |
 | Effacement | Supprimer une année l’efface de la base. Supprimer le compte efface ses années. Les sauvegardes du prestataire suivent sa propre durée |
-| Minimisation | L’écran demande de ne mettre aucun nom de personne dans un nom de classe |
+| Minimisation | L’écran demande de ne mettre aucun nom de personne dans un nom de classe ou de période |
 | Région | `la-marge-preview` : `eu-west-1` (Irlande), d’après son adresse de connexion, le 30 décembre 2026. Production : à relever |
 | Reste à valider (LM-003) | Base légale, durée, région de production et traitement dans l’Espace économique européen |
 
