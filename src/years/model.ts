@@ -19,7 +19,10 @@ export type Classroom = {
   grid: unknown[]
   // Horaires habituels, propres à la classe.
   hours?: ClassSchedule
+  // Périodes d’emploi du temps. Elles suivent les horaires de la classe.
+  periods?: ClassPeriod[]
 }
+export type ClassPeriod = Period & { id: number; name: string }
 export type Year = Period & {
   // Clé et version de la ligne en base. Une année sans version n’est pas encore enregistrée.
   key?: string
@@ -30,6 +33,7 @@ export type Year = Period & {
   archived: boolean
   classes: Classroom[]
   activeClass?: number
+  // Ancienne liste commune à l’année, jamais remplie par un écran. Conservée telle quelle.
   periods: Period[]
   // Jours non travaillés, communs à toutes les classes de l’année.
   holidays?: Holiday[]
@@ -76,7 +80,7 @@ export function warnings(years: Year[], y: Year) {
 }
 export const removable = (y: Year) => !y.classes.length && !y.periods.length
 
-const sameName = (name: string) => name.trim().normalize('NFC').toLocaleLowerCase('fr')
+export const sameName = (name: string) => name.trim().normalize('NFC').toLocaleLowerCase('fr')
 export const newClass = (y: Year): Classroom => ({
   id: y.classes.reduce((n, c) => Math.max(n, c.id + 1), 1),
   name: '',
@@ -95,8 +99,8 @@ export function putClass(y: Year, draft: Classroom): Year {
     ? { ...y, classes: y.classes.map((c) => (c.id === saved.id ? saved : c)) }
     : { ...y, classes: [...y.classes, saved], activeClass: saved.id }
 }
-export const removableClass = (c: Classroom) => !c.grid.length
-// Supprime une classe sans grille, horaires compris. Une classe liée à une grille est toujours archivée.
+export const removableClass = (c: Classroom) => !c.grid.length && !c.periods?.length
+// Supprime une classe sans grille ni période, horaires compris. Sinon, elle est toujours archivée.
 export function retireClass(y: Year, id: number): Year {
   return {
     ...y,
@@ -106,6 +110,11 @@ export function retireClass(y: Year, id: number): Year {
     activeClass: y.activeClass === id ? undefined : y.activeClass,
   }
 }
+const validClassPeriods = (list: Classroom['periods']) =>
+  list === undefined ||
+  (Array.isArray(list) &&
+    new Set(list.map((p) => p?.id)).size === list.length &&
+    list.every((p) => Number.isSafeInteger(p?.id) && p.id > 0 && typeof p.name === 'string' && p.name.trim() && validPeriod(p)))
 function validClasses({ classes, activeClass }: Year) {
   return (
     new Set(classes.map((c) => c?.id)).size === classes.length &&
@@ -117,12 +126,13 @@ function validClasses({ classes, activeClass }: Year) {
         c.name.trim() &&
         typeof c.archived === 'boolean' &&
         Array.isArray(c.grid) &&
-        validHours(c.hours),
+        validHours(c.hours) &&
+        validClassPeriods(c.periods),
     ) &&
     (activeClass === undefined || classes.some((c) => c.id === activeClass && !c.archived))
   )
 }
-function validDay(d: unknown) {
+export function validDay(d: unknown) {
   if (typeof d !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(d)) return false
   const date = new Date(d)
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(d)

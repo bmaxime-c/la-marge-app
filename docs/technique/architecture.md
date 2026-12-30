@@ -63,7 +63,13 @@ Chaque classe peut contenir `hours`. `days` liste les jours travaillés, de `mon
 
 [hours.ts](../../src/years/hours.ts) contrôle la saisie et la lecture avec les mêmes règles. Un jour décoché garde ses horaires personnalisés dans `custom`, sans être compté. Deux pauses peuvent se suivre sans se chevaucher. `volume` croise le calendrier de l’année et les horaires de la classe pour compter jours et minutes entre deux dates, l’année entière par défaut. LM-067 l’emploiera pour une période. Rien de calculé n’est enregistré. [duration.ts](../../src/ui/duration.ts) écrit les durées pour toute l’application.
 
-Modifier `hours` ne change ni `grid` ni les `periods` de l’année. LM-067 copiera ces horaires dans chaque nouveau brouillon de période, sans lien permanent avec eux. Une classe sans grille se supprime avec ses horaires, après confirmation.
+Modifier `hours` ne change pas `grid`. Les périodes de la classe suivent ces horaires. Une classe sans grille ni période se supprime avec ses horaires, après confirmation.
+
+### Périodes d’une classe (LM-067)
+
+Chaque classe peut contenir `periods`, une liste de `{ id, name, start, end }`. Une période ne porte aucun horaire : [periods.ts](../../src/years/periods.ts) calcule ses jours et son volume avec les horaires actuels de la classe, puis propose les dates, refuse les chevauchements et liste les jours de classe non couverts. Rien de calculé n’est enregistré. Un numéro en double, un nom vide ou des dates incohérentes rendent l’année illisible, sans la modifier. Une classe sans `periods` n’a aucune période. La liste `periods` de l’année, jamais remplie par un écran, est conservée telle quelle. Le format de ligne reste 1, sans migration de la base.
+
+Le gel des périodes commencées, les horaires propres et le verrouillage des horaires de la classe relèvent de LM-069. D’ici là, un changement des horaires recalcule aussi les périodes commencées.
 
 ### Référentiel national des matières (LM-065)
 

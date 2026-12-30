@@ -16,7 +16,7 @@ test('sépare le cahier du paramétrage et annonce les destinations futures', ()
     'Paramétrage', 'Année et classes', 'Matières', 'Semaine type', 'Mon compte', 'À venir']) {
     expect(html).toContain(name)
   }
-  expect(html.match(/aria-disabled="true"/g)).toHaveLength(5)
+  expect(html.match(/aria-disabled="true"/g)).toHaveLength(4)
   expect(html).toContain('aria-controls="navigation"')
   expect(html).toContain('aria-current="page"')
 })
@@ -31,6 +31,10 @@ test('ouvre le référentiel depuis l’entrée Matières', () => {
   const html = account()
   expect(html).toMatch(/<a href="#matieres"[^>]*>.*?Matières<\/a>/)
   expect(html).toMatch(/<div class="account" hidden="">.*Référentiel/)
+})
+
+test('ouvre les périodes depuis l’entrée Semaine type', () => {
+  expect(account()).toMatch(/<a href="#semaine-type"[^>]*>.*?Semaine type<\/a>/)
 })
 
 test('propose les trois préférences dans le compte', () => {

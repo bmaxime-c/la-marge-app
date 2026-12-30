@@ -152,6 +152,15 @@ test('rouvrir tous les formats déjà écrits dans la base, y compris par un ape
         },
       }],
     },
+    // LM-067 · périodes portées par la classe, et ancienne liste de l’année conservée.
+    '1 · périodes de classe': {
+      id: 1, name: '2026-2027', academy: 'Lyon', start: '2026-09-01', end: '2027-07-02', archived: false,
+      activeClass: 1, periods: [{ start: '2026-09-01', end: '2026-10-16' }],
+      classes: [{
+        id: 1, name: 'CP A', archived: false, grid: [],
+        periods: [{ id: 1, name: 'Période 1', start: '2026-09-01', end: '2026-10-16' }],
+      }],
+    },
   }
   for (const [name, data] of Object.entries(formats)) {
     const { table, rows } = database()

@@ -2,6 +2,7 @@ import { Button, TextInput, VisuallyHidden } from '@mantine/core'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Card } from '../ui/Card'
 import { duration } from '../ui/duration'
+import { FormActions } from '../ui/FormActions'
 import { Icon, IconButton } from '../ui/Icon'
 import { Note } from '../ui/Note'
 import {
@@ -47,19 +48,6 @@ function Times({ what, field, value, error, onChange }: {
         value={value.end}
         onChange={(e) => onChange({ ...value, end: e.target.value })}
       />
-    </div>
-  )
-}
-
-function FormActions({ submit, onCancel }: { submit: string; onCancel: () => void }) {
-  return (
-    <div className="actions">
-      <Button type="submit" leftSection={<Icon name="check" />}>
-        {submit}
-      </Button>
-      <Button type="button" variant="subtle" onClick={onCancel}>
-        Annuler
-      </Button>
     </div>
   )
 }
@@ -263,7 +251,7 @@ export function ClassHours({ year, classroom, form, busy, onOpen, onChange, onBa
         )}
         <Note>
           {week
-            ? 'Ces horaires serviront aux prochaines périodes. Les périodes et les grilles déjà enregistrées ne changent pas.'
+            ? 'Les périodes de cette classe suivent ces horaires. Leurs jours et leurs volumes sont recalculés.'
             : 'Règle une seule fois les horaires de la semaine. Tu pourras ensuite personnaliser un jour, comme un mercredi qui finit à midi.'}
         </Note>
         {form === 'week' ? editor(week) : (
