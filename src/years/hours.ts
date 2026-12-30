@@ -45,6 +45,29 @@ export function volume(year: Year, classroom: Classroom, from = year.start, to =
   return total
 }
 
+const time = (total: number) =>
+  [Math.floor(total / 60), total % 60].map((part) => String(part).padStart(2, '0')).join(':')
+// Une plage est un temps d’enseignement entre le début, les pauses et la fin de la journée.
+// `lessons` donne les durées en minutes des cours de chaque plage, dans l’ordre des plages puis des cours.
+// Les cours s’enchaînent même au-delà de leur plage. La plage suivante reprend à la fin de la pause.
+export function timetable(day: DayHours, lessons: number[][]) {
+  const cuts = [...pauses(day)].sort((a, b) => a.start.localeCompare(b.start))
+  const ends = [...cuts.map((pause) => pause.start), day.end]
+  const slots = [day.start, ...cuts.map((pause) => pause.end)]
+    .map((start, i) => ({ start, end: ends[i]! }))
+    .filter((slot) => length(slot) > 0)
+  return slots.map((slot, i) => {
+    const bound = minutes(slot.end)
+    let next = minutes(slot.start)
+    const timed = (lessons[i] ?? []).map((duration) => {
+      const start = next
+      next += duration
+      return { start: time(start), end: time(next), overflow: Math.max(0, next - bound) }
+    })
+    return { ...slot, lessons: timed, overflow: Math.max(0, next - bound), remaining: Math.max(0, bound - next) }
+  })
+}
+
 const sorted = (hours: DayHours) => ({
   ...hours,
   recesses: [...hours.recesses].sort((a, b) => a.start.localeCompare(b.start)),
