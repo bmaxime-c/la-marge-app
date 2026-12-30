@@ -24,5 +24,6 @@ jobs:
       - name: Installer les migrations dans la base de test
         env:
           GH_TOKEN: ${{ github.token }}
-          PREVIEW_DB_URL: ${{ secrets.SUPABASE_PREVIEW_DB_PASSWORD }}
+          PREVIEW_DB_URL: ${{ vars.SUPABASE_PREVIEW_DB_URL }}
+          PGPASSWORD: ${{ secrets.SUPABASE_PREVIEW_DB_PASSWORD }}
         run: node scripts/base-preview.mjs

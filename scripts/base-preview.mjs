@@ -1,5 +1,6 @@
 // Installe les migrations d’une PR dans la base de test partagée, ou la remet à zéro.
 // Exécution depuis la racine du dépôt. PREVIEW_DB_URL désigne la base, en mode « session ».
+// Le mot de passe reste dans PGPASSWORD, lu par psql et la CLI : jamais dans une adresse ni une commande.
 import { execFileSync, spawn } from 'node:child_process'
 import { appendFileSync, readdirSync } from 'node:fs'
 
@@ -45,6 +46,17 @@ export function allowed(url) {
   if (port !== '5432') return false
   return hostname === 'db.' + testRef + '.supabase.co' ||
     (hostname.endsWith('.pooler.supabase.com') && username === 'postgres.' + testRef)
+}
+
+// L’adresse copiée depuis Supabase, sans ce qui tient la place du mot de passe.
+export function connection(url) {
+  if (!allowed(url)) {
+    throw new Error('La variable SUPABASE_PREVIEW_DB_URL doit contenir l’adresse « Session pooler » ' +
+      '(port 5432) de la base de test.')
+  }
+  const target = new URL(url)
+  target.password = ''
+  return target.href
 }
 
 const psql = (url, sql) => execFileSync('psql', [url, '-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', sql],
@@ -93,10 +105,11 @@ function report(message) {
 }
 
 function target() {
-  const url = process.env.PREVIEW_DB_URL
-  if (!url) throw new Error('Secret SUPABASE_PREVIEW_DB_PASSWORD absent. Voir docs/technique/supabase-auth.md.')
-  if (!allowed(url)) throw new Error('Le secret SUPABASE_PREVIEW_DB_PASSWORD doit contenir l’adresse « Session pooler » (port 5432) de la base de test.')
-  return url
+  for (const [name, value] of [['Variable SUPABASE_PREVIEW_DB_URL', process.env.PREVIEW_DB_URL],
+    ['Secret SUPABASE_PREVIEW_DB_PASSWORD', process.env.PGPASSWORD]]) {
+    if (!value) throw new Error(name + ' absent. Voir docs/technique/supabase-auth.md.')
+  }
+  return connection(process.env.PREVIEW_DB_URL)
 }
 
 async function install() {

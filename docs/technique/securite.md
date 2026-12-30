@@ -22,7 +22,7 @@ Les références renvoient à une sélection de l’[OWASP ASVS 5.0.0](https://g
 
 Les règles d’accès de la table `school_years` limitent chaque compte à ses lignes. [L’essai à deux comptes](../../supabase/tests/school_years.sql) s’exécute sur une base locale dans le contrôle `supabase-local` : lecture, création, modification et suppression croisées refusées, visiteur sans accès. Un visiteur ne peut qu’interroger `schema_ready`, qui répond présente ou absente.
 
-Le secret `SUPABASE_PREVIEW_DB_PASSWORD` donne tous les droits sur la base de test, jamais sur la production. Voir [la base de test des aperçus](supabase-auth.md#base-de-test-des-aperçus).
+Le secret `SUPABASE_PREVIEW_DB_PASSWORD`, associé à l’adresse de la base, donne tous les droits sur la base de test, jamais sur la production. Voir [la base de test des aperçus](supabase-auth.md#base-de-test-des-aperçus).
 
 ## Analyse CodeQL
 

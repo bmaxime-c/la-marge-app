@@ -61,8 +61,21 @@ test('ne viser que la base de test, en session, jamais la production', () => {
 const sources = import.meta.glob(['../.github/workflows/base-preview*.yml', './base-preview.mjs'],
   { eager: true, query: '?raw', import: 'default' })
 
-test('lire le secret sous le nom choisi dans GitHub, dans les deux workflows et les messages', () => {
-  const found = Object.entries(sources)
-  expect(found).toHaveLength(3)
-  for (const [path, source] of found) expect(source, path).toContain('SUPABASE_PREVIEW_DB_PASSWORD')
+test('lire l’adresse dans une variable et le mot de passe dans un secret, dans les deux workflows', () => {
+  const found = Object.entries(sources).filter(([path]) => path.endsWith('.yml'))
+  expect(found).toHaveLength(2)
+  for (const [path, source] of found) {
+    expect(source, path).toContain('PREVIEW_DB_URL: ${{ vars.SUPABASE_PREVIEW_DB_URL }}')
+    expect(source, path).toContain('PGPASSWORD: ${{ secrets.SUPABASE_PREVIEW_DB_PASSWORD }}')
+  }
+})
+
+test('retirer de l’adresse le texte à la place du mot de passe, ou un mot de passe collé par erreur', () => {
+  const { connection } = module()
+  assert.isFunction(connection)
+  const host = '@aws-1-eu-west-1.pooler.supabase.com:5432/postgres'
+  const user = 'postgresql://postgres.zuwywpxknczstjzmzakg'
+  for (const password of [':[YOUR-DATABASE-PASSWORD]', ':secret%40colle', ''])
+    expect(connection(user + password + host)).toBe(user + host)
+  expect(() => connection(user + ':x' + host.replace('5432', '6543'))).toThrow('SUPABASE_PREVIEW_DB_URL')
 })
