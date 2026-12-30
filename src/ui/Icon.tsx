@@ -7,6 +7,7 @@ import { updateHelp } from './help'
 // Tracés sur une grille de 24, à la couleur du texte.
 const icons = {
   day: 'M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15H11',
+  clock: 'M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3M12 7V12L15.5 14',
   week: 'M3 4H21V20H3ZM3 9H21M9 9V20M15 9V20',
   progress: 'M3 20H21M5 16V13M12 16V8M19 16V3',
   guide: 'M3 4Q8 2 12 5Q17 2 21 4V20Q16 18 12 21Q8 18 3 20ZM12 5V21',
@@ -23,8 +24,8 @@ const icons = {
   trash: 'M4 7H20M9 7V4H15V7M6 7L7 21H17L18 7M10 11V17M14 11V17',
   archive: 'M3 4H21V9H3ZM5 9V20H19V9M10 13H14',
   plus: 'M12 5V19M5 12H19',
+  minus: 'M5 12H19',
   check: 'M4 12L10 18L20 6',
-  close: 'M6 6L18 18M18 6L6 18',
   undo: 'M4 9H14A5 5 0 0 1 14 19H9M8 5L4 9L8 13',
   refresh: 'M20 5V10H15M4 19V14H9M19 10A8 8 0 0 0 5 8M5 14A8 8 0 0 0 19 16',
   left: 'M15 5L8 12L15 19',

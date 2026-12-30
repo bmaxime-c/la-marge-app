@@ -4,7 +4,7 @@
 
 Après accord de Maxime sur le périmètre, examiner les cinq axes de [D08](../produit/decisions.md) avec les [contrôles par type de changement](../technique/controles-pr.md) et la [grille commune](../../AGENTS.md#points-à-vérifier-et-preuves-attendues). Pour chaque impact, prévoir un scénario, le résultat attendu et une preuve vérifiable. Inclure les effets indirects, par exemple un prénom qui apparaît dans un journal après une erreur. La qualité du code, les tests et la documentation complètent cette analyse pour toute PR.
 
-Tout ajout, retrait, changement de type ou traitement de données impose d’examiner leur pérennité. Vérifier qu’un export complet reste possible à tout moment et que sa copie locale est exploitable hors application après déchiffrement si nécessaire. Après une panne, toute ancienne sauvegarde valide doit rester restaurable malgré les évolutions du modèle. Tester chaque format concerné sur des données fictives et comparer les contenus, documents, liens et historiques avant et après restauration.
+Tout ajout, retrait, changement de type ou traitement de données impose d’examiner leur pérennité. Vérifier qu’un export complet reste possible à tout moment et que sa copie locale est exploitable hors application après déchiffrement si nécessaire. Après une panne, toute ancienne sauvegarde valide doit rester restaurable malgré les évolutions du modèle. Le fichier de travail suit la même règle : l’application doit rester utilisable avec un fichier pas encore à jour, [converti à la lecture](../../AGENTS.md#garder-les-fichiers-existants-utilisables). Tester chaque format concerné sur des données fictives et comparer les contenus, documents, liens et historiques avant et après restauration.
 
 ## Avant la PR
 

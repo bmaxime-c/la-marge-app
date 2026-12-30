@@ -4,10 +4,11 @@ import { Icon, type IconName } from '../ui/Icon'
 import { Note } from '../ui/Note'
 import { longDate, short as fr } from './calendar'
 import { ClassAdvice, Classes, ClassEditor } from './Classes'
-import { SchoolDays } from './YearCalendar'
+import { ClassHours, type HoursForm } from './ClassHours'
+import { DaysOff } from './YearCalendar'
 import { blank, Steps, YearSetup } from './YearSetup'
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
-import { current, outside, read, removable, removableClass, save, SaveConflict, warnings, type Classroom, type Year } from './model'
+import { current, outside, read, removable, putClass, removableClass, save, SaveConflict, warnings, type Classroom, type Year } from './model'
 
 const toFix = (year: Year) => outside(year).map((p) => 'Période à corriger du ' + fr(p.start) + ' au ' + fr(p.end))
 
@@ -72,22 +73,26 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
   const heading = useRef<HTMLHeadingElement>(null)
   const others = useRef<HTMLHeadingElement>(null)
   const [classDraft, draftClass] = useState<Classroom>()
+  // Classe dont les horaires sont ouverts, et saisie en cours.
+  const [hours, openHours] = useState<{ id: number; form?: HoursForm }>()
   const [pending, lock] = useState(false)
   const [failed, retry] = useState<Change>()
   const [conflict, setConflict] = useState(false)
   const [status, tell] = useState('')
   const [archives, toggle] = useState(false)
-  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || failed), pending, years }), [
-    edit, classDraft, failed, pending, years,
+  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || hours?.form || failed), pending, years }), [
+    edit, classDraft, hours, failed, pending, years,
   ])
   const selected = years.find((y) => y.id === active)
   const classroom = selected?.classes.find((c) => c.id === selected.activeClass)
+  const scheduled = selected?.classes.find((c) => c.id === hours?.id)
   const list = years.filter((y) => y.archived === archives)
   function display(change: Change) {
     replace(change.years)
     select(change.active)
     show(undefined)
     draftClass(undefined)
+    openHours((open) => open && { id: open.id })
     retry(undefined)
     setConflict(false)
     toggle(false)
@@ -112,6 +117,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
         tell('Copie enregistrée. Tu travailles dans le nouveau dossier. ' + (await onMove(target)))
       } else {
         const loaded = await read(folder, owner)
+        openHours(undefined)
         display({ years: loaded, active: current(loaded, new Date().toLocaleDateString('sv-SE')) })
         tell('Version du disque rechargée.')
       }
@@ -156,7 +162,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
     void write({ years: years.map((o) => (o.id === y.id ? y : o)), active: y.id })
   }
   function remove(y: Year) {
-    const lost = y.holidays?.length || y.exceptions?.length ? ' et son calendrier' : ''
+    const lost = y.holidays?.length || y.publicHolidays?.length ? ' et son calendrier' : ''
     if (!confirm('Supprimer définitivement « ' + y.name + ' » n° ' + y.id + lost + ' ?')) return
     void write({ years: years.filter((o) => o.id !== y.id) })
   }
@@ -190,9 +196,10 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
               <Steps
                 year={selected}
                 at={tab}
-                busy={locked || Boolean(classDraft)}
+                busy={locked || Boolean(classDraft || hours?.form)}
                 onGo={(next) => {
                   tell('')
+                  openHours(undefined)
                   go(next)
                 }}
               />
@@ -200,7 +207,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                 <>
                   <Facts year={selected} />
                   <p>
-                    L’année et ses jours d’école ne se modifient plus après leur création.{' '}
+                    L’année et ses jours non travaillés ne se modifient plus après leur création.{' '}
                     {removable(selected)
                       ? 'Pour corriger cette année, supprime-la puis crée-la à nouveau.'
                       : selected.classes.every(removableClass) &&
@@ -226,10 +233,10 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                   </fieldset>
                 </>
               )}
-              {tab === 2 && <SchoolDays key={selected.id} year={selected} />}
+              {tab === 2 && <DaysOff key={selected.id} year={selected} />}
               {tab === 3 && (
                 <>
-                  <ClassAdvice />
+                  {!scheduled && <ClassAdvice />}
                   {classDraft && (
                     <ClassEditor
                       year={selected}
@@ -239,14 +246,35 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                       onCancel={() => draftClass(undefined)}
                     />
                   )}
+                  {scheduled && (
+                    <ClassHours
+                      year={selected}
+                      classroom={scheduled}
+                      form={hours?.form}
+                      busy={locked}
+                      onOpen={(form) => {
+                        tell('')
+                        openHours({ id: scheduled.id, form })
+                      }}
+                      onChange={(c) => updateYear(putClass(selected, c))}
+                      onBack={() => {
+                        tell('')
+                        openHours(undefined)
+                      }}
+                    />
+                  )}
                   <Classes
                     key={selected.id}
                     year={selected}
-                    hidden={Boolean(classDraft)}
+                    hidden={Boolean(classDraft || scheduled)}
                     busy={locked}
                     onEdit={(c) => {
                       tell('')
                       draftClass(c)
+                    }}
+                    onHours={(c) => {
+                      tell('')
+                      openHours({ id: c.id })
                     }}
                     onChange={updateYear}
                   />
@@ -254,7 +282,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
               )}
             </section>
           )}
-          {!classDraft && (
+          {!classDraft && !scheduled && (
             <section aria-labelledby="other-years">
               <h3 id="other-years" ref={others} tabIndex={-1}>
                 {archives
@@ -289,7 +317,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                   ))}
                 {!archives && !selected && !list.length && (
                   <Note>
-                    Trois étapes : l’année, les jours d’école, puis tes classes. Les dates officielles se remplissent
+                    Trois étapes : l’année, les jours non travaillés, puis tes classes. Les dates officielles se remplissent
                     seules.
                   </Note>
                 )}

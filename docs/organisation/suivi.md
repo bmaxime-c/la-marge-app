@@ -52,6 +52,7 @@ Créer chaque carte avec le [formulaire](../../.github/ISSUE_TEMPLATE/carte.yml)
 - Titre clair. Conserver l’identifiant `LM-005` d’une carte reprise de Trello. Une nouvelle carte utilise son numéro GitHub.
 - Besoin de l’enseignant et exemple en situation.
 - Dès l’affinage, repérer les étapes touchées dans la [journée témoin](../produit/parcours-utilisateurs.md). Pour chaque scénario ajouté ou modifié, décrire la situation initiale, les actions de l’enseignant et le résultat observable attendu. Signaler les étapes supprimées. Si le parcours reste inchangé, expliquer pourquoi en une phrase.
+- **Données existantes.** Indiquer si la structure enregistrée change. Si oui, décrire ce que devient chaque information d’un fichier pas encore à jour, poser une question pour toute donnée sans équivalent et ajouter un critère de réouverture d’un ancien fichier. L’application doit rester [utilisable avec ce fichier](../../AGENTS.md#garder-les-fichiers-existants-utilisables). Sinon, écrire « structure inchangée ».
 - Périmètre inclus, exclusions, questions et décisions.
 - Critères observables, scénarios de recette et dépendances.
 - Lien source, branche, PR, étapes d’essai, limites et décision du responsable.

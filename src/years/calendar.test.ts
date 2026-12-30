@@ -15,14 +15,23 @@ const year: Year = {
   id: 1, name: '2026-2027', academy: 'Lyon', start: '2026-09-01', end: '2027-07-02',
   archived: false, classes: [cpA, cpB], activeClass: 1, periods: [], holidays: [toussaint],
 }
+const armistice = { date: '2026-11-11', name: 'Armistice de 1918' }
 const file = (y: unknown) => JSON.stringify({ version: 1, owner: 'A', years: [y] })
 
-test('travailler quatre jours par défaut et le mercredi matin pour toute l’année choisie', () => {
+test('écrire le premier du mois « 1er », sans toucher au 11 ni au 21', () => {
+  const { longDate, mediumDate, plainDate } = module()
+  expect(longDate('2026-11-01')).toBe('dimanche 1er novembre 2026')
+  expect(mediumDate('2026-11-01')).toBe('1er nov. 2026')
+  expect(plainDate('2027-05-01')).toBe('1er mai 2027')
+  expect(longDate('2026-11-11')).toBe('mercredi 11 novembre 2026')
+  expect(plainDate('2026-11-21')).toBe('21 novembre 2026')
+})
+
+test('travailler du lundi au samedi, sans mercredi à part ni dimanche', () => {
   const { status } = module()
   const week = ['2026-09-07', '2026-09-08', '2026-09-09', '2026-09-10', '2026-09-11', '2026-09-12', '2026-09-13']
-  const kinds = (y: Year) => week.map((day) => status(y, day).kind)
-  expect(kinds({ ...year, wednesday: true })).toEqual(['day', 'day', 'morning', 'day', 'day', 'off', 'off'])
-  expect(kinds({ ...year, id: 2 })).toEqual(['day', 'day', 'off', 'day', 'day', 'off', 'off'])
+  expect(week.map((day) => status(year, day).kind)).toEqual(['day', 'day', 'day', 'day', 'day', 'day', 'off'])
+  expect(status(year, '2026-09-13').reason).toBe('Dimanche')
 })
 
 test('exclure les vacances bornes incluses et les jours hors de l’année', () => {
@@ -31,7 +40,7 @@ test('exclure les vacances bornes incluses et les jours hors de l’année', () 
     expect(status(year, day).kind).toBe('off')
   expect(status(year, '2026-10-20').reason).toBe('Vacances de la Toussaint')
   expect(status(year, '2026-10-16').kind).toBe('day')
-  expect(status(year, '2026-08-31')).toEqual({ kind: 'off', reason: 'Hors de l’année scolaire' })
+  expect(status(year, '2026-08-31')).toEqual({ kind: 'off', look: 'outside', reason: 'Hors de l’année scolaire' })
   expect(status(year, '2027-07-05').kind).toBe('off')
 })
 
@@ -50,35 +59,60 @@ test('exclure les onze jours fériés nationaux, fêtes mobiles comprises', () =
   ])
 })
 
-test('recette de la Toussaint 2026 : reprise, fermeture, rattrapage et 11 novembre', () => {
-  const { resumption, setException, status } = module()
+test('ajouter ou retirer un jour férié pour toute l’année', () => {
+  const { resumption, status } = module()
   expect(resumption(year, toussaint)).toBe('2026-11-02')
-  const both = setException(setException(year, '2026-11-03', false), '2026-11-07', true)
-  expect(status(both, '2026-11-03')).toEqual({ kind: 'off', reason: 'Fermeture exceptionnelle' })
-  expect(status(both, '2026-11-07')).toEqual({ kind: 'day', reason: 'Ouverture exceptionnelle' })
-  expect(status({ ...both, activeClass: 2 }, '2026-11-03')).toEqual(status(both, '2026-11-03'))
-  expect(status(year, '2026-11-03').kind).toBe('day')
-  expect(status({ ...both, wednesday: true }, '2026-11-11')).toEqual({ kind: 'off', reason: 'Armistice de 1918' })
-  expect(status({ ...both, wednesday: true }, '2026-11-18').kind).toBe('morning')
+  expect(status(year, '2026-11-11')).toEqual({ kind: 'off', look: 'public', reason: 'Armistice de 1918' })
+  const saint = { date: '2027-03-26', name: 'Vendredi saint' }
+  const custom = { ...year, publicHolidays: [saint] }
+  expect(status(custom, '2027-03-26')).toEqual({ kind: 'off', look: 'public', reason: 'Vendredi saint' })
+  expect(status(custom, '2026-11-11').kind).toBe('day')
+  expect(status(year, '2027-03-26').kind).toBe('day')
 })
 
-test('faire primer une exception sur les vacances et les fériés, puis rétablir', () => {
-  const { setException, status } = module()
-  for (const day of ['2026-10-20', '2026-11-11'])
-    expect(status(setException(year, day, true), day).kind).toBe('day')
-  const twice = setException(setException(year, '2026-11-07', true), '2026-11-03', false)
-  expect(twice.exceptions).toEqual([{ date: '2026-11-03', open: false }, { date: '2026-11-07', open: true }])
-  expect(setException(twice, '2026-11-03', true).exceptions).toHaveLength(2)
-  expect(setException(twice, '2026-11-03').exceptions).toEqual([{ date: '2026-11-07', open: true }])
-  expect(status(setException(year, '2026-08-31', true), '2026-08-31').kind).toBe('off')
+test('lister les jours fériés nationaux compris dans l’année', () => {
+  const { nationalHolidays } = module()
+  assert.isFunction(nationalHolidays)
+  expect(nationalHolidays(year).map((h) => h.date)).toEqual([
+    '2026-11-01', '2026-11-11', '2026-12-25', '2027-01-01', '2027-03-29', '2027-05-01', '2027-05-06', '2027-05-08', '2027-05-17',
+  ])
+  expect(nationalHolidays(year)[1]).toEqual(armistice)
 })
 
-test('préserver les classes et leur grille quand le calendrier change', () => {
-  const { setException } = module()
-  const { exceptions, ...rest } = setException({ ...year, wednesday: true }, '2026-11-03', false)
-  expect(exceptions).toEqual([{ date: '2026-11-03', open: false }])
-  expect(rest).toEqual({ ...year, wednesday: true })
-  expect(year.exceptions).toBeUndefined()
+test('expliquer un jour férié sans nom, hors de l’année, un dimanche ou déjà non travaillé', () => {
+  const { publicError } = module()
+  assert.isFunction(publicError)
+  const check = (date: string, name = 'Vendredi saint') => publicError(year, { date, name })
+  expect(check('2027-03-26')).toBeUndefined()
+  expect(check('2027-03-26', ' ')).toContain('nom')
+  expect(check('')).toContain('date')
+  expect(check('2026-08-31')).toContain('01/09/2026')
+  expect(check('2026-11-08')).toContain('dimanche')
+  expect(check('2026-11-11')).toContain('Armistice de 1918')
+  expect(check('2026-10-20')).toContain('Vacances de la Toussaint')
+  // Renommer un jour férié qui tombe déjà un dimanche reste possible.
+  const sunday = { date: '2026-11-01', name: 'Toussaint' }
+  expect(publicError(year, { ...sunday, name: 'La Toussaint' }, sunday)).toBeUndefined()
+  expect(publicError(year, { ...armistice, date: '2026-12-25' }, armistice)).toContain('Noël')
+})
+
+test('n’accepter un glissement que sur des jours de l’année sans vacances', () => {
+  const { canSelect } = module()
+  assert.isFunction(canSelect)
+  expect(canSelect(year, '2026-11-02', '2026-11-06')).toBe(true)
+  expect(canSelect(year, '2026-11-09', '2026-11-13')).toBe(true)
+  expect(canSelect(year, '2026-10-12', '2026-10-17')).toBe(false)
+  expect(canSelect(year, '2026-11-01', '2026-11-03')).toBe(false)
+  expect(canSelect(year, '2026-08-31', '2026-09-02')).toBe(false)
+  expect(canSelect({ ...year, publicHolidays: [{ date: '2026-11-07', name: 'Pont' }] }, '2026-11-07', '2026-11-08')).toBe(false)
+})
+
+test('refuser des vacances qui en chevauchent d’autres', () => {
+  const { breakError } = module()
+  const pont = { name: 'Pont', start: '2026-10-30', back: '2026-11-03' }
+  expect(breakError(year, pont, [toussaint])).toContain('Vacances de la Toussaint')
+  expect(breakError(year, { ...pont, start: '2026-11-02' }, [toussaint])).toBeUndefined()
+  expect(breakError(year, pont)).toBeUndefined()
 })
 
 test('proposer les petites vacances des élèves sans doublon ni vacances d’été', () => {
@@ -118,13 +152,15 @@ test('expliquer des vacances sans nom, inversées ou hors de l’année', () => 
 })
 
 test('relire le calendrier, accepter un ancien fichier et refuser un calendrier invalide', () => {
-  const full = { ...year, wednesday: true, custom: true, exceptions: [{ date: '2026-11-03', open: false }] }
+  const full = { ...year, custom: true, publicHolidays: [armistice] }
   expect(decode(file(full), 'A')).toEqual([full])
   const { holidays: _, ...old } = year
   expect(decode(file(old), 'A')).toEqual([old])
   const broken = [
     { holidays: {} }, { holidays: [null] }, { holidays: [{ ...toussaint, name: '' }] },
     { holidays: [{ ...toussaint, end: '2026-02-30' }] },
+    { publicHolidays: {} }, { publicHolidays: [null] }, { publicHolidays: [{ ...armistice, name: ' ' }] },
+    { publicHolidays: [{ ...armistice, date: '2026-13-01' }] }, { publicHolidays: [armistice, armistice] },
     { wednesday: 'oui' }, { custom: 'oui' }, { exceptions: {} }, { exceptions: [null] },
     { exceptions: [{ date: '2026-13-01', open: true }] }, { exceptions: [{ date: '2026-11-03' }] },
     { exceptions: [{ date: '2026-11-03', open: true }, { date: '2026-11-03', open: false }] },
@@ -132,10 +168,29 @@ test('relire le calendrier, accepter un ancien fichier et refuser un calendrier 
   for (const change of broken) expect(() => decode(file({ ...year, ...change }), 'A'), JSON.stringify(change)).toThrow()
 })
 
+test('reprendre un ancien calendrier : un jour fermé devient férié, mercredi et ouvertures sans effet', () => {
+  const { status } = module()
+  const exceptions = [
+    { date: '2026-11-03', open: false }, { date: '2026-11-07', open: true }, { date: '2026-11-11', open: false },
+  ]
+  const [read] = decode(file({ ...year, wednesday: true, exceptions }), 'A')
+  assert.isDefined(read)
+  expect(read).not.toHaveProperty('wednesday')
+  expect(read).not.toHaveProperty('exceptions')
+  expect(read.custom).toBe(true)
+  expect(status(read, '2026-11-03')).toEqual({ kind: 'off', look: 'public', reason: 'Jour fermé' })
+  expect(status(read, '2026-11-04').kind).toBe('day')
+  expect(status(read, '2026-11-11').reason).toBe('Armistice de 1918')
+  expect(status(read, '2026-12-25').reason).toBe('Noël')
+  expect(read.classes).toEqual(year.classes)
+  expect(decode(file(read), 'A')).toEqual([read])
+  expect(decode(file({ ...year, wednesday: false, exceptions: [] }), 'A')).toEqual([year])
+})
+
 test('avertir quand une date du calendrier sort des nouvelles bornes de l’année', () => {
   const late = { ...year, start: '2026-11-02' }
   expect(warnings([year], late).join()).toContain('calendrier')
-  expect(warnings([year], { ...late, holidays: [], exceptions: [{ date: '2026-10-05', open: false }] }).join())
+  expect(warnings([year], { ...late, holidays: [], publicHolidays: [{ date: '2026-10-05', name: 'Pont' }] }).join())
     .toContain('calendrier')
   expect(warnings([year], year)).toEqual([])
 })

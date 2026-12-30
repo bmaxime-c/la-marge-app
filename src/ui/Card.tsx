@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
 // Couleur de la vignette. Le symbole porte toujours le sens.
-export type Tone = 'holiday' | 'closed'
+export type Tone = 'holiday' | 'public'
 
 export const Tile = ({ icon, tone }: { icon: IconName; tone?: Tone }) => (
   <span className="tile" data-tone={tone} aria-hidden="true">
