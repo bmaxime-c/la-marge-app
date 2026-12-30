@@ -1,24 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { analyser } from './axe'
-import { app, couper, disque, rouvrir, rubriques, semer } from './base'
+import { app, bouton, couper, creer, disque, nom, rouvrir, rubriques, semer, titre } from './base'
 
 const annee = (id = 1, change = {}) => ({
   id, name: '2026-2027', academy: 'Lyon', start: '2000-09-01', end: '2099-07-02', archived: false, periods: [],
   classes: [{ id: 1, name: 'CP A', archived: false, grid: [] }], activeClass: 1, ...change,
 })
-const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const titre = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
-const nom = (page: Page) => page.getByRole('textbox', { name: 'Nom de la classe' })
-async function creer(page: Page, classe: string) {
-  await bouton(page, 'Créer une année').click()
-  await page.getByLabel('Académie').selectOption({ label: 'Lyon' })
-  await page.getByLabel(/^Rentrée des élèves/).fill('2026-09-01')
-  await page.getByLabel(/^Dernier jour de classe/).fill('2027-07-02')
-  await bouton(page, 'Continuer vers les jours non travaillés').click()
-  await bouton(page, 'Continuer vers les classes').click()
-  await nom(page).fill(classe)
-  await page.keyboard.press('Enter')
-}
 async function renommer(page: Page, avant: string, apres: string) {
   await bouton(page, 'Renommer ' + avant).click()
   await nom(page).fill(apres)

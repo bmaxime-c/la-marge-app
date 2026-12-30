@@ -24,3 +24,17 @@ export async function rouvrir(page: Page) {
   await page.goto(app)
   await rubriques(page)
 }
+
+export const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+export const titre = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
+export const nom = (page: Page) => page.getByRole('textbox', { name: 'Nom de la classe' })
+export async function creer(page: Page, classe: string) {
+  await bouton(page, 'Créer une année').click()
+  await page.getByLabel('Académie').selectOption({ label: 'Lyon' })
+  await page.getByLabel(/^Rentrée des élèves/).fill('2026-09-01')
+  await page.getByLabel(/^Dernier jour de classe/).fill('2027-07-02')
+  await bouton(page, 'Continuer vers les jours non travaillés').click()
+  await bouton(page, 'Continuer vers les classes').click()
+  await nom(page).fill(classe)
+  await page.keyboard.press('Enter')
+}
