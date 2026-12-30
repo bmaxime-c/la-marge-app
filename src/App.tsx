@@ -3,10 +3,12 @@ import { AuthPanel } from './auth/AuthPanel'
 import type { createAuth } from './auth/supabase'
 import { Startup, type Check } from './Startup'
 import type { YearStore } from './years/store'
+import type { SubjectStore } from './subjects/store'
 
-export function App({ auth = null, years, check }: {
+export function App({ auth = null, years, subjects, check }: {
   auth?: ReturnType<typeof createAuth>
   years?: (owner: string) => YearStore
+  subjects?: (owner: string) => SubjectStore
   check?: () => Promise<Check>
 } = {}) {
   return (
@@ -24,7 +26,7 @@ export function App({ auth = null, years, check }: {
         </header>
         <p>Le cahier journal des enseignants du primaire.</p>
         <Startup check={check}>
-          <AuthPanel auth={auth} years={years} />
+          <AuthPanel auth={auth} years={years} subjects={subjects} />
         </Startup>
       </main>
     </Theme>

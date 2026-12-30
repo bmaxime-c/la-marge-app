@@ -23,3 +23,13 @@ test('annuler la déconnexion protège les modifications non enregistrées', asy
   expect(prompts[0]).toContain('non enregistrées')
   expect(allowLogout(true, () => true)).toBe(true)
 })
+
+test('C14 · la confirmation de déconnexion nomme aussi les matières', async () => {
+  const { allowLogout } = await import('./session-screen')
+  let message = ''
+  allowLogout(true, (text) => {
+    message = text
+    return false
+  })
+  expect(message).toContain('matières')
+})

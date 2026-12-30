@@ -1,4 +1,5 @@
 import { Subjects } from '../subjects/Subjects'
+import type { SubjectStore } from '../subjects/store'
 import { Notebook } from '../years/Notebook'
 import type { YearStore } from '../years/store'
 import type { YearStatus } from '../years/Years'
@@ -22,7 +23,11 @@ const titles = {
   account: 'Mon compte',
 }
 
-export function AuthPanel({ auth, years }: { auth: Auth | null; years?: (owner: string) => YearStore }) {
+export function AuthPanel({ auth, years, subjects }: {
+  auth: Auth | null
+  years?: (owner: string) => YearStore
+  subjects?: (owner: string) => SubjectStore
+}) {
   const [screen, setScreen] = useState<Screen>('login')
   const [loading, setLoading] = useState(Boolean(auth))
   const [pending, setPending] = useState(false)
@@ -30,7 +35,9 @@ export function AuthPanel({ auth, years }: { auth: Auth | null; years?: (owner: 
   const [error, setError] = useState('')
   const [owner, setOwner] = useState<string>()
   const store = useMemo(() => (owner ? years?.(owner) : undefined), [owner, years])
+  const subjectBook = useMemo(() => (owner ? subjects?.(owner) : undefined), [owner, subjects])
   const yearStatus = useRef<YearStatus>(null)
+  const subjectStatus = useRef<YearStatus>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const focusHeading = useRef(false)
 
@@ -98,13 +105,12 @@ export function AuthPanel({ auth, years }: { auth: Auth | null; years?: (owner: 
 
   async function logout() {
     if (!auth || pending) return
-    if (yearStatus.current) {
-      if (yearStatus.current.pending) {
-        setNotice('Un enregistrement est en cours. Attends sa fin avant de te déconnecter.')
-        return
-      }
-      if (!allowLogout(yearStatus.current.unsaved, message => window.confirm(message))) return
+    const screens = [yearStatus.current, subjectStatus.current]
+    if (screens.some(s => s?.pending)) {
+      setNotice('Un enregistrement est en cours. Attends sa fin avant de te déconnecter.')
+      return
     }
+    if (!allowLogout(screens.some(s => s?.unsaved), message => window.confirm(message))) return
     setPending(true)
     setError('')
     setNotice('')
@@ -212,7 +218,9 @@ export function AuthPanel({ auth, years }: { auth: Auth | null; years?: (owner: 
   return (
     <Workspace
       key={owner}
-      subjects={owner ? <Subjects /> : null}
+      subjects={owner
+        ? <Subjects store={subjectBook} years={store?.load} ref={subjectStatus} />
+        : null}
       settings={store ? <Notebook store={store} status={yearStatus} /> : null}
     >
       {panel}

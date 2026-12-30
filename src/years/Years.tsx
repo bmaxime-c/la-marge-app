@@ -1,5 +1,6 @@
 import { Button } from '@mantine/core'
 import { Card, Tile } from '../ui/Card'
+import { SaveFeedback } from '../ui/Feedback'
 import { Icon, type IconName } from '../ui/Icon'
 import { Note } from '../ui/Note'
 import { longDate, short as fr } from './calendar'
@@ -51,6 +52,8 @@ function Facts({ year: y }: { year: Year }) {
     </>
   )
 }
+
+export { ConflictActions } from '../ui/Feedback'
 
 // Une modification porte sur une seule année.
 type Change = { save: Year } | { remove: Year }
@@ -351,25 +354,14 @@ export function Years({ store, initial, tab: first = 3, ref }: {
           )}
         </>
       )}
-      <p role="status">{status}</p>
-      {conflict ? (
-        <ConflictActions busy={pending} reload={reload} />
-      ) : failed && (
-        <Button disabled={pending} onClick={() => write(failed)}>
-          Réessayer l’enregistrement
-        </Button>
-      )}
+      <SaveFeedback
+        status={status}
+        pending={pending}
+        failed={Boolean(failed)}
+        conflict={conflict}
+        retry={() => failed && write(failed)}
+        reload={reload}
+      />
     </section>
-  )
-}
-
-export function ConflictActions({ busy, reload }: { busy: boolean; reload: () => void }) {
-  return (
-    <div className="auth-form">
-      <p>Recharge pour voir la version enregistrée, puis refais ta modification.</p>
-      <Button disabled={busy} onClick={reload}>
-        Abandonner mes modifications et recharger
-      </Button>
-    </div>
   )
 }

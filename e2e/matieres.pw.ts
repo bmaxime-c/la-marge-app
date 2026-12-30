@@ -43,7 +43,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.keyboard.type('CP')
       await expect(niveau(page)).toHaveValue('CP')
       await expect(etat).toHaveText('Horaires du CP affichés pour 2026-2027.')
-      await expect(page.getByRole('columnheader')).toHaveText(['Matière', 'Par an', 'Par semaine, en moyenne'])
+      await expect(page.getByRole('columnheader')).toHaveText(['Matière', 'Par an', 'Par semaine, en moyenne', 'Actions'])
       await expect(page.getByRole('rowheader', { name: 'Français', exact: true })).toBeVisible()
       await expect(ligne(page, 'Français')).toContainText('360 h')
       await expect(ligne(page, 'Sciences et technologie')).toContainText('1 h 10')
@@ -55,6 +55,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
         expect((await champ.boundingBox())?.height).toBeGreaterThanOrEqual(44)
       await page.keyboard.press('Tab')
       await expect(annee(page)).toBeFocused()
+      for (const nom of ['Français', 'Mathématiques', 'Langues vivantes', 'Éducation physique', 'Enseignements artistiques',
+        'Sciences et technologie', 'Histoire-géographie']) {
+        await page.keyboard.press('Tab')
+        await expect(page.getByRole('button', { name: new RegExp('^Personnaliser ' + nom) })).toBeFocused()
+      }
       await page.keyboard.press('Tab')
       await expect(page.getByRole('link', { name: /Arrêté.*nouvel onglet/ })).toBeFocused()
       await page.setViewportSize({ width: 320, height: 800 })

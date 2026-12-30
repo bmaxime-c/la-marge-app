@@ -19,9 +19,10 @@ dans le projet de test. La production les reçoit après fusion par le
 Voir [la base de test des aperçus](../docs/technique/supabase-auth.md#base-de-test-des-aperçus)
 et la [règle d’une seule migration à la fois](../docs/organisation/developpement.md#une-seule-migration-à-la-fois).
 
-Sur une base locale, `supabase/tests/school_years.sql` vérifie les droits avec deux comptes fictifs :
+Sur une base locale, `supabase/tests/school_years.sql` et `subject_settings.sql` vérifient les droits avec deux comptes fictifs :
 
 ```sh
 npx supabase@2.122.1 db start
 docker exec -i supabase_db_la-marge psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/school_years.sql
+docker exec -i supabase_db_la-marge psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/subject_settings.sql
 ```

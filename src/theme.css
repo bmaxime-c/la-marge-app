@@ -15,6 +15,16 @@
   --gap: 1rem;
   --curve: var(--mantine-radius-md);
   --focus: var(--action);
+  /* Teintes des matières : fond, puis encre à 4,5:1 au moins. */
+  --bleu: #dbeafe; --bleu-ink: #1e40af;
+  --vert: #dcfce7; --vert-ink: #166534;
+  --rouge: #fee2e2; --rouge-ink: #991b1b;
+  --orange: #ffedd5; --orange-ink: #9a3412;
+  --violet: #ede9fe; --violet-ink: #5b21b6;
+  --rose: #fce7f3; --rose-ink: #9d174d;
+  --turquoise: #cffafe; --turquoise-ink: #155e75;
+  --brun: #f1e4d4; --brun-ink: #6b4423;
+  --ardoise: #e2e8f0; --ardoise-ink: #334155;
 }
 
 :root[data-mantine-color-scheme="dark"] {
@@ -29,6 +39,15 @@
   --error: #ffadb4;
   --holiday: #4d3a17;
   --holiday-ink: #ffd68a;
+  --bleu: #1e3a5f; --bleu-ink: #bfdbfe;
+  --vert: #14532d; --vert-ink: #bbf7d0;
+  --rouge: #5f1d1d; --rouge-ink: #fecaca;
+  --orange: #5c2a0e; --orange-ink: #fed7aa;
+  --violet: #3b2470; --violet-ink: #ddd6fe;
+  --rose: #5e1a3c; --rose-ink: #fbcfe8;
+  --turquoise: #134952; --turquoise-ink: #a5f3fc;
+  --brun: #4a321c; --brun-ink: #ead3b8;
+  --ardoise: #334155; --ardoise-ink: #e2e8f0;
 }
 
 main {
@@ -155,13 +174,13 @@ main :focus-visible, .choices label:has(:focus-visible) {
   main > p { margin-top: 1.5rem; }
 }
 
-.years fieldset {
+:is(.years, .subjects) fieldset {
   min-width: 0;
   border: 0;
   padding: 0;
   overflow-wrap: anywhere;
 }
-.years legend { font-weight: bold; margin-bottom: 1rem; }
+:is(.years, .subjects) legend { font-weight: bold; margin-bottom: 1rem; }
 .select select {
   display: block;
   width: 100%;
@@ -172,11 +191,11 @@ main :focus-visible, .choices label:has(:focus-visible) {
   padding-inline: .6rem;
   border-radius: var(--mantine-radius-md);
 }
-.years button { white-space: normal; height: auto; }
+:is(.years, .subjects) button { white-space: normal; height: auto; }
 .years :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .classes, .classes [role="group"] { display: grid; gap: .75rem; }
 .classes p { margin: 0; }
-.years h4 { font: bold 1.2rem/1.3 var(--heading); margin: 2.5rem 0 .75rem; }
+:is(.years, .subjects) h4 { font: bold 1.2rem/1.3 var(--heading); margin: 2.5rem 0 .75rem; }
 .classes .mantine-TextInput-error { color: var(--error); }
 .classes .mantine-Button-root { padding: .65rem; }
 .classes .mantine-Button-label { white-space: normal; line-height: 1.35; }
@@ -213,9 +232,9 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .month-bar strong::first-letter { text-transform: uppercase; }
 
 /* Cartes, vignettes et commandes */
-.years ul:is(.cards, .legend) { list-style: none; padding: 0; }
-.years .cards { display: grid; gap: .6rem; }
-.years .cards li { margin: 0; }
+:is(.years, .subjects) ul:is(.cards, .legend) { list-style: none; padding: 0; }
+:is(.years, .subjects) .cards { display: grid; gap: .6rem; }
+:is(.years, .subjects) .cards li { margin: 0; }
 .card {
   display: flex;
   flex-wrap: wrap;
@@ -248,7 +267,7 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .card[data-active] .tile, .steps [aria-current] .tile { background: var(--action); color: var(--paper); }
 .tile[data-tone="holiday"] { background: var(--holiday); color: var(--holiday-ink); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-.years .icon-button {
+main .icon-button {
   position: relative;
   flex: none;
   display: grid;
@@ -264,7 +283,7 @@ main :focus-visible, .choices label:has(:focus-visible) {
 }
 .icon-button:hover:not(:disabled) { background: var(--selection); }
 .card[data-active] .icon-button:hover { background: var(--paper); }
-.years .icon-button:disabled { color: var(--secondary); opacity: .45; cursor: default; }
+main .icon-button:disabled { color: var(--secondary); opacity: .45; cursor: default; }
 .icon-button .bubble { right: 0; width: max-content; max-width: 14rem; text-align: left; font-weight: normal; }
 .month-bar .icon-button:first-child .bubble { right: auto; left: 0; }
 .note {
@@ -329,9 +348,39 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .subjects tfoot { font-weight: bold; }
 .subject { display: flex; align-items: center; gap: .75rem; }
 .subjects a { color: var(--action); display: inline-block; padding-block: .65rem; }
+.subjects tbody .subject { display: inline-flex; vertical-align: middle; }
+.subjects .subject-tools { display: inline-block; margin-left: .5rem; vertical-align: middle; }
+.subjects fieldset.classes { margin-top: .75rem; }
+.badge { display: inline-block; padding: .1rem .45rem; border-radius: 6px; font-size: .875rem; font-weight: bold; }
+.swatch { display: inline-block; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid currentColor; }
+:is(.tile, .badge, .swatch)[data-color="bleu"] { background: var(--bleu); color: var(--bleu-ink); }
+:is(.tile, .badge, .swatch)[data-color="vert"] { background: var(--vert); color: var(--vert-ink); }
+:is(.tile, .badge, .swatch)[data-color="rouge"] { background: var(--rouge); color: var(--rouge-ink); }
+:is(.tile, .badge, .swatch)[data-color="orange"] { background: var(--orange); color: var(--orange-ink); }
+:is(.tile, .badge, .swatch)[data-color="violet"] { background: var(--violet); color: var(--violet-ink); }
+:is(.tile, .badge, .swatch)[data-color="rose"] { background: var(--rose); color: var(--rose-ink); }
+:is(.tile, .badge, .swatch)[data-color="turquoise"] { background: var(--turquoise); color: var(--turquoise-ink); }
+:is(.tile, .badge, .swatch)[data-color="brun"] { background: var(--brun); color: var(--brun-ink); }
+:is(.tile, .badge, .swatch)[data-color="ardoise"] { background: var(--ardoise); color: var(--ardoise-ink); }
+
+/* Actions d’une ligne : dernière colonne, juste assez large pour une cible de 44 px. */
+table :is(th, td).row-actions { width: 44px; padding-inline: 0; text-align: right; }
+
+/* Sur téléphone, le tableau et sa colonne d’actions tiennent sans défilement. */
+@media (max-width: 30em) {
+  .account:has(.subjects table) { width: calc(100% - 1rem); padding-inline: .75rem; }
+  .subjects table { font-size: .875rem; }
+  .subjects :is(th, td):not(.row-actions) { padding-inline: .2rem; }
+  .subjects :is(th, td):first-child { padding-left: 0; }
+}
+
 /* Le nom de la matière garde toute la place sur un écran très étroit. */
 @media (max-width: 24em) {
-  .subject .tile { display: none; }
+  .subject { gap: .35rem; }
+  .subject .tile:not([data-color]) { display: none; }
+  /* Une couleur choisie reste visible, réduite à un repère. */
+  .subject .tile[data-color] { width: .35rem; height: 1.5rem; border-radius: 3px; background: currentColor; }
+  .subject .tile[data-color] svg { display: none; }
   .subjects :is(th, td) { padding-inline: .3rem; }
   .subjects thead { font-size: .875rem; }
 }
