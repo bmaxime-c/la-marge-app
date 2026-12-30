@@ -1,0 +1,35 @@
+name: Remise à zéro de la base de test
+# Efface les tables et les données fictives de la-marge-preview, conserve les comptes de test.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Numéro de la PR à installer en premier (facultatif)
+        required: false
+permissions:
+  contents: read
+  pull-requests: read
+  actions: write
+concurrency:
+  group: base-preview-reset
+  cancel-in-progress: false
+jobs:
+  remise-a-zero:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Vider la base de test, réinstaller main et relancer les contrôles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_DB_URL: ${{ secrets.PREVIEW_DB_URL }}
+          PR: ${{ inputs.pr }}
+        run: node scripts/base-preview.mjs --remise-a-zero "$PR"

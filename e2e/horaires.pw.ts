@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { analyser } from './axe'
+import { disque, rouvrir, semer } from './base'
 
-const app = 'http://127.0.0.1:4175/e2e/auth/?code=confirmation'
 const complet = {
   start: '08:30', end: '16:30',
   recesses: [{ start: '10:00', end: '10:15' }, { start: '15:00', end: '15:15' }],
@@ -18,41 +18,17 @@ const annee = (classe: object = cpA(), change = {}) => ({
   periods: [{ start: '2026-09-01', end: '2026-10-16' }], classes: [classe, cpB], activeClass: 1, ...change,
 })
 
-// Dossier fictif conservé au rechargement. Le stockage de session remplace le disque.
 async function ouvrir(page: Page, year: object) {
   await page.clock.setFixedTime(new Date('2026-10-05T10:00:00+02:00'))
-  await page.addInitScript(initial => {
-    if (sessionStorage.getItem('disque') === null) sessionStorage.setItem('disque', initial)
-    Object.defineProperty(window, 'showDirectoryPicker', { value: async () => ({
-      name: 'Essai',
-      keys: async function* () {},
-      getFileHandle: async () => ({
-        getFile: async () => new Blob([sessionStorage.getItem('disque')!]),
-        createWritable: async () => {
-          if (sessionStorage.getItem('refus')) throw new DOMException('Refus', 'NotAllowedError')
-          let content = ''
-          return {
-            write: async (value: string) => { content = value },
-            close: async () => { sessionStorage.setItem('disque', content) },
-          }
-        },
-      }),
-    }) })
-  }, JSON.stringify({ version: 1, owner: 'enseignant-fictif', years: [year] }))
+  await semer(page, [year])
   await rouvrir(page)
-}
-async function rouvrir(page: Page) {
-  await page.goto(app)
-  await bouton(page, 'Choisir mon dossier').click()
-  if (page.viewportSize()!.width <= 768) await page.getByRole('button', { name: 'Menu' }).click()
-  await page.getByRole('link', { name: 'Année et classes' }).click()
 }
 const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 // Les horaires s’ouvrent depuis la carte de la classe.
 const regler = (page: Page, classe = 'CP A') => bouton(page, 'Régler les horaires de ' + classe).click()
 const titre = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
 const champ = (page: Page, name: string) => page.getByLabel(name)
-const disque = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('disque')!).years[0])
+const premiere = async (page: Page) => (await disque(page))[0]
 const etroit = async (page: Page) => {
   await page.setViewportSize({ width: 320, height: 800 })
   expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -114,7 +90,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await etroit(page)
       for (const name of ['Modifier les horaires de la semaine', 'Personnaliser les horaires du lundi', 'Reprendre les horaires de la semaine le mercredi', 'Retour aux classes'])
         expect((await bouton(page, name).boundingBox())?.height).toBeGreaterThanOrEqual(44)
-      expect(await disque(page)).toEqual(annee(cpA({ hours: { days: cinq, week: complet, custom: { wednesday: matin } } })))
+      expect(await premiere(page)).toEqual(annee(cpA({ hours: { days: cinq, week: complet, custom: { wednesday: matin } } })))
 
       await bouton(page, 'Retour aux classes').press('Enter')
       await expect(titre(page, 'Classes · 2026-2027')).toBeFocused()
@@ -138,33 +114,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(champ(page, 'Début de la récréation 1')).toBeFocused()
       await expect(champ(page, 'Début de la récréation 1')).toHaveAttribute('aria-invalid', 'true')
       await analyser(page, 'Chevauchement refusé')
-      expect(await disque(page)).toEqual(annee(cpA({ hours: semaine })))
+      expect(await premiere(page)).toEqual(annee(cpA({ hours: semaine })))
       await champ(page, 'Fin de la récréation 1').fill('11:30')
       await bouton(page, 'Retirer la récréation 2').click()
       await expect(bouton(page, 'Ajouter une récréation')).toBeFocused()
       await bouton(page, 'Enregistrer les horaires de la semaine').click()
       await enregistre(page)
       const modifiee = { ...complet, recesses: [{ start: '10:00', end: '11:30' }] }
-      expect(await disque(page)).toEqual(annee(cpA({ hours: { ...semaine, week: modifiee } })))
+      expect(await premiere(page)).toEqual(annee(cpA({ hours: { ...semaine, week: modifiee } })))
     })
   })
 }
-
-test('rouvrir un dossier dont les horaires étaient saisis jour par jour', async ({ page }) => {
-  const hours = { monday: complet, tuesday: complet, wednesday: matin, thursday: complet, friday: complet }
-  await ouvrir(page, annee(cpA({ hours }), { wednesday: true }))
-  await expect(page.getByText('25 h par semaine')).toBeVisible()
-  await regler(page)
-  await expect(case_(page, 'Mercredi')).toBeChecked()
-  await expect(page.getByText('Personnalisé', { exact: true })).toHaveCount(1)
-  // Ouvrir ne réécrit rien. Le premier enregistrement écrit le format actuel, sans conflit.
-  expect(await disque(page)).toEqual(annee(cpA({ hours }), { wednesday: true }))
-  await case_(page, 'Samedi').click()
-  await enregistre(page)
-  expect(await disque(page)).toEqual(annee(cpA({
-    hours: { days: [...cinq, 'saturday'], week: complet, custom: { wednesday: matin } },
-  })))
-})
 
 test('garder un jour personnalisé quand la semaine change, puis reprendre la semaine', async ({ page }) => {
   const custom = { wednesday: matin }
@@ -188,12 +148,12 @@ test('garder un jour personnalisé quand la semaine change, puis reprendre la se
   expect(question.replaceAll('\u00a0', ' ')).toBe(
     'Remplacer les horaires du mercredi, de 8 h 30 à 11 h 45, par ceux de la semaine, de 8 h 30 à 16 h ?',
   )
-  expect(await disque(page)).toEqual(annee(cpA({ hours: { days: cinq, week, custom } })))
+  expect(await premiere(page)).toEqual(annee(cpA({ hours: { days: cinq, week, custom } })))
   page.once('dialog', dialog => dialog.accept())
   await bouton(page, 'Reprendre les horaires de la semaine le mercredi').click()
   await expect(page.getByText('25 h par semaine')).toBeVisible()
   await expect(bouton(page, 'Personnaliser les horaires du mercredi')).toBeFocused()
-  expect(await disque(page)).toEqual(annee(cpA({ hours: { days: cinq, week } })))
+  expect(await premiere(page)).toEqual(annee(cpA({ hours: { days: cinq, week } })))
 })
 
 test('refuser une semaine sans aucun jour', async ({ page }) => {
@@ -204,7 +164,7 @@ test('refuser une semaine sans aucun jour', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('Garde au moins un jour travaillé.')
   await expect(case_(page, 'Lundi')).toBeChecked()
   await analyser(page, 'Dernier jour refusé')
-  expect(await disque(page)).toEqual(seul)
+  expect(await premiere(page)).toEqual(seul)
 })
 
 test('déduire de l’année les vacances, les jours fériés et les jours décochés', async ({ page }) => {
@@ -223,11 +183,11 @@ test('supprimer après confirmation une classe qui n’a que des horaires', asyn
   page.once('dialog', dialog => { messages.push(dialog.message()); return dialog.dismiss() })
   await bouton(page, 'Supprimer CP A').click()
   expect(messages[0]).toBe('Supprimer définitivement la classe « CP A » de 2026-2027 et ses horaires ?')
-  expect(await disque(page)).toEqual(annee(seule))
+  expect(await premiere(page)).toEqual(annee(seule))
   page.once('dialog', dialog => dialog.accept())
   await bouton(page, 'Supprimer CP A').click()
   await enregistre(page)
-  expect((await disque(page)).classes).toEqual([cpB])
+  expect((await premiere(page)).classes).toEqual([cpB])
   await expect(bouton(page, 'Archiver CP B')).toBeVisible()
 })
 
@@ -242,13 +202,13 @@ test('avancer la récréation à 9 h 50 après un refus d’écriture sans chang
   await expect(page.getByText(/Échec de l’enregistrement/)).toBeVisible()
   await expect(page.getByText('Enregistré', { exact: true })).toHaveCount(0)
   await expect(champ(page, 'Début de la récréation 1')).toHaveValue('09:50')
-  expect(await disque(page)).toEqual(annee(cpA({ hours: semaine })))
+  expect(await premiere(page)).toEqual(annee(cpA({ hours: semaine })))
   await page.evaluate(() => sessionStorage.removeItem('refus'))
   await bouton(page, 'Réessayer l’enregistrement').click()
   await enregistre(page)
   await expect(page.getByText('Récréations de 9 h 50 à 10 h 05 et de 15 h à 15 h 15')).toBeVisible()
   const modifiee = { ...complet, recesses: [{ start: '09:50', end: '10:05' }, complet.recesses[1]] }
-  expect(await disque(page)).toEqual(annee(cpA({ hours: { ...semaine, week: modifiee } })))
+  expect(await premiere(page)).toEqual(annee(cpA({ hours: { ...semaine, week: modifiee } })))
 })
 
 test('garder la saisie en changeant d’écran et prévenir avant de l’abandonner', async ({ page }) => {

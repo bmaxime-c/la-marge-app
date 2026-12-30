@@ -1,6 +1,9 @@
 import { createRoot } from 'react-dom/client'
 import { App } from '../../src/App'
 import type { createAuth } from '../../src/auth/supabase'
+import { yearStore } from '../../src/years/store'
+import type { Check } from '../../src/Startup'
+import { table } from './table'
 
 type Auth = NonNullable<ReturnType<typeof createAuth>>
 let notify: Parameters<Auth['onAuthStateChange']>[0] | undefined
@@ -34,4 +37,8 @@ const auth = {
 }
 
 window.addEventListener('auth-test-sign-in', () => notify?.('SIGNED_IN', session as never))
-createRoot(document.getElementById('root')!).render(<App auth={auth as unknown as Auth} />)
+const years = (owner: string) => yearStore(table, owner)
+// `schema` simule une base non à jour ou injoignable.
+const check = async () => (sessionStorage.getItem('schema') ?? 'ready') as Check
+createRoot(document.getElementById('root')!)
+  .render(<App auth={auth as unknown as Auth} years={years} check={check} />)

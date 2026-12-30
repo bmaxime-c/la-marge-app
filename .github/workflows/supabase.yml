@@ -29,6 +29,10 @@ jobs:
         if: steps.migrations.outputs.present == 'true'
         run: npx --yes supabase@2.122.1 db start
 
+      - name: Vérifier les droits d’accès avec deux comptes fictifs
+        if: steps.migrations.outputs.present == 'true'
+        run: docker exec -i supabase_db_la-marge psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/school_years.sql
+
       - name: Vérifier une migration fictive et son rejeu
         run: |
           dossier="$(mktemp -d)"
