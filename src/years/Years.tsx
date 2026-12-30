@@ -8,7 +8,8 @@ import { ClassHours, type HoursForm } from './ClassHours'
 import { DaysOff } from './YearCalendar'
 import { blank, Steps, YearSetup } from './YearSetup'
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
-import { current, outside, read, removable, putClass, removableClass, save, SaveConflict, warnings, type Classroom, type Year } from './model'
+import { current, outside, removable, putClass, removableClass, warnings, type Classroom, type Year } from './model'
+import { SaveConflict, type YearStore } from './store'
 
 const toFix = (year: Year) => outside(year).map((p) => 'Période à corriger du ' + fr(p.start) + ' au ' + fr(p.end))
 
@@ -51,27 +52,25 @@ function Facts({ year: y }: { year: Year }) {
   )
 }
 
-type Change = { years: Year[]; active?: number }
-export type Picker = Window & {
-  showDirectoryPicker?: (options: { mode: string }) => Promise<FileSystemDirectoryHandle>
-}
-export type YearStatus = { unsaved: boolean; pending: boolean; years: Year[] }
+// Une modification porte sur une seule année.
+type Change = { save: Year } | { remove: Year }
+export type YearStatus = { unsaved: boolean; pending: boolean }
 
-export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailure, ref }: {
-  owner: string
-  folder: FileSystemDirectoryHandle
+const today = () => new Date().toLocaleDateString('sv-SE')
+
+export function Years({ store, initial, tab: first = 3, ref }: {
+  store: YearStore
   initial: Year[]
   tab?: number
-  onMove: (folder: FileSystemDirectoryHandle) => Promise<string>
-  onFailure: () => void
   ref?: Ref<YearStatus>
 }) {
   const [years, replace] = useState(initial)
-  const [active, select] = useState(() => current(initial, new Date().toLocaleDateString('sv-SE')))
+  const [active, select] = useState(() => current(initial, today()))
   const [edit, show] = useState<Year>()
   const [tab, go] = useState(first)
   const heading = useRef<HTMLHeadingElement>(null)
   const others = useRef<HTMLHeadingElement>(null)
+  const reloaded = useRef(false)
   const [classDraft, draftClass] = useState<Classroom>()
   // Classe dont les horaires sont ouverts, et saisie en cours.
   const [hours, openHours] = useState<{ id: number; form?: HoursForm }>()
@@ -80,16 +79,16 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
   const [conflict, setConflict] = useState(false)
   const [status, tell] = useState('')
   const [archives, toggle] = useState(false)
-  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || hours?.form || failed), pending, years }), [
-    edit, classDraft, hours, failed, pending, years,
+  useImperativeHandle(ref, () => ({ unsaved: Boolean(edit || classDraft || hours?.form || failed), pending }), [
+    edit, classDraft, hours, failed, pending,
   ])
   const selected = years.find((y) => y.id === active)
   const classroom = selected?.classes.find((c) => c.id === selected.activeClass)
   const scheduled = selected?.classes.find((c) => c.id === hours?.id)
   const list = years.filter((y) => y.archived === archives)
-  function display(change: Change) {
-    replace(change.years)
-    select(change.active)
+  function display(next: Year[], selection?: number) {
+    replace(next)
+    select(selection)
     show(undefined)
     draftClass(undefined)
     openHours((open) => open && { id: open.id })
@@ -103,52 +102,53 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
     if (!edit && left.current) (heading.current ?? others.current)?.focus()
     left.current = Boolean(edit)
   }, [edit])
-  async function recover(copy: boolean) {
+  async function reload() {
     if (!failed || pending) return
-    if (!copy && !confirm('Abandonner les modifications non enregistrées et recharger le dossier ?')) return
+    if (!confirm('Abandonner les modifications non enregistrées et recharger la version enregistrée ?')) return
     lock(true)
     try {
-      if (copy) {
-        const target = await (window as Picker).showDirectoryPicker!({ mode: 'readwrite' })
-        if (await target.isSameEntry(folder)) throw Error('Même dossier')
-        tell('Enregistrement de la copie en cours…')
-        await save(target, owner, failed.years, null)
-        display(failed)
-        tell('Copie enregistrée. Tu travailles dans le nouveau dossier. ' + (await onMove(target)))
-      } else {
-        const loaded = await read(folder, owner)
-        openHours(undefined)
-        display({ years: loaded, active: current(loaded, new Date().toLocaleDateString('sv-SE')) })
-        tell('Version du disque rechargée.')
-      }
+      const loaded = await store.load()
+      openHours(undefined)
+      display(loaded, current(loaded, today()))
+      tell('Version enregistrée affichée.')
+      reloaded.current = true
     } catch {
-      tell(copy
-        ? 'Copie non enregistrée. Choisis un autre dossier vide. Ta saisie reste dans cet onglet.'
-        : 'Rechargement impossible. Ta saisie reste dans cet onglet.')
-      onFailure()
+      tell('Rechargement impossible. Ta saisie reste dans cet onglet.')
     } finally {
       lock(false)
     }
   }
+  // Le bouton de rechargement disparaît. Reprendre au titre affiché.
+  useEffect(() => {
+    if (pending || !reloaded.current) return
+    reloaded.current = false
+    ;(heading.current ?? others.current)?.focus()
+  }, [pending])
   async function write(change: Change) {
     if (pending) return
     lock(true)
     tell('Enregistrement en cours…')
     try {
-      await save(folder, owner, change.years, years)
-      display(change)
+      if ('remove' in change) {
+        await store.remove(change.remove)
+        display(years.filter((y) => y.key !== change.remove.key))
+      } else {
+        const saved = await store.save(change.save)
+        const known = years.some((y) => y.key === saved.key)
+        display(
+          known ? years.map((y) => (y.key === saved.key ? saved : y)) : [...years, saved],
+          saved.archived ? undefined : saved.id,
+        )
+      }
       tell('Enregistré')
     } catch (error) {
       retry(change)
       if (error instanceof SaveConflict) {
         setConflict(true)
-        tell('Le fichier a changé depuis son ouverture. Tes modifications restent dans cet onglet.')
+        tell('Cette année a changé ailleurs. Rien n’a été écrasé. Tes modifications restent affichées dans cet onglet.')
         return
       }
-      tell(
-        'Échec de l’enregistrement. Modifications conservées dans cet onglet. Vérifie le dossier puis réessaie.',
-      )
-      onFailure()
+      tell('Échec de l’enregistrement. Ta saisie est conservée dans cet onglet. Vérifie ta connexion Internet, puis réessaie.')
     } finally {
       lock(false)
     }
@@ -156,15 +156,15 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
   function update(y: Year) {
     const alerts = warnings(years, y)
     if (alerts.length && !confirm(alerts.join(' ') + ' Continuer ?')) return
-    void write({ years: [...years.filter((o) => o.id !== y.id), y], active: y.id })
+    void write({ save: y })
   }
   function updateYear(y: Year) {
-    void write({ years: years.map((o) => (o.id === y.id ? y : o)), active: y.id })
+    void write({ save: y })
   }
   function remove(y: Year) {
     const lost = y.holidays?.length || y.publicHolidays?.length ? ' et son calendrier' : ''
     if (!confirm('Supprimer définitivement « ' + y.name + ' » n° ' + y.id + lost + ' ?')) return
-    void write({ years: years.filter((o) => o.id !== y.id) })
+    void write({ remove: y })
   }
   const locked = pending || !!failed
   return (
@@ -223,9 +223,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
                       <Button
                         variant="subtle"
                         leftSection={<Icon name="archive" />}
-                        onClick={() =>
-                          write({ years: years.map((y) => (y.id === active ? { ...y, archived: true } : y)) })
-                        }
+                        onClick={() => write({ save: { ...selected, archived: true } })}
                       >
                         Archiver cette année
                       </Button>
@@ -355,7 +353,7 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
       )}
       <p role="status">{status}</p>
       {conflict ? (
-        <ConflictActions busy={pending} copy={() => recover(true)} reload={() => recover(false)} />
+        <ConflictActions busy={pending} reload={reload} />
       ) : failed && (
         <Button disabled={pending} onClick={() => write(failed)}>
           Réessayer l’enregistrement
@@ -365,16 +363,11 @@ export function Years({ owner, folder, initial, tab: first = 3, onMove, onFailur
   )
 }
 
-export function ConflictActions({ busy, copy, reload }: {
-  busy: boolean
-  copy: () => void
-  reload: () => void
-}) {
+export function ConflictActions({ busy, reload }: { busy: boolean; reload: () => void }) {
   return (
     <div className="auth-form">
-      <p>Pour garder ta version, choisis un autre dossier privé vide. Le fichier original restera intact.</p>
-      <Button disabled={busy} onClick={copy}>Conserver une copie</Button>
-      <Button disabled={busy} variant="subtle" onClick={reload}>
+      <p>Recharge pour voir la version enregistrée, puis refais ta modification.</p>
+      <Button disabled={busy} onClick={reload}>
         Abandonner mes modifications et recharger
       </Button>
     </div>

@@ -58,7 +58,7 @@ export function ClassEditor({
           ref={field}
           required
           label="Nom de la classe"
-          description="Par exemple CP A. N’indique aucun nom d’élève."
+          description="Par exemple CP A. N’indique aucun nom de personne."
           value={name}
           error={error}
           onChange={(e) => {

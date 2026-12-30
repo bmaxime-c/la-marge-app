@@ -109,7 +109,7 @@ export function Workspace({ children, settings, subjects }: {
   // Après déconnexion, la prochaine connexion s’ouvre sur Mon compte.
   useEffect(() => () => window.history.replaceState(null, '', window.location.pathname + window.location.search), [])
 
-  // Les écrans restent montés pour conserver le dossier ouvert et la saisie en cours.
+  // Les écrans restent montés pour conserver la saisie en cours.
   return <div className="workspace">
     <Navigation screen={screen} />
     <div className="account" hidden={Boolean(screen)}>

@@ -1,4 +1,9 @@
+import { readdirSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
+
+// Dernière migration du dépôt. L’application vérifie au démarrage que la base la possède.
+export const migration = readdirSync(new URL('./supabase/migrations/', import.meta.url))
+  .filter((name) => name.endsWith('.sql')).sort().at(-1)?.split('_')[0] ?? ''
 
 const production = 'https://xeosgdmtmhgmsbjacfjh.supabase.co'
 const preview = 'https://zuwywpxknczstjzmzakg.supabase.co'
@@ -25,16 +30,20 @@ function deployment(mode: string) {
   return { define: { 'import.meta.env.LM_PREVIEW': JSON.stringify('false') } }
 }
 
-export default defineConfig(({ mode }) => ({
-  ...deployment(mode),
-  build: {
-    rolldownOptions: {
-      onLog(level, log, forward) {
-        // Application entièrement cliente. Conserver tous les autres avertissements.
-        if (log.code === 'MODULE_LEVEL_DIRECTIVE' && log.message.includes('use client') &&
-          log.message.includes('node_modules/@mantine/')) return
-        forward(level, log)
+export default defineConfig(({ mode }) => {
+  const { define, ...target } = deployment(mode)
+  return {
+    ...target,
+    define: { ...define, 'import.meta.env.LM_MIGRATION': JSON.stringify(migration) },
+    build: {
+      rolldownOptions: {
+        onLog(level, log, forward) {
+          // Application entièrement cliente. Conserver tous les autres avertissements.
+          if (log.code === 'MODULE_LEVEL_DIRECTIVE' && log.message.includes('use client') &&
+            log.message.includes('node_modules/@mantine/')) return
+          forward(level, log)
+        },
       },
     },
-  },
-}))
+  }
+})

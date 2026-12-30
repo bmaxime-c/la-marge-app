@@ -19,6 +19,8 @@ const academies = [
 ]
 export function blank(years: Year[]): Year {
   return {
+    // La clé reste la même entre deux essais : réessayer ne crée pas de doublon.
+    key: crypto.randomUUID(),
     id: years.reduce((n, y) => Math.max(n, y.id + 1), 1),
     name: schoolYear(new Date().getFullYear()),
     academy: '',

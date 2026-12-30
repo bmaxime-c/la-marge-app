@@ -1,5 +1,5 @@
 import { assert, expect, test } from 'vitest'
-import { decode, warnings, type Classroom, type Year } from './model'
+import { warnings, type Classroom, type Year } from './model'
 // Le rejeu TDD charge également cette suite sur main, avant la création du module.
 const modules = import.meta.glob<typeof import('./calendar')>('./calendar.ts', { eager: true })
 function module() {
@@ -16,7 +16,13 @@ const year: Year = {
   archived: false, classes: [cpA, cpB], activeClass: 1, periods: [], holidays: [toussaint],
 }
 const armistice = { date: '2026-11-11', name: 'Armistice de 1918' }
-const file = (y: unknown) => JSON.stringify({ version: 1, owner: 'A', years: [y] })
+// Le rejeu TDD charge aussi cette suite sur main, avant l’existence de `isYear`.
+const model = import.meta.glob<typeof import('./model')>('./model.ts', { eager: true })
+function valid(year: unknown) {
+  const check = model['./model.ts']?.isYear
+  assert.isDefined(check)
+  return check(year)
+}
 
 test('écrire le premier du mois « 1er », sans toucher au 11 ni au 21', () => {
   const { longDate, mediumDate, plainDate } = module()
@@ -151,40 +157,18 @@ test('expliquer des vacances sans nom, inversées ou hors de l’année', () => 
   expect(holidayError(year, { ...toussaint, start: '2026-08-20' })).toContain('01/09/2026')
 })
 
-test('relire le calendrier, accepter un ancien fichier et refuser un calendrier invalide', () => {
-  const full = { ...year, custom: true, publicHolidays: [armistice] }
-  expect(decode(file(full), 'A')).toEqual([full])
-  const { holidays: _, ...old } = year
-  expect(decode(file(old), 'A')).toEqual([old])
+test('accepter un calendrier complet ou sans vacances et refuser un calendrier invalide', () => {
+  expect(valid({ ...year, custom: true, publicHolidays: [armistice] })).toBe(true)
+  const { holidays: _, ...bare } = year
+  expect(valid(bare)).toBe(true)
   const broken = [
     { holidays: {} }, { holidays: [null] }, { holidays: [{ ...toussaint, name: '' }] },
     { holidays: [{ ...toussaint, end: '2026-02-30' }] },
     { publicHolidays: {} }, { publicHolidays: [null] }, { publicHolidays: [{ ...armistice, name: ' ' }] },
     { publicHolidays: [{ ...armistice, date: '2026-13-01' }] }, { publicHolidays: [armistice, armistice] },
-    { wednesday: 'oui' }, { custom: 'oui' }, { exceptions: {} }, { exceptions: [null] },
-    { exceptions: [{ date: '2026-13-01', open: true }] }, { exceptions: [{ date: '2026-11-03' }] },
-    { exceptions: [{ date: '2026-11-03', open: true }, { date: '2026-11-03', open: false }] },
+    { custom: 'oui' },
   ]
-  for (const change of broken) expect(() => decode(file({ ...year, ...change }), 'A'), JSON.stringify(change)).toThrow()
-})
-
-test('reprendre un ancien calendrier : un jour fermé devient férié, mercredi et ouvertures sans effet', () => {
-  const { status } = module()
-  const exceptions = [
-    { date: '2026-11-03', open: false }, { date: '2026-11-07', open: true }, { date: '2026-11-11', open: false },
-  ]
-  const [read] = decode(file({ ...year, wednesday: true, exceptions }), 'A')
-  assert.isDefined(read)
-  expect(read).not.toHaveProperty('wednesday')
-  expect(read).not.toHaveProperty('exceptions')
-  expect(read.custom).toBe(true)
-  expect(status(read, '2026-11-03')).toEqual({ kind: 'off', look: 'public', reason: 'Jour fermé' })
-  expect(status(read, '2026-11-04').kind).toBe('day')
-  expect(status(read, '2026-11-11').reason).toBe('Armistice de 1918')
-  expect(status(read, '2026-12-25').reason).toBe('Noël')
-  expect(read.classes).toEqual(year.classes)
-  expect(decode(file(read), 'A')).toEqual([read])
-  expect(decode(file({ ...year, wednesday: false, exceptions: [] }), 'A')).toEqual([year])
+  for (const change of broken) expect(valid({ ...year, ...change }), JSON.stringify(change)).toBe(false)
 })
 
 test('avertir quand une date du calendrier sort des nouvelles bornes de l’année', () => {

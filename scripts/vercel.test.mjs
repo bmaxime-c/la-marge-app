@@ -46,15 +46,3 @@ test.each([ref, 'zuwywpxknczstjzmzakg'])('la production refuse le projet de test
     vi.unstubAllEnvs()
   }
 })
-
-test('le fichier de recette est indépendant du fichier de production', async () => {
-  try {
-    vi.stubEnv('LM_PREVIEW', 'true')
-    const { read } = await import('../src/years/model')
-    const getFileHandle = vi.fn().mockRejectedValue(new DOMException('', 'NotFoundError'))
-    await read({ getFileHandle }, 'test')
-    expect(getFileHandle).toHaveBeenCalledWith('la-marge-annees-preview.json')
-  } finally {
-    vi.unstubAllEnvs()
-  }
-})
