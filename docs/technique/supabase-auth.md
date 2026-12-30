@@ -1,6 +1,6 @@
 # Supabase Auth
 
-La carte [LM-052](https://trello.com/c/eJ8NMrCg) prépare l’identité en ligne. Les cahiers, supports et sauvegardes restent sur le poste. Le projet de production est `xeosgdmtmhgmsbjacfjh`. Les essais utilisent un environnement séparé avec des comptes fictifs.
+La carte [LM-052](https://trello.com/c/eJ8NMrCg) prépare l’identité en ligne. Le paramétrage de la classe est enregistré dans la base ([D21](../produit/decisions.md)). Les supports restent sur le poste. Le projet de production est `xeosgdmtmhgmsbjacfjh`. Les essais utilisent un environnement séparé avec des comptes fictifs.
 
 ## Configuration du client
 
@@ -25,11 +25,31 @@ Après fusion sur `main`, le workflow sérialise les déploiements et applique
 les migrations en attente. Il lit les trois secrets Actions
 `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` et `SUPABASE_PROJECT_REF`.
 Sans fichier SQL, l’exécution s’arrête sans se connecter au projet.
+Tant que la migration n’est pas appliquée, l’application en ligne annonce une mise à jour en cours.
 Les réglages Auth et SMTP ne sont pas modifiés par ce workflow.
 
 En cas d’échec, lire le journal, comparer l’historique des migrations local et
 distant et corriger la cause avant de relancer. Vérifier l’état du schéma
 avant toute reprise si une opération a pu être appliquée partiellement.
+
+## Base de test des aperçus
+
+Le workflow [Base de test des aperçus](../../.github/workflows/base-preview.yml) s’exécute sur chaque PR.
+Sans nouvelle migration, il réussit sans joindre la base. Sinon, il compare la PR fusionnée avec `main`
+à l’historique de la base : il installe, ou bloque en nommant la PR qui l’occupe.
+Les installations passent l’une après l’autre.
+
+Il lit le secret Actions `PREVIEW_DB_URL` : l’adresse **Session pooler** (port 5432) du projet
+`la-marge-preview`, dans Supabase → **Connect**, mot de passe inclus. La saisir dans GitHub →
+**Settings → Secrets and variables → Actions**. Ne jamais l’écrire dans le dépôt, une carte ou une conversation.
+Le script refuse toute autre base. Une PR venant d’une copie externe n’a pas accès au secret.
+Une PR du dépôt exécute ses propres scripts SQL sur la base de test : les relire avant d’ouvrir la PR.
+
+**Remise à zéro.** GitHub → **Actions → Remise à zéro de la base de test → Run workflow**, depuis `main`.
+Elle efface les tables, fonctions et données fictives du schéma `public` et l’historique des migrations,
+conserve les comptes de test, réinstalle les migrations de `main` puis relance le contrôle des PR avec
+migration. Indiquer un numéro de PR pour l’installer en premier. Des objets créés hors du schéma `public`,
+par exemple dans le stockage, ne sont pas retirés.
 
 ## Écrans d’identité LM-002
 
@@ -68,9 +88,7 @@ Vérifier que les appels Auth ciblent exclusivement zuwywpxknczstjzmzakg.supabas
 Ouvrir les liens reçus dans le même profil de navigateur. Pour une autre branche,
 autoriser ses retours exacts avant les essais par e-mail.
 
-Aucune migration SQL pour LM-062. Choisir un dossier vide réservé aux essais.
-Le fichier en clair est `la-marge-annees-preview.json`. Le fichier habituel
-`la-marge-annees.json` reste distinct. Ne jamais copier de données réelles.
+Aucune migration SQL pour LM-062. Ne jamais saisir de données réelles.
 
 ## Preview Vercel de LM-078
 

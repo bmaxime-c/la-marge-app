@@ -39,13 +39,17 @@ Suivre la [stratégie de tests](docs/technique/strategie-tests.md). Avant de cod
 
 Dans la même PR, relier chaque critère aux tests et aux commandes, fournir les résultats rouge puis vert et le bilan final de `npm run check` sans filtre. Ne jamais ignorer, retirer ou affaiblir un test pour masquer un échec. Justifier tout remplacement par l’évolution approuvée de l’exigence et conserver les autres garanties. En revue commune, contrôler les assertions, la cause de chaque échec et toute preuve alternative. Bloquer en cas de preuve insuffisante.
 
-## Garder les fichiers existants utilisables
+## Garder les données existantes utilisables
 
-Un changement de structure des données ne doit jamais empêcher d’utiliser l’application avec un fichier pas encore à jour ([D20](docs/produit/decisions.md)). Cela vaut aussi pour un fichier écrit par un aperçu jamais fusionné.
+Un changement de structure ne doit jamais empêcher d’utiliser l’application avec des données pas encore à jour ([D20 et D21](docs/produit/decisions.md)). Cela vaut pour tout ce qui est écrit dans Supabase, y compris par un aperçu jamais fusionné.
 
-- Convertir l’ancien format à la lecture, sans action de l’enseignant ni perte silencieuse. Ne jamais demander un nouveau dossier.
-- Avant de coder, recenser les formats déjà écrits dans l’historique Git. Ajouter chaque ancien format au [test de réouverture](src/years/hours.test.ts), le voir échouer, puis convertir.
-- Réserver le refus à un fichier illisible, incohérent ou d’un autre compte, et le laisser intact.
+- Convertir l’ancien format à la lecture ou par une migration, sans action de l’enseignant ni perte silencieuse.
+- Avant de coder, recenser les formats déjà écrits dans l’historique Git. Ajouter chaque ancien format au [test de réouverture](src/years/store.test.ts), le voir échouer, puis convertir.
+- Réserver le refus à une donnée illisible ou incohérente, et la laisser intacte.
+
+## Changer la structure de la base
+
+Les aperçus partagent une seule base de test. Une seule PR à la fois y installe des migrations. Avant d’en écrire une, lire la [règle des migrations concurrentes](docs/organisation/developpement.md#une-seule-migration-à-la-fois).
 
 ## Livrer une modification
 

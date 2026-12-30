@@ -2,8 +2,8 @@
 
 Les previews utilisent le projet Supabase existant `la-marge-preview`
 (`zuwywpxknczstjzmzakg`). Aucune branche Supabase payante n’est nécessaire.
-Les comptes de test sont communs aux previews. Limiter les essais à des comptes
-fictifs et réserver un dossier local vide aux fichiers de recette.
+Les comptes et les données de test sont communs aux previews. Limiter les essais à des comptes
+et des données fictifs.
 
 La cible Preview et la clé publiable se trouvent dans `vite.config.ts`.
 En cas de rotation, mettre à jour uniquement la clé publique du projet de test
@@ -11,10 +11,17 @@ et redéployer. Ne jamais intégrer de clé serveur. La production conserve ses
 variables VITE séparées. Vérifier le domaine des requêtes Auth et les
 [redirections e-mail](../docs/technique/supabase-auth.md) avant recette.
 
-## Limite actuelle des migrations
+## Migrations
 
-Aucune migration n’est appliquée automatiquement à `la-marge-preview`. Le
-[workflow de déploiement](../.github/workflows/supabase-production.yml) vise
-uniquement la production après fusion. Avant la première migration, prévoir
-un déploiement vers ce projet de test avec ses propres secrets. Sinon, les
-previews utiliseraient le nouveau code avec un ancien schéma.
+Le [contrôle `base-preview`](../.github/workflows/base-preview.yml) installe les migrations d’une PR
+dans le projet de test. La production les reçoit après fusion par le
+[workflow de déploiement](../.github/workflows/supabase-production.yml).
+Voir [la base de test des aperçus](../docs/technique/supabase-auth.md#base-de-test-des-aperçus)
+et la [règle d’une seule migration à la fois](../docs/organisation/developpement.md#une-seule-migration-à-la-fois).
+
+Sur une base locale, `supabase/tests/school_years.sql` vérifie les droits avec deux comptes fictifs :
+
+```sh
+npx supabase@2.122.1 db start
+docker exec -i supabase_db_la-marge psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/school_years.sql
+```
