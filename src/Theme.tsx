@@ -1,4 +1,4 @@
-import { createTheme, MantineProvider } from '@mantine/core'
+import { createTheme, MantineProvider, type CSSVariablesResolver } from '@mantine/core'
 import type { ReactNode } from 'react'
 import '@mantine/core/styles/baseline.css'
 import '@mantine/core/styles/default-css-variables.css'
@@ -29,6 +29,12 @@ const theme = createTheme({
   },
 })
 
+// Au survol, Mantine éclaircirait la nuance 9 : le texte blanc passerait sous 4,5:1.
+const resolver: CSSVariablesResolver = () => {
+  const survol = { '--mantine-color-teal-filled-hover': '#066649' }
+  return { variables: {}, light: survol, dark: survol }
+}
+
 export function Theme({ children }: { children: ReactNode }) {
-  return <MantineProvider theme={theme} defaultColorScheme="auto">{children}</MantineProvider>
+  return <MantineProvider theme={theme} cssVariablesResolver={resolver} defaultColorScheme="auto">{children}</MantineProvider>
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { analyser } from './axe'
 import { app, bouton, couper, creer, nom, rouvrir, semer, titre } from './base'
 
 // Un écran de 1280 × 720 zoomé à 200 % offre 640 × 360 pixels CSS, deux fois plus denses.
@@ -35,6 +36,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await bouton(page, 'Créer l’année').click()
       await expect(page.getByText(/Échec de l’enregistrement/)).toBeVisible()
       await tient(page, bouton(page, 'Réessayer l’enregistrement'))
+      // Le pointeur est resté sur le bouton : son survol fait partie de l’état analysé.
+      await bouton(page, 'Réessayer l’enregistrement').hover()
+      await analyser(page, 'Échec à 200 %, bouton survolé')
       await couper(page, 'refus', false)
       await bouton(page, 'Réessayer l’enregistrement').click()
       await expect(page.getByText('Enregistré', { exact: true })).toBeVisible()
