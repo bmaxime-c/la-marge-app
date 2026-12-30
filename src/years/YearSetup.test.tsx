@@ -3,6 +3,7 @@ import { assert, expect, test } from 'vitest'
 import { Theme } from '../Theme'
 import type { Year } from './model'
 import { Years } from './Years'
+import { ClassEditor } from './Classes'
 // Le rejeu TDD charge également cette suite sur main, avant la création des modules.
 const setups = import.meta.glob<typeof import('./YearSetup')>('./YearSetup.tsx', { eager: true })
 const calendars = import.meta.glob<typeof import('./calendar')>('./calendar.ts', { eager: true })
@@ -27,8 +28,7 @@ function setup(step: number, change: Partial<Year> = {}) {
 }
 const page = (years: Year[], tab?: number) => render(
   <Theme>
-    <Years owner="A" folder={{} as FileSystemDirectoryHandle} initial={years} tab={tab}
-      onMove={async () => ''} onFailure={nothing} />
+    <Years store={{} as never} initial={years} tab={tab} />
   </Theme>,
 )
 
@@ -157,4 +157,24 @@ test('indiquer seulement si des dates ont été personnalisées', () => {
   expect(page([plain])).toContain('Aucune date personnalisée')
   expect(page([{ ...plain, custom: true }])).toContain('Dates personnalisées')
   expect(page([year])).not.toMatch(/vacances : \d|4 jours/)
+})
+
+test('préparer chaque nouvelle année avec sa propre clé, avant tout enregistrement', () => {
+  const blank = setups['./YearSetup.tsx']?.blank
+  assert.isDefined(blank)
+  const first = blank([])
+  assert.isString(first.key)
+  expect(first.key).toMatch(/^[0-9a-f-]{36}$/)
+  expect(first.version).toBeUndefined()
+  expect(blank([]).key).not.toBe(first.key)
+})
+
+test('conseiller de ne mettre aucun nom de personne dans un nom de classe', () => {
+  const html = render(
+    <Theme>
+      <ClassEditor year={year} draft={{ id: 2, name: '', archived: false, grid: [] }} busy={false}
+        onSave={nothing} onCancel={nothing} />
+    </Theme>,
+  )
+  expect(html).toContain('N’indique aucun nom de personne.')
 })

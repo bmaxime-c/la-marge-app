@@ -184,8 +184,6 @@ main :focus-visible, .choices label:has(:focus-visible) {
 .classes .mantine-Button-root:not(:disabled):hover { background: var(--ink); }
 .classes .mantine-Button-root:is([data-variant="outline"], [data-variant="subtle"]):not(:disabled) { background: transparent; color: var(--action); }
 .classes .mantine-Button-root:is([data-variant="outline"], [data-variant="subtle"]):not(:disabled):hover { background: var(--selection); }
-.keep { display: flex; align-items: center; gap: .75rem; min-height: 44px; cursor: pointer; }
-.keep input { width: 1.5rem; height: 1.5rem; flex: none; margin: 0; accent-color: var(--action); }
 .years ul { margin: 0; padding-left: 1.25rem; }
 .classes li { margin-bottom: .5rem; }
 .classes li .mantine-Button-root { display: block; margin-top: .25rem; }

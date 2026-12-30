@@ -18,10 +18,11 @@ test('distinguer les doublons et signaler la période hors limites', () => {
     expect(html).toContain(value)
 })
 
-test('proposer une copie ou un rechargement explicite après conflit', () => {
+test('après un conflit, ne proposer que le rechargement explicite', () => {
   const html = render(
-    <Theme><ConflictActions busy={false} copy={() => {}} reload={() => {}} /></Theme>,
+    <Theme><ConflictActions busy={false} reload={() => {}} /></Theme>,
   )
-  expect(html).toContain('Conserver une copie')
-  expect(html).toContain('Abandonner mes modifications')
+  expect(html).not.toContain('Conserver une copie')
+  expect(html).not.toContain('dossier')
+  expect(html).toContain('Abandonner mes modifications et recharger')
 })

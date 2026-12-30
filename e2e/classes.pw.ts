@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { analyser } from './axe'
+import { couper, disque, rouvrir, semer } from './base'
 
-const app = 'http://127.0.0.1:4175/e2e/auth/?code=confirmation'
 const year = (id: number, name: string, change = {}) => ({
   id, name, academy: 'Lyon', start: '2000-09-01', end: '2099-07-02',
   archived: false, classes: [] as object[], periods: [], ...change,
@@ -11,32 +11,9 @@ const deuxClasses = (id: number, name: string, activeClass = 1) => year(id, name
   classes: [grille(1, 'CP A', 'lecture'), grille(2, 'CP B', 'calcul')], activeClass,
 })
 
-// Dossier fictif conservé au rechargement. Le stockage de session remplace le disque.
 async function ouvrir(page: Page, years: object[]) {
-  await page.addInitScript(initial => {
-    if (sessionStorage.getItem('disque') === null) sessionStorage.setItem('disque', initial)
-    Object.defineProperty(window, 'showDirectoryPicker', { value: async () => ({
-      name: 'Essai',
-      keys: async function* () {},
-      getFileHandle: async () => ({
-        getFile: async () => new Blob([sessionStorage.getItem('disque')!]),
-        createWritable: async () => {
-          if (sessionStorage.getItem('refus')) throw new DOMException('Refus', 'NotAllowedError')
-          let content = ''
-          return {
-            write: async (value: string) => { content = value },
-            close: async () => { sessionStorage.setItem('disque', content) },
-          }
-        },
-      }),
-    }) })
-  }, JSON.stringify({ version: 1, owner: 'enseignant-fictif', years }))
+  await semer(page, years)
   await rouvrir(page)
-}
-async function rouvrir(page: Page) {
-  await page.goto(app)
-  await bouton(page, 'Choisir mon dossier').click()
-  await menu(page, 'Année et classes')
 }
 async function menu(page: Page, name: string) {
   const bascule = page.getByRole('button', { name: 'Menu' })
@@ -49,9 +26,7 @@ async function menu(page: Page, name: string) {
 const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const active = (page: Page) => page.getByText(/^Année active · /)
 const nom = (page: Page) => page.getByRole('textbox', { name: 'Nom de la classe' })
-const disque = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('disque')!).years)
-const refuser = (page: Page, refus: boolean) => page.evaluate(
-  valeur => valeur ? sessionStorage.setItem('refus', '1') : sessionStorage.removeItem('refus'), refus)
+const refuser = (page: Page, refus: boolean) => couper(page, 'refus', refus)
 async function nommer(page: Page, name: string) {
   await nom(page).fill(name)
   await page.keyboard.press('Enter')
@@ -193,7 +168,7 @@ test('conserver la saisie après un refus d’écriture et réessayer', async ({
   await expect(active(page)).toContainText('CP B')
 })
 
-test('passer du paramétrage au compte sans perdre le dossier ni la saisie', async ({ page }) => {
+test('passer du paramétrage au compte sans perdre la saisie', async ({ page }) => {
   await ouvrir(page, [deuxClasses(1, '2026-2027')])
   const titre = (name: string) => page.getByRole('heading', { name, level: 2 })
   await expect(page.getByRole('link', { name: 'Année et classes' })).toHaveAttribute('aria-current', 'page')

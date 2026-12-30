@@ -1,5 +1,5 @@
 import { assert, expect, test } from 'vitest'
-import { decode, putClass, removable, retireClass, type Classroom, type DayHours, type Weekday, type Year } from './model'
+import { putClass, removable, retireClass, type Classroom, type DayHours, type Weekday, type Year } from './model'
 // Le rejeu TDD charge également cette suite sur main, avant la création du module.
 const modules = import.meta.glob<typeof import('./hours')>('./hours.ts', { eager: true })
 function module() {
@@ -22,7 +22,13 @@ const year = (classes: Classroom[], change: Partial<Year> = {}): Year => ({
   id: 1, name: '2026-2027', academy: 'Lyon', start: '2026-09-01', end: '2027-07-02', archived: false,
   periods: [{ start: '2026-09-01', end: '2026-10-16' }], classes, activeClass: 1, ...change,
 })
-const file = (years: unknown) => JSON.stringify({ version: 1, owner: 'fictif', years })
+// Le rejeu TDD charge aussi cette suite sur main, avant l’existence de `isYear`.
+const model = import.meta.glob<typeof import('./model')>('./model.ts', { eager: true })
+function valid(year: unknown) {
+  const check = model['./model.ts']?.isYear
+  assert.isDefined(check)
+  return check(year)
+}
 
 test('régler une seule fois la semaine, du lundi au vendredi sans mercredi', () => {
   const { available, setWeek, weekMinutes, workdays } = module()
@@ -119,11 +125,10 @@ test('avancer la récréation de CP A sans toucher CP B, les périodes ni les gr
   expect(before).toEqual(copy)
 })
 
-test('relire les horaires et les fichiers antérieurs, refuser un horaire invalide', () => {
-  const saved = year([cp({ hours: { days: five, week: full, custom: { wednesday: morning } } })])
-  expect(decode(file([saved]), 'fictif')).toEqual([saved])
+test('accepter des horaires enregistrés ou absents, refuser un horaire invalide', () => {
+  expect(valid(year([cp({ hours: { days: five, week: full, custom: { wednesday: morning } } })]))).toBe(true)
   const old = year([cp()])
-  expect(decode(file([old]), 'fictif')).toEqual([old])
+  expect(valid(old)).toBe(true)
   for (const hours of [
     null, [], 'lundi', { sunday: full }, { monday: { ...full, end: '08:00' } }, { monday: null }, { days: [] }, { days: ['sunday'] }, { days: ['monday', 'monday'] }, { days: four, week: null },
     { days: four, week: { ...full, recesses: undefined } }, { days: four, week: { ...full, start: '8h30' } },
@@ -133,52 +138,7 @@ test('relire les horaires et les fichiers antérieurs, refuser un horaire invali
     { days: four, week: full, custom: null }, { days: four, week: full, custom: { sunday: full } },
     { days: four, week: full, custom: { monday: { ...full, end: '08:00' } } },
   ])
-    expect(() => decode(file([{ ...old, classes: [{ ...cp(), hours }] }]), 'fictif'), JSON.stringify(hours)).toThrow()
-})
-
-test('convertir les horaires saisis jour par jour, sans rien perdre ni inventer', () => {
-  const read = (hours: unknown, calendar: object, extra: object = {}) =>
-    decode(file([{ ...year([]), ...calendar, classes: [{ ...cp(), ...extra, hours }] }]), 'fictif')[0]!.classes[0]!
-  const same = { monday: full, tuesday: full, thursday: full, friday: full }
-  const complete = { days: five, week: full, custom: { wednesday: morning } }
-  // Le mercredi matin se lisait sur l’année, et d’abord sur la classe.
-  expect(read({ ...same, wednesday: morning }, { wednesday: true }).hours).toEqual(complete)
-  expect(read({ ...same, wednesday: morning }, {}, { wednesday: true }).hours).toEqual(complete)
-  // Des horaires du mercredi non travaillé étaient gardés sans être comptés.
-  expect(read({ ...same, wednesday: morning }, { wednesday: false }).hours).toEqual({ ...complete, days: four })
-  // Les horaires les plus fréquents deviennent ceux de la semaine, les autres restent propres à leur jour.
-  expect(read({ ...same, monday: morning }, {}).hours).toEqual({ days: four, week: full, custom: { monday: morning } })
-  // Un jour resté à renseigner n’est pas coché : le total ne change pas.
-  expect(read({ monday: full, friday: morning }, {}).hours)
-    .toEqual({ days: ['monday', 'friday'], week: full, custom: { friday: morning } })
-  expect(read({ wednesday: morning }, {}).hours).toEqual({ days: four, custom: { wednesday: morning } })
-  expect(read({}, {})).toEqual(cp())
-})
-
-test('rouvrir tous les formats déjà écrits par l’application, y compris en aperçu', () => {
-  const plain = { id: 1, name: 'CP A', archived: false, grid: ['lecture'] }
-  const { activeClass: _, ...bare } = year([])
-  const exceptions = [{ date: '2026-11-13', open: false }, { date: '2026-11-14', open: true }]
-  const formats: [string, object][] = [
-    ['classes réduites à leur nom', { ...bare, classes: ['CP A'] }],
-    ['classes complètes', { ...bare, activeClass: 1, classes: [plain] }],
-    ['calendrier par classe', { ...bare, activeClass: 1, classes: [{ ...plain, wednesday: true, exceptions }] }],
-    ['calendrier par année', { ...bare, activeClass: 1, wednesday: true, exceptions, custom: true, classes: [plain] }],
-    ['horaires et mercredi par classe', {
-      ...bare, activeClass: 1, classes: [{ ...plain, wednesday: true, hours: { monday: full, wednesday: morning } }],
-    }],
-    ['horaires par jour, mercredi par année', {
-      ...bare, activeClass: 1, wednesday: true, classes: [{ ...plain, hours: { monday: full, wednesday: morning } }],
-    }],
-    ['format actuel', { ...bare, activeClass: 1, publicHolidays: [], classes: [{ ...plain, hours: week }] }],
-  ]
-  for (const [name, stored] of formats) {
-    let opened: Year[] = []
-    expect(() => { opened = decode(file([stored]), 'fictif') }, name).not.toThrow()
-    expect(opened[0]?.classes[0]?.name, name).toBe('CP A')
-    // Réenregistré, le cahier se relit à l’identique.
-    expect(decode(file(opened), 'fictif'), name).toEqual(opened)
-  }
+    expect(valid({ ...old, classes: [{ ...cp(), hours }] }), JSON.stringify(hours)).toBe(false)
 })
 
 test('supprimer une classe qui n’a que des horaires, archiver celle qui a une grille', () => {

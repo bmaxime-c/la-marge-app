@@ -3,23 +3,11 @@ import { analyser } from './axe'
 
 const app = 'http://127.0.0.1:4175/e2e/auth/?code=confirmation'
 
-// Dossier fictif en mémoire. Toute écriture est comptée.
+// Base fictive vide. Toute écriture est comptée.
 async function ouvrir(page: Page) {
   await page.route('https://data.education.gouv.fr/**', route => route.abort())
   await page.clock.setFixedTime(new Date('2026-12-29T10:00:00'))
-  await page.addInitScript(() => {
-    Object.assign(window, { ecritures: 0 })
-    Object.defineProperty(window, 'showDirectoryPicker', { value: async () => ({
-      name: 'Essai',
-      keys: async function* () {},
-      getFileHandle: async () => ({
-        getFile: async () => new Blob([JSON.stringify({ version: 1, owner: 'enseignant-fictif', years: [] })]),
-        createWritable: async () => { (window as unknown as { ecritures: number }).ecritures++ },
-      }),
-    }) })
-  })
   await page.goto(app)
-  await page.getByRole('button', { name: 'Choisir mon dossier' }).click()
 }
 async function menu(page: Page, name: string) {
   if (page.viewportSize()!.width <= 768) await page.getByRole('button', { name: 'Menu' }).click()
@@ -115,5 +103,5 @@ test('consulter les matières conserve la saisie en cours et n’écrit rien', a
   await expect(titre(page, 'Année et classes')).toBeFocused()
   await expect(page.getByLabel('Académie')).toHaveValue('Lyon')
   await expect(page.getByLabel(/^Rentrée des élèves/)).toHaveValue('2026-09-01')
-  expect(await page.evaluate(() => (window as unknown as { ecritures: number }).ecritures)).toBe(0)
+  expect(await page.evaluate(() => localStorage.getItem('ecritures'))).toBeNull()
 })

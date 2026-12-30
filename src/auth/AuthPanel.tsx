@@ -1,9 +1,11 @@
+import { Subjects } from '../subjects/Subjects'
 import { Notebook } from '../years/Notebook'
+import type { YearStore } from '../years/store'
 import type { YearStatus } from '../years/Years'
 import { Workspace } from '../Workspace'
 import { Button, TextInput } from '@mantine/core'
 import type { FormEvent } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { afterSignIn, allowLogout } from './session-screen'
 import type { createAuth } from './supabase'
 import '@mantine/core/styles/UnstyledButton.css'
@@ -20,13 +22,14 @@ const titles = {
   account: 'Mon compte',
 }
 
-export function AuthPanel({ auth }: { auth: Auth | null }) {
+export function AuthPanel({ auth, years }: { auth: Auth | null; years?: (owner: string) => YearStore }) {
   const [screen, setScreen] = useState<Screen>('login')
   const [loading, setLoading] = useState(Boolean(auth))
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [owner, setOwner] = useState<string>()
+  const store = useMemo(() => (owner ? years?.(owner) : undefined), [owner, years])
   const yearStatus = useRef<YearStatus>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const focusHeading = useRef(false)
@@ -97,7 +100,7 @@ export function AuthPanel({ auth }: { auth: Auth | null }) {
     if (!auth || pending) return
     if (yearStatus.current) {
       if (yearStatus.current.pending) {
-        setNotice('Une opération sur le dossier est en cours. Attends sa fin avant de te déconnecter.')
+        setNotice('Un enregistrement est en cours. Attends sa fin avant de te déconnecter.')
         return
       }
       if (!allowLogout(yearStatus.current.unsaved, message => window.confirm(message))) return
@@ -205,11 +208,14 @@ export function AuthPanel({ auth }: { auth: Auth | null }) {
     </section>
   )
   if (screen !== 'account') return panel
-  if (!owner) return <Workspace settings={null} subjects={null}>{panel}</Workspace>
+  // La clé repart d’un espace vide quand un autre compte ouvre une session.
   return (
-    <Notebook key={owner} owner={owner} status={yearStatus} heading={heading} busy={pending}
-      notice={notice} error={error} onLogout={logout}>
+    <Workspace
+      key={owner}
+      subjects={owner ? <Subjects /> : null}
+      settings={store ? <Notebook store={store} status={yearStatus} /> : null}
+    >
       {panel}
-    </Notebook>
+    </Workspace>
   )
 }

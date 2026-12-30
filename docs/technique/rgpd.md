@@ -8,6 +8,20 @@ Le prénom facultatif est la seule information d’identité saisissable pour un
 
 Les données d’élèves restent locales. Exclure toute transmission par l’application, y compris vers Supabase, un service de diagnostic ou un assistant IA. Le traitement des comptes enseignants doit être examiné séparément. La distinction des homonymes reste à arbitrer sans collecter de nom de famille.
 
+## Paramétrage enregistré dans Supabase · ticket 131
+
+| Élément | Constat |
+| --- | --- |
+| Données | Académie, dates et calendrier, noms de classe, horaires, liés au compte de l’enseignant. Aucune donnée d’élève |
+| Finalité et nécessité | Retrouver le paramétrage depuis tout ordinateur. L’alternative locale est écartée par D21 |
+| Destinataire | Supabase, sous-traitant. La requête au ministère reste inchangée |
+| Effacement | Supprimer une année l’efface de la base. Supprimer le compte efface ses années. Les sauvegardes du prestataire suivent sa propre durée |
+| Minimisation | L’écran demande de ne mettre aucun nom de personne dans un nom de classe |
+| Région | `la-marge-preview` : `eu-west-1` (Irlande), d’après son adresse de connexion, le 30 décembre 2026. Production : à relever |
+| Reste à valider (LM-003) | Base légale, durée, région de production et traitement dans l’Espace économique européen |
+
+Données fictives uniquement jusqu’à la validation de LM-003.
+
 ## Analyse avant modification
 
 Comparer les flux avant et après, de la saisie à l’effacement. Pour chaque changement de collecte, d’affichage, de stockage, de journalisation, d’export ou de prestataire, consigner dans la documentation concernée les éléments suivants.

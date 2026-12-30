@@ -1,8 +1,14 @@
 import { Theme } from './Theme'
 import { AuthPanel } from './auth/AuthPanel'
 import type { createAuth } from './auth/supabase'
+import { Startup, type Check } from './Startup'
+import type { YearStore } from './years/store'
 
-export function App({ auth = null }: { auth?: ReturnType<typeof createAuth> } = {}) {
+export function App({ auth = null, years, check }: {
+  auth?: ReturnType<typeof createAuth>
+  years?: (owner: string) => YearStore
+  check?: () => Promise<Check>
+} = {}) {
   return (
     <Theme>
       <main>
@@ -17,7 +23,9 @@ export function App({ auth = null }: { auth?: ReturnType<typeof createAuth> } = 
           {import.meta.env.LM_PREVIEW === 'true' && <strong>Version de test · Compte fictif uniquement</strong>}
         </header>
         <p>Le cahier journal des enseignants du primaire.</p>
-        <AuthPanel auth={auth} />
+        <Startup check={check}>
+          <AuthPanel auth={auth} years={years} />
+        </Startup>
       </main>
     </Theme>
   )

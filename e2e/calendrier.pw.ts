@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { analyser } from './axe'
+import { disque, rouvrir, semer } from './base'
 
-const app = 'http://127.0.0.1:4175/e2e/auth/?code=confirmation'
 const toussaint = { name: 'Vacances de la Toussaint', start: '2026-10-17', end: '2026-11-01' }
 const annee = (change = {}) => ({
   id: 1, name: '2026-2027', academy: 'Lyon', start: '2026-09-01', end: '2027-07-02', archived: false, periods: [],
@@ -22,34 +22,10 @@ const ministere = [
   ligne('Vacances d\'Été', '2027-07-03T00:00:00+02:00', '2027-09-01T00:00:00+02:00', 'Élèves'),
 ]
 
-// Dossier fictif conservé au rechargement. Le stockage de session remplace le disque.
 async function ouvrir(page: Page, years: object[]) {
   await page.clock.setFixedTime(new Date('2026-10-05T10:00:00+02:00'))
-  await page.addInitScript(initial => {
-    if (sessionStorage.getItem('disque') === null) sessionStorage.setItem('disque', initial)
-    Object.defineProperty(window, 'showDirectoryPicker', { value: async () => ({
-      name: 'Essai',
-      keys: async function* () {},
-      getFileHandle: async () => ({
-        getFile: async () => new Blob([sessionStorage.getItem('disque')!]),
-        createWritable: async () => {
-          if (sessionStorage.getItem('refus')) throw new DOMException('Refus', 'NotAllowedError')
-          let content = ''
-          return {
-            write: async (value: string) => { content = value },
-            close: async () => { sessionStorage.setItem('disque', content) },
-          }
-        },
-      }),
-    }) })
-  }, JSON.stringify({ version: 1, owner: 'enseignant-fictif', years }))
+  await semer(page, years)
   await rouvrir(page)
-}
-async function rouvrir(page: Page) {
-  await page.goto(app)
-  await bouton(page, 'Choisir mon dossier').click()
-  if (page.viewportSize()!.width <= 768) await page.getByRole('button', { name: 'Menu' }).click()
-  await page.getByRole('link', { name: 'Année et classes' }).click()
 }
 const bouton = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const etape = (page: Page, name: string) => page.getByRole('navigation', { name: 'Étapes de création' }).getByRole('button', { name })
@@ -69,7 +45,6 @@ async function glisser(page: Page, du: string, au: string) {
   await page.mouse.up()
 }
 const formulaire = (page: Page) => page.locator('.card-form')
-const disque = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('disque')!).years)
 const titre = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
 const enregistre = (page: Page) => expect(page.getByText('Enregistré', { exact: true })).toBeVisible()
 const repondre = (page: Page) =>
@@ -340,23 +315,6 @@ test.describe('Au toucher', () => {
     await jour(page, '2026-09-09').tap()
     await expect(page.getByLabel('Date')).toHaveValue('2026-09-09')
   })
-})
-
-test('ouvrir un ancien cahier : jour fermé devenu férié, mercredi matin et ouvertures sans effet', async ({ page }) => {
-  await ouvrir(page, [annee({
-    wednesday: true, exceptions: [{ date: '2026-11-03', open: false }, { date: '2026-11-07', open: true }],
-  })])
-  await rubrique(page, 'Jours non travaillés').click()
-  await bouton(page, 'Mois suivant').click()
-  await expect(jour(page, '2026-11-03')).toContainText('Jour fermé')
-  await expect(jour(page, '2026-11-04')).toHaveAttribute('data-look', 'work')
-  await rubrique(page, 'Classes').click()
-  await bouton(page, 'Choisir CP B').click()
-  await enregistre(page)
-  const [lue] = await disque(page)
-  expect(lue).toEqual(annee({
-    activeClass: 2, custom: true, publicHolidays: [nationaux[0], ferie('2026-11-03', 'Jour fermé'), ...nationaux.slice(1)],
-  }))
 })
 
 test('saisir l’année et ses vacances à la main quand le ministère ne répond pas', async ({ page }) => {

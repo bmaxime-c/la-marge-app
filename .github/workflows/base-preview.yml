@@ -1,0 +1,29 @@
+name: Base de test des aperçus
+# Sur chaque PR, brouillons compris. Sans nouvelle migration, le contrôle réussit sans joindre la base.
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: base-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  base-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # La PR fusionnée avec main, pour comparer ses migrations à celles de la base.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Installer les migrations dans la base de test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_DB_URL: ${{ vars.SUPABASE_PREVIEW_DB_URL }}
+          PGPASSWORD: ${{ secrets.SUPABASE_PREVIEW_DB_PASSWORD }}
+        run: node scripts/base-preview.mjs

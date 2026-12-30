@@ -4,7 +4,7 @@
 
 Après accord de Maxime sur le périmètre, examiner les cinq axes de [D08](../produit/decisions.md) avec les [contrôles par type de changement](../technique/controles-pr.md) et la [grille commune](../../AGENTS.md#points-à-vérifier-et-preuves-attendues). Pour chaque impact, prévoir un scénario, le résultat attendu et une preuve vérifiable. Inclure les effets indirects, par exemple un prénom qui apparaît dans un journal après une erreur. La qualité du code, les tests et la documentation complètent cette analyse pour toute PR.
 
-Tout ajout, retrait, changement de type ou traitement de données impose d’examiner leur pérennité. Vérifier qu’un export complet reste possible à tout moment et que sa copie locale est exploitable hors application après déchiffrement si nécessaire. Après une panne, toute ancienne sauvegarde valide doit rester restaurable malgré les évolutions du modèle. Le fichier de travail suit la même règle : l’application doit rester utilisable avec un fichier pas encore à jour, [converti à la lecture](../../AGENTS.md#garder-les-fichiers-existants-utilisables). Tester chaque format concerné sur des données fictives et comparer les contenus, documents, liens et historiques avant et après restauration.
+Tout ajout, retrait, changement de type ou traitement de données impose d’examiner leur pérennité. Vérifier qu’un export complet reste possible à tout moment et que sa copie locale est exploitable hors application après déchiffrement si nécessaire. Après une panne, toute ancienne sauvegarde valide doit rester restaurable malgré les évolutions du modèle. Les données enregistrées suivent la même règle : l’application doit rester [utilisable avec des données pas encore à jour](../../AGENTS.md#garder-les-données-existantes-utilisables). Tester chaque format concerné sur des données fictives et comparer les contenus, documents, liens et historiques avant et après restauration.
 
 ## Avant la PR
 
@@ -44,7 +44,7 @@ Une seule [revue commune](../../AGENTS.md#review-guidelines) par PR et par commi
 Le dépôt est public depuis le 29 décembre 2026. La règle « Protection de main » s’applique à tous, y compris à Maxime, sans contournement.
 
 - Passer par une PR à jour avec `main`, toutes discussions résolues. Suppression et réécriture de `main` interdites.
-- Obtenir les contrôles `check`, `clavier`, `ux`, `preview`, `supabase-local` et `revue` au vert, et une analyse CodeQL sans alerte de sécurité haute ou critique ni erreur.
+- Obtenir les contrôles `check`, `clavier`, `ux`, `preview`, `supabase-local`, `base-preview` (à ajouter à la règle par Maxime) et `revue` au vert, et une analyse CodeQL sans alerte de sécurité haute ou critique ni erreur.
 - Obtenir l’approbation de Maxime, [propriétaire du code](../../.github/CODEOWNERS), sur le dernier commit. Un nouvel envoi l’annule. Le [compte de l’agent](#compte-de-lagent) rend cette approbation possible.
 - Fusionner avec **Squash and merge**, l’historique de `main` étant linéaire.
 
@@ -88,8 +88,10 @@ Pour rejouer les simulations sans compte ni réseau, lancer `npm test -- scripts
 
 ## Prévisualisation
 
+Les aperçus Vercel emploient la base de test partagée. Vérifier d’abord le contrôle **base-preview** de la PR. S’il est rouge, son message nomme la PR qui occupe la base ou signale un reste : attendre sa fusion puis mettre la branche à jour avec `main`, ou [remettre la base à zéro](../technique/supabase-auth.md#base-de-test-des-aperçus). Ne pas faire la recette tant que l’aperçu annonce que la base n’est pas à jour.
+
 Dans la PR, ouvrir **Checks → Prévisualisation → preview**, puis le résumé de l’exécution. Vérifier le SHA, télécharger **Application** et ouvrir le fichier HTML dans Chrome ou Edge. Si la branche contient la page fictive, **Recette** donne un second fichier indépendant. Pour un nouvel envoi, reprendre les liens du dernier commit. Après expiration, relancer le workflow sur cette révision. Une ancienne PR doit d’abord intégrer la version du dépôt contenant le workflow.
 
-Le [workflow](../../.github/workflows/preview.yml) s’exécute à l’ouverture, à la réouverture et à chaque nouvel envoi sur la PR. GitHub conserve les fichiers sept jours. Le dépôt étant public, tout utilisateur connecté à GitHub peut les télécharger. Une copie téléchargée peut subsister au-delà de cette période. Ouvrir uniquement une révision de confiance, employer des données fictives et ne jamais connecter une prévisualisation à un dossier de travail réel. Surveiller les quotas gratuits de calcul et de stockage.
+Le [workflow](../../.github/workflows/preview.yml) s’exécute à l’ouverture, à la réouverture et à chaque nouvel envoi sur la PR. GitHub conserve les fichiers sept jours. Le dépôt étant public, tout utilisateur connecté à GitHub peut les télécharger. Une copie téléchargée peut subsister au-delà de cette période. Ouvrir uniquement une révision de confiance, employer des données fictives et ne jamais saisir de données réelles dans une prévisualisation. Surveiller les quotas gratuits de calcul et de stockage.
 
 Pour reproduire, utiliser Node 24, `npm ci` et `npm run preview`. Les fichiers de `dist-preview` embarquent scripts et styles. Les ressources externes, les fichiers de `public`, l’authentification distante et les fonctions qui exigent un serveur HTTPS ne sont pas garantis en local. Vérifier ces besoins à chaque évolution. La compilation de production et ses mesures de performance restent distinctes. Les liens GitHub servent au téléchargement et ne publient aucun site public.

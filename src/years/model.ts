@@ -1,5 +1,4 @@
-import { nationalHolidays } from './calendar'
-import { upgradeHours, validHours } from './hours'
+import { validHours } from './hours'
 
 type Period = { start: string; end: string }
 // Jours sans classe, bornes incluses.
@@ -22,6 +21,9 @@ export type Classroom = {
   hours?: ClassSchedule
 }
 export type Year = Period & {
+  // Clé et version de la ligne en base. Une année sans version n’est pas encore enregistrée.
+  key?: string
+  version?: number
   id: number
   name: string
   academy: string
@@ -31,7 +33,7 @@ export type Year = Period & {
   periods: Period[]
   // Jours non travaillés, communs à toutes les classes de l’année.
   holidays?: Holiday[]
-  // Absente d’un ancien fichier. Les fériés nationaux s’appliquent alors.
+  // Sans cette liste, les fériés nationaux s’appliquent.
   publicHolidays?: PublicHoliday[]
   // Vrai si ces dates différaient de celles du ministère à la création.
   custom?: boolean
@@ -104,16 +106,6 @@ export function retireClass(y: Year, id: number): Year {
     activeClass: y.activeClass === id ? undefined : y.activeClass,
   }
 }
-// Le format initial acceptait des classes réduites à leur nom.
-// Le mercredi travaillé se lisait sur l’année, et d’abord sur la classe.
-function upgradeClass(c: unknown, i: number, wednesday?: boolean): Classroom {
-  if (typeof c === 'string') return { id: i + 1, name: c, archived: false, grid: [] }
-  const stored = c as Classroom & { wednesday?: boolean }
-  if (stored?.hours === undefined) return stored
-  const { hours, ...rest } = stored
-  const next = upgradeHours(hours, wednesday ?? stored.wednesday)
-  return next === undefined ? rest : { ...stored, hours: next }
-}
 function validClasses({ classes, activeClass }: Year) {
   return (
     new Set(classes.map((c) => c?.id)).size === classes.length &&
@@ -135,104 +127,33 @@ function validDay(d: unknown) {
   const date = new Date(d)
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(d)
 }
-const validPeriod = (p: Period) => validDay(p.start) && validDay(p.end) && p.start <= p.end
-// Un ancien calendrier décrivait le mercredi matin et des dates ouvertes ou fermées par exception.
-type LegacyYear = Year & { wednesday?: boolean; exceptions?: { date: string; open: boolean }[] }
-const uniqueDates = (list: unknown, valid: (item: never) => unknown) =>
-  list === undefined ||
-  (Array.isArray(list) &&
-    new Set(list.map((e) => e?.date)).size === list.length &&
-    list.every((e) => validDay(e?.date) && valid(e as never)))
-// Un jour fermé à la main devient un jour férié. Le reste n’a plus d’effet.
-function upgradeCalendar(legacy: LegacyYear): Year {
-  const { wednesday: _, exceptions = [], ...y } = legacy
-  if (!exceptions.length) return y
-  const known = y.publicHolidays ?? nationalHolidays(y)
-  const closed = exceptions.filter((e) => !e.open && !known.some((h) => h.date === e.date))
-  return {
-    ...y,
-    custom: true,
-    publicHolidays: [...known, ...closed.map(({ date }) => ({ date, name: 'Jour fermé' }))].sort((a, b) =>
-      a.date.localeCompare(b.date),
-    ),
-  }
-}
+const validPeriod = (p: Period) => validDay(p?.start) && validDay(p?.end) && p.start <= p.end
 const validHolidays = (list: Year['holidays']) =>
   list === undefined ||
   (Array.isArray(list) && list.every((h) => h && typeof h.name === 'string' && h.name.trim() && validPeriod(h)))
-export function decode(raw: string, owner: string): Year[] {
-  const data = JSON.parse(raw)
-  const years: LegacyYear[] = Array.isArray(data.years)
-    ? data.years.map((y: LegacyYear) =>
-        Array.isArray(y?.classes)
-          ? { ...y, classes: y.classes.map((c, i) => upgradeClass(c, i, y.wednesday)) }
-          : y,
-      )
-    : data.years
-  if (
-    !owner ||
-    data.owner !== owner ||
-    data.version !== 1 ||
-    !Array.isArray(years) ||
-    new Set(years.map((y) => y.id)).size !== years.length ||
-    !years.every(
-      (y) =>
-        Number.isSafeInteger(y.id) &&
-        y.id > 0 &&
-        typeof y.name === 'string' &&
-        y.name.trim() &&
-        typeof y.academy === 'string' &&
-        typeof y.archived === 'boolean' &&
-        validPeriod(y) &&
-        Array.isArray(y.classes) &&
-        validClasses(y) &&
-        Array.isArray(y.periods) &&
-        y.periods.every(validPeriod) &&
-        validHolidays(y.holidays) &&
-        [y.wednesday, y.custom].every((v) => v === undefined || typeof v === 'boolean') &&
-        uniqueDates(y.publicHolidays, ({ name }: PublicHoliday) => typeof name === 'string' && name.trim()) &&
-        uniqueDates(y.exceptions, ({ open }: { open: unknown }) => typeof open === 'boolean'),
-    )
+const validPublicHolidays = (list: Year['publicHolidays']) =>
+  list === undefined ||
+  (Array.isArray(list) &&
+    new Set(list.map((h) => h?.date)).size === list.length &&
+    list.every((h) => validDay(h?.date) && typeof h.name === 'string' && h.name.trim()))
+// Contrôle une année relue. Une donnée invalide n’est ni affichée ni réécrite.
+export function isYear(value: unknown): value is Year {
+  const y = value as Year
+  return Boolean(
+    y &&
+      Number.isSafeInteger(y.id) &&
+      y.id > 0 &&
+      typeof y.name === 'string' &&
+      y.name.trim() &&
+      typeof y.academy === 'string' &&
+      typeof y.archived === 'boolean' &&
+      (y.custom === undefined || typeof y.custom === 'boolean') &&
+      validPeriod(y) &&
+      Array.isArray(y.classes) &&
+      validClasses(y) &&
+      Array.isArray(y.periods) &&
+      y.periods.every(validPeriod) &&
+      validHolidays(y.holidays) &&
+      validPublicHolidays(y.publicHolidays),
   )
-    throw Error('Brouillon incompatible')
-  return years.map(upgradeCalendar)
-}
-export const filename = import.meta.env.LM_PREVIEW === 'true' ? 'la-marge-annees-preview.json' : 'la-marge-annees.json'
-export async function read(folder: FileSystemDirectoryHandle, owner: string) {
-  let handle
-  try {
-    handle = await folder.getFileHandle(filename)
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'NotFoundError') return []
-    throw e
-  }
-  const raw = await (await handle.getFile()).text()
-  return raw === '' ? [] : decode(raw, owner)
-}
-
-export class SaveConflict extends Error {
-  name = 'SaveConflict'
-}
-export async function save(
-  folder: FileSystemDirectoryHandle,
-  owner: string,
-  years: Year[],
-  previous: Year[] | null,
-) {
-  const file = await folder.getFileHandle(filename, { create: true })
-  const raw = await (await file.getFile()).text()
-  if (previous === null) {
-    if (raw !== '') throw Error('Fichier déjà présent')
-  } else {
-    const stored = raw ? decode(raw, owner) : []
-    if (JSON.stringify(stored) !== JSON.stringify(previous)) throw new SaveConflict('Fichier modifié')
-  }
-  const stream = await file.createWritable()
-  try {
-    await stream.write(JSON.stringify({ version: 1, owner, years }))
-  } catch (error) {
-    await stream.abort()
-    throw error
-  }
-  await stream.close()
 }

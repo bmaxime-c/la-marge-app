@@ -18,6 +18,12 @@ Les références renvoient à une sélection de l’[OWASP ASVS 5.0.0](https://g
 | Secrets · 13.3.2 | La détection de GitHub reconnaît les formats connus et bloque leur envoi | Claude Code consulte les alertes de l’onglet Security et examine les permissions, les sorties et les fichiers distribués. Aucun secret exposé. Révoquer immédiatement tout secret divulgué. | Type d’alerte et emplacement sans valeur, confirmation de révocation si nécessaire |
 | Dépendances · 15.2.4 | Open Source relève les vulnérabilités connues des dépendances analysées | Claude Code examine aussi l’origine des composants directs et transitifs, le verrou npm et l’effet du correctif. Aucun risque critique irrésolu. | Avis, version, chemin de dépendance, provenance et résultat après correction |
 
+## Paramétrage enregistré dans Supabase
+
+Les règles d’accès de la table `school_years` limitent chaque compte à ses lignes. [L’essai à deux comptes](../../supabase/tests/school_years.sql) s’exécute sur une base locale dans le contrôle `supabase-local` : lecture, création, modification et suppression croisées refusées, visiteur sans accès. Un visiteur ne peut qu’interroger `schema_ready`, qui répond présente ou absente.
+
+Le secret `SUPABASE_PREVIEW_DB_PASSWORD`, associé à l’adresse de la base, donne tous les droits sur la base de test, jamais sur la production. Voir [la base de test des aperçus](supabase-auth.md#base-de-test-des-aperçus).
+
 ## Analyse CodeQL
 
 Le [workflow CodeQL](../../.github/workflows/codeql.yml) analyse le code JavaScript et TypeScript et les workflows GitHub Actions sur chaque PR, sur `main` après fusion et chaque semaine. Il remplace Snyk Code, qui remplissait le même rôle. Il se limite à la sécurité avec la suite `security-extended`. Ne pas activer la configuration « Default » de GitHub, incompatible avec ce fichier.

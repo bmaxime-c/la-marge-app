@@ -1,8 +1,15 @@
-import { test, expect, vi } from 'vitest'
+import { assert, test, expect } from 'vitest'
 import {
-  current, dates, warnings, removable, decode, read, save,
+  current, dates, warnings, removable,
   classError, newClass, putClass, retireClass, type Year,
 } from './model'
+// Le rejeu TDD charge aussi cette suite sur main, avant l’existence de `isYear`.
+const model = import.meta.glob<typeof import('./model')>('./model.ts', { eager: true })
+function valid(year: unknown) {
+  const check = model['./model.ts']?.isYear
+  assert.isDefined(check)
+  return check(year)
+}
 const a = {
   id: 1,
   name: 'Année',
@@ -98,88 +105,16 @@ test('libérer le nom archivé puis imposer un autre nom à la restauration', ()
     { ...cpA, name: 'CP C' }, cpB, { id: 3, name: 'CP A', archived: false, grid: [] },
   ])
 })
-test('relire la sélection de chaque année et reprendre l’ancien format des classes', () => {
-  const file = (years: unknown) => JSON.stringify({ version: 1, owner: 'A', years })
-  const years = [school, { ...school, id: 2, activeClass: 2 }]
-  expect(decode(file(years), 'A').map((y) => y.activeClass)).toEqual([1, 2])
-  expect(decode(file([{ ...a, classes: ['CE1', 'CE2'] }]), 'A')[0]?.classes).toEqual([
-    { id: 1, name: 'CE1', archived: false, grid: [] },
-    { id: 2, name: 'CE2', archived: false, grid: [] },
-  ])
+test('accepter la sélection de chaque année et refuser des classes incohérentes', () => {
+  for (const year of [school, { ...school, activeClass: 2 }]) expect(valid(year)).toBe(true)
   const broken = [
     { classes: [cpA, { ...cpB, id: 1 }] },
     { classes: [{ ...cpA, name: ' ' }] },
     { classes: [{ id: 1, name: 'CP A', archived: false }] },
     { classes: [null] },
+    { classes: ['CE1'] },
     { classes: [cpA], activeClass: 9 },
     { classes: [{ ...cpA, archived: true }], activeClass: 1 },
   ]
-  for (const change of broken) expect(() => decode(file([{ ...a, ...change }]), 'A')).toThrow()
-})
-const raw = JSON.stringify({ version: 1, owner: 'A', years: [a, b] })
-test('relire les identifiants indépendants et refuser un autre compte ou format', () => {
-  expect(decode(raw, 'A')).toEqual([a, b])
-  expect(() => decode(raw, 'B')).toThrow()
-  expect(() => decode('{}', 'A')).toThrow()
-})
-test('écriture complète et propagation du refus de fermeture', async () => {
-  const stream = { write: vi.fn(), close: vi.fn().mockRejectedValue(Error('refus')) }
-  const folder = {
-    getFileHandle: async () => ({
-      getFile: async () => new Blob([]),
-      createWritable: async () => stream,
-    }),
-  }
-  await expect(save(folder as unknown as FileSystemDirectoryHandle, 'A', [a, b], [])).rejects.toThrow(
-    'refus',
-  )
-  expect(JSON.parse(stream.write.mock.calls[0]![0])).toEqual(JSON.parse(raw))
-})
-test('refuser de remplacer un brouillon modifié entre deux écritures', async () => {
-  const file = {
-    getFile: async () => new Blob([raw]),
-    createWritable: async () => ({ write: vi.fn(), close: vi.fn() }),
-  }
-  const folder = { getFileHandle: async () => file } as unknown as FileSystemDirectoryHandle
-  await expect(save(folder, 'A', [a], [a])).rejects.toThrow('modifié')
-})
-
-function directory(initial = '') {
-  let content = initial
-  const file = {
-    getFile: async () => new Blob([content]),
-    createWritable: vi.fn(async () => ({
-      write: async (value: string) => { content = value },
-      close: async () => {},
-    })),
-  }
-  const folder = { getFileHandle: async () => file } as unknown as FileSystemDirectoryHandle
-  return { folder, file }
-}
-
-test('rouvrir le fichier vide après refus initial puis enregistrer sans doublon', async () => {
-  const { folder, file } = directory()
-  file.createWritable.mockRejectedValueOnce(Error('refus'))
-  await expect(save(folder, 'A', [a], [])).rejects.toThrow('refus')
-  await expect(read(folder, 'A')).resolves.toEqual([])
-  await save(folder, 'A', [a], [])
-  expect(await read(folder, 'A')).toEqual([a])
-  await expect(read(directory('garbage').folder, 'A')).rejects.toThrow()
-})
-
-test('identifier le conflit et conserver les deux versions dans des dossiers distincts', async () => {
-  const source = directory(raw)
-  const draft = [{ ...a, name: 'Correction' }]
-  await expect(save(source.folder, 'A', draft, [a])).rejects.toMatchObject({ name: 'SaveConflict' })
-  const copy = directory()
-  await save(copy.folder, 'A', draft, null)
-  expect(await read(copy.folder, 'A')).toEqual(draft)
-  expect(await read(source.folder, 'A')).toEqual([a, b])
-  expect(source.file.createWritable).not.toHaveBeenCalled()
-})
-
-test('refuser une copie sur un fichier existant même si sa liste est vide', async () => {
-  const target = directory(JSON.stringify({ version: 1, owner: 'A', years: [] }))
-  await expect(save(target.folder, 'A', [a], null)).rejects.toThrow('déjà')
-  expect(target.file.createWritable).not.toHaveBeenCalled()
+  for (const change of broken) expect(valid({ ...a, ...change }), JSON.stringify(change)).toBe(false)
 })

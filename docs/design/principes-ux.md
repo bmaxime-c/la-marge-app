@@ -45,9 +45,9 @@ Employer les mots des enseignants, des phrases courtes et des dates françaises.
 
 ## UX-06 — Montrer ce qui est conservé
 
-Une grille vide propose une première action et un exemple. Préserver la saisie après erreur. Distinguer « Enregistrement en cours », « Enregistré » après confirmation de l’écriture et « Échec de l’enregistrement ». En cas de perte d’accès, dire ce qui subsiste et comment reprendre, par exemple « Modifications conservées dans cet onglet. Rebranchez la clé puis réessayez. » Ne promettre cette conservation que si elle est garantie. Empêcher les doubles envois. Une consultation seule n’affiche pas d’état de sauvegarde.
+Une grille vide propose une première action et un exemple. Préserver la saisie après erreur. Distinguer « Enregistrement en cours », « Enregistré » après confirmation de l’écriture et « Échec de l’enregistrement ». En cas de perte d’accès, dire ce qui subsiste et comment reprendre, par exemple « Ta saisie est conservée dans cet onglet. Vérifie ta connexion Internet, puis réessaie. » Ne promettre cette conservation que si elle est garantie. Empêcher les doubles envois. Une consultation seule n’affiche pas d’état de sauvegarde.
 
-**Essai.** Tester le premier ajout, une durée invalide, une double activation puis la perte et le retour de l’accès au dossier. Faire décrire le dernier état enregistré et la prochaine action. Vérifier la réouverture et l’absence de doublon.
+**Essai.** Tester le premier ajout, une durée invalide, une double activation puis la perte et le retour de la connexion. Faire décrire le dernier état enregistré et la prochaine action. Vérifier la réouverture et l’absence de doublon.
 
 ## UX-07 — Rendre les conséquences prévisibles
 
