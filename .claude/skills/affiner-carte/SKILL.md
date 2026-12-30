@@ -7,6 +7,12 @@ description: Démarrer ou reprendre dans Claude Code l’affinage d’une carte 
 
 Utiliser `/affiner-carte 62` ou `/affiner-carte <URL du ticket>` depuis le dépôt La Marge. Appliquer les règles de [docs/sdlc.md](../../../docs/sdlc.md) et du [suivi GitHub](../../../docs/organisation/suivi.md), qui donne la correspondance entre étapes, statuts et étiquettes ainsi que les commandes. Ce skill couvre l’affinage jusqu’à « Prête ». L’approbation seule ne lance pas la réalisation. Si l’utilisateur demande aussi la réalisation, suivre ensuite [`/developper-carte`](../developper-carte/SKILL.md) et vérifier le passage en « En cours » avant le premier essai ou changement, même pour une recette sans code.
 
+## Première action : nommer la conversation
+
+Avant toute autre action, lire uniquement le titre du ticket demandé, puis renommer la conversation Claude courante : `LM-064 · Nom de la carte`. L’identifiant LM et le nom de la carte ouvrent le titre, sans préfixe comme « Affinage » ou « Développement ». Sans identifiant LM, écrire `#62 · Nom de la carte`.
+
+Dans une session cloud, obtenir l’identifiant de la session courante avec `get_session` (sans `session_id`), puis appeler `set_session_title` (outils `claude-code-remote`). Ce renommage ne demande pas de confirmation et ne modifie pas la carte. Si ces outils sont absents ou échouent, donner à l’utilisateur la commande `/rename` suivie du titre, puis poursuivre sans bloquer.
+
 ## Charger la carte
 
 1. Lire le ticket du dépôt `bmaxime-c/la-marge-app` portant ce numéro. Vérifier qu’il ne s’agit pas d’une PR. Chercher un identifiant LM exact dans les titres, sans le confondre avec un numéro GitHub. Si la carte reste ambiguë, demander son URL.
