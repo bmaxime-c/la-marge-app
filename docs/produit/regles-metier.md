@@ -10,6 +10,8 @@ Le temps d’enseignement planifié additionne les créneaux qui portent une mat
 
 Les cours s’enchaînent depuis le début de la journée. Le début et la fin d’une pause sont fixes. Signaler le débordement en minutes, y compris en fin de journée. Un retard de cinq minutes avant la récréation ne décale pas la reprise.
 
+Chaque cours appartient à une plage, entre deux bornes fixes. Il suit la fin du précédent, même pendant la pause : les dépassements s’additionnent. Le dépassement d’un cours va de la fin de sa plage à sa propre fin, celui de la plage est celui de son dernier cours. Aucun cours n’est reporté ni coupé.
+
 Par matière, parcourir les créneaux dans l’ordre et retenir la première situation applicable.
 
 1. Un événement bloque le créneau. La séance attend.

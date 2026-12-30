@@ -63,6 +63,8 @@ Chaque classe peut contenir `hours`. `days` liste les jours travaillés, de `mon
 
 [hours.ts](../../src/years/hours.ts) contrôle la saisie et la lecture avec les mêmes règles. Un jour décoché garde ses horaires personnalisés dans `custom`, sans être compté. Deux pauses peuvent se suivre sans se chevaucher. `volume` croise le calendrier de l’année et les horaires de la classe pour compter jours et minutes entre deux dates, l’année entière par défaut. LM-067 l’emploiera pour une période. Rien de calculé n’est enregistré. [duration.ts](../../src/ui/duration.ts) écrit les durées pour toute l’application.
 
+`timetable`, dans le même fichier, reçoit l’horaire d’un jour et les durées des cours de chaque plage (LM-005). Il donne les plages dans l’ordre, leurs cours avec début, fin et dépassement, et le temps restant à planifier. Une plage sans durée, entre deux pauses collées ou au bord de la journée, n’est pas rendue. Les durées fournies au-delà de la dernière plage sont ignorées : l’écran qui enregistrera des cours devra les traiter quand les horaires changent. La saisie devra refuser les durées nulles ou négatives (LM-071).
+
 Modifier `hours` ne change ni `grid` ni les `periods` de l’année. LM-067 copiera ces horaires dans chaque nouveau brouillon de période, sans lien permanent avec eux. Une classe sans grille se supprime avec ses horaires, après confirmation.
 
 ### Référentiel national des matières (LM-065)
